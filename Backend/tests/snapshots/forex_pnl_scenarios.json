@@ -1,0 +1,26 @@
+[
+  {
+    "symbol": "EURUSD",
+    "lot_size": 0.09090909,
+    "units": 9090,
+    "pnl": 45.454545
+  },
+  {
+    "symbol": "USDJPY",
+    "lot_size": 0.1,
+    "units": 10000,
+    "pnl": 33.333333
+  },
+  {
+    "symbol": "EURJPY",
+    "lot_size": 0.01,
+    "units": 1000,
+    "pnl": 6.21118
+  },
+  {
+    "symbol": "EURGBP",
+    "lot_size": 0.11764706,
+    "units": 11764,
+    "pnl": 23.528
+  }
+]

@@ -1,0 +1,59 @@
+---
+description: React/TypeScript frontend conventions for trade-compass
+globs: Frontend/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend Conventions
+
+## Component Patterns
+
+- Use shadcn/ui components from `src/components/ui/`. Do not create custom UI primitives.
+- Trading-specific components go in `src/components/trading/`.
+- Use functional components with hooks. No class components.
+- Add `data-testid` attributes to interactive elements (buttons, inputs, selects) for testability.
+
+## Data Fetching
+
+- Use TanStack Query (`@tanstack/react-query`) for server state.
+- Use `authFetch` from `@/lib/authFetch` for all authenticated API calls:
+
+```typescript
+import { authFetch } from "@/lib/authFetch";
+
+const response = await authFetch(`/endpoint`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(params),
+});
+```
+
+- Custom hooks go in `src/hooks/` (e.g., `useBacktest`, `useIndicators`).
+- Follow the existing `useMutation`/`useQuery` patterns in the hooks folder.
+
+## Types
+
+- Define shared types in `src/types/`.
+- Import with the `@/` path alias (e.g., `import type { BacktestResult } from "@/types/trading"`).
+
+## Styling
+
+- Use Tailwind CSS utility classes. No inline `style` props.
+- Follow the existing dark theme conventions (dark backgrounds, light text).
+
+## Formatting
+
+- Prettier is configured. Run `npm run format:check` after modifying any `.ts`/`.tsx` file.
+- If format check fails, run `npm run format` to auto-fix, then verify the changes.
+- Do not override `.prettierrc` settings in individual files.
+- `src/components/ui/` is excluded from Prettier (shadcn/ui generated code).
+
+## Auth
+
+- Supabase auth via `@/lib/supabase`.
+- Protected routes use `ProtectedRoute` component.
+- User state managed in `src/contexts/AuthContext`.
+
+## Logging
+
+- Use `logger` from `@/lib/logger` instead of `console.log` for app logic.

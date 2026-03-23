@@ -1,0 +1,560 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Sparkles, Loader2, Send, Trash2, X, AlertCircle, RotateCcw } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { track } from "@/lib/analytics";
+import { useAIConversation } from "@/hooks/useAIConversation";
+import { BacktestResultCard } from "@/components/trading/ai/BacktestResultCard";
+import { ToolCallCard } from "@/components/trading/ai/ToolCallCard";
+import type {
+  AIStrategyConfig,
+  AgentToolCallInfo,
+  BacktestResultSummary,
+  ChatMessage,
+} from "@/types/ai";
+import type {
+  BacktestResult,
+  IndicatorConfig,
+  MultiIndicatorType,
+  TradeRule,
+} from "@/types/trading";
+
+interface AIChatProps {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  symbol: string;
+  timeframe: string;
+  onApplyStrategy?: (config: AIStrategyConfig) => void;
+}
+
+interface QuickAction {
+  label: string;
+  goal: string;
+}
+
+const INITIAL_ACTIONS: QuickAction[] = [
+  { label: "Analyze this chart", goal: "Analyze the current chart and give me your assessment" },
+  {
+    label: "Suggest a strategy",
+    goal: "Suggest a trading strategy based on current market conditions",
+  },
+  {
+    label: "Compare strategies",
+    goal: "Compare different strategies and tell me which performs best",
+  },
+];
+
+const FOLLOWUP_ACTIONS: QuickAction[] = [
+  { label: "Run a backtest", goal: "Run a backtest using the strategy you suggested" },
+  { label: "Optimize parameters", goal: "Optimize the strategy parameters to improve performance" },
+  {
+    label: "Compare Long vs Short",
+    goal: "Compare long-only vs short-only performance for this strategy",
+  },
+  {
+    label: "Explain the results",
+    goal: "Explain the backtest results and what they mean for trading",
+  },
+];
+
+const LOADING_STAGES = [
+  "Analyzing market data...",
+  "Reading chart patterns...",
+  "Running backtests...",
+  "Comparing results...",
+  "Generating insights...",
+];
+
+const VALID_INDICATOR_TYPES = new Set<MultiIndicatorType>([
+  "ma",
+  "ema",
+  "rsi",
+  "sr",
+  "macd",
+  "boll",
+  "atr",
+  "donchian",
+  "williams",
+  "obv",
+]);
+
+const LEGACY_STRATEGY_DEFAULTS: Record<string, () => IndicatorConfig[]> = {
+  ma_cross: () => [
+    { id: "ai-ma", type: "ma", label: "SMA", params: { fast_period: 20, slow_period: 50 } },
+  ],
+  rsi: () => [
+    {
+      id: "ai-rsi",
+      type: "rsi",
+      label: "RSI",
+      params: { rsi_period: 14, overbought: 70, oversold: 30 },
+    },
+  ],
+  macd: () => [
+    {
+      id: "ai-macd",
+      type: "macd",
+      label: "MACD",
+      params: { fast_ema: 12, slow_ema: 26, signal_period: 9 },
+    },
+  ],
+  breakout: () => [
+    { id: "ai-sr", type: "sr", label: "S/R Breakout", params: { sensitivity: 0.5 } },
+  ],
+};
+
+function mapToolCallToIndicators(toolCall: AgentToolCallInfo): IndicatorConfig[] {
+  const args = toolCall.arguments;
+
+  if (toolCall.tool_name === "run_backtest") {
+    const strategy = args.strategy as string | undefined;
+    const params = args.params as Record<string, unknown> | undefined;
+    const factory = LEGACY_STRATEGY_DEFAULTS[strategy ?? ""];
+    if (!factory) return [];
+    const indicators = factory();
+    if (params && indicators.length > 0) {
+      indicators[0].params = { ...indicators[0].params, ...params };
+    }
+    return indicators;
+  }
+
+  if (toolCall.tool_name === "run_multi_indicator_backtest") {
+    const raw = args.indicators as Record<string, unknown>[] | undefined;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((ind) => VALID_INDICATOR_TYPES.has(ind.type as MultiIndicatorType))
+      .map((ind) => ({
+        id: (ind.id as string) ?? `ai-${ind.type}`,
+        type: ind.type as MultiIndicatorType,
+        label: (ind.label as string) ?? String(ind.type).toUpperCase(),
+        params: (ind.params as IndicatorConfig["params"]) ?? {},
+      }));
+  }
+
+  return [];
+}
+
+function mapToolCallToRules(toolCall: AgentToolCallInfo): {
+  entryRules?: AIStrategyConfig["entryRules"];
+  exitRules?: AIStrategyConfig["exitRules"];
+} {
+  if (toolCall.tool_name !== "run_multi_indicator_backtest") return {};
+  const args = toolCall.arguments;
+
+  const entry = args.entry_rules as Record<string, unknown> | undefined;
+  const exit = args.exit_rules as Record<string, unknown> | undefined;
+
+  let entryRules: AIStrategyConfig["entryRules"] | undefined;
+  if (entry && typeof entry === "object") {
+    entryRules = {
+      long: (entry.long as TradeRule) ?? { conditions: [], logic: "AND" },
+      short: (entry.short as TradeRule) ?? { conditions: [], logic: "AND" },
+    };
+  }
+
+  let exitRules: AIStrategyConfig["exitRules"] | undefined;
+  if (exit && typeof exit === "object") {
+    exitRules = {
+      tp: (exit.tp as number) ?? null,
+      sl: (exit.sl as number) ?? null,
+      opposite_signal: (exit.opposite_signal as boolean) ?? false,
+    };
+  }
+
+  return { entryRules, exitRules };
+}
+
+function buildBacktestResult(summary: BacktestResultSummary): BacktestResult {
+  return {
+    total_trades: summary.total_trades,
+    win_rate: summary.win_rate,
+    total_return: summary.total_return,
+    max_drawdown: summary.max_drawdown,
+    sharpe_ratio: summary.sharpe_ratio,
+    profit_factor: summary.profit_factor,
+    trades: summary.trades ?? [],
+  };
+}
+
+function LoadingIndicator() {
+  const [stageIdx, setStageIdx] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setStageIdx((prev) => (prev + 1) % LOADING_STAGES.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="flex items-center gap-2 py-2">
+      <div className="relative">
+        <div className="absolute inset-0 animate-ping rounded-full bg-primary/20" />
+        <div className="relative rounded-full bg-primary/10 p-1.5">
+          <Loader2 className="h-3 w-3 animate-spin text-primary" />
+        </div>
+      </div>
+      <span className="text-[11px] text-muted-foreground">{LOADING_STAGES[stageIdx]}</span>
+    </div>
+  );
+}
+
+function MessageBubble({
+  message,
+  onApplyStrategy,
+}: {
+  message: ChatMessage;
+  onApplyStrategy?: (config: AIStrategyConfig) => void;
+}) {
+  if (message.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[85%] rounded-lg bg-primary/15 px-3 py-2">
+          <p className="text-[11px] leading-relaxed text-foreground">{message.content}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (message.isLoading) {
+    return <LoadingIndicator />;
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {/* Tool call transparency cards */}
+      {message.toolCalls && message.toolCalls.length > 0 && (
+        <div className="space-y-0.5">
+          {message.toolCalls.map((tc, i) => (
+            <ToolCallCard key={`${message.id}-tc-${i}`} toolCall={tc} />
+          ))}
+        </div>
+      )}
+
+      {/* Backtest result cards */}
+      {message.backtestResults && message.backtestResults.length > 0 && (
+        <div>
+          {message.backtestResults.map((br, i) => {
+            const backtestToolCalls = (message.toolCalls ?? []).filter(
+              (tc) =>
+                tc.tool_name === "run_backtest" || tc.tool_name === "run_multi_indicator_backtest",
+            );
+            const matchingToolCall = backtestToolCalls[i] ?? backtestToolCalls[0];
+
+            const handleApply =
+              onApplyStrategy && matchingToolCall
+                ? () => {
+                    const indicators = mapToolCallToIndicators(matchingToolCall);
+                    const { entryRules, exitRules } = mapToolCallToRules(matchingToolCall);
+                    const backtestResult = buildBacktestResult(br);
+                    onApplyStrategy({ indicators, backtestResult, entryRules, exitRules });
+                  }
+                : undefined;
+
+            return (
+              <BacktestResultCard key={`${message.id}-bt-${i}`} result={br} onApply={handleApply} />
+            );
+          })}
+        </div>
+      )}
+
+      {/* AI Markdown response */}
+      {message.content && (
+        <div className="prose-ai rounded-lg border border-border/40 bg-card/40 px-3 py-2">
+          <ReactMarkdown
+            components={{
+              h1: ({ children }) => (
+                <h3 className="mb-1.5 mt-2 text-[12px] font-semibold text-foreground first:mt-0">
+                  {children}
+                </h3>
+              ),
+              h2: ({ children }) => (
+                <h4 className="mb-1 mt-2 text-[11px] font-semibold text-foreground first:mt-0">
+                  {children}
+                </h4>
+              ),
+              h3: ({ children }) => (
+                <h5 className="mb-1 mt-1.5 text-[11px] font-semibold text-foreground first:mt-0">
+                  {children}
+                </h5>
+              ),
+              p: ({ children }) => (
+                <p className="mb-1.5 text-[11px] leading-relaxed text-muted-foreground last:mb-0">
+                  {children}
+                </p>
+              ),
+              ul: ({ children }) => (
+                <ul className="mb-1.5 ml-3 list-disc space-y-0.5 last:mb-0">{children}</ul>
+              ),
+              ol: ({ children }) => (
+                <ol className="mb-1.5 ml-3 list-decimal space-y-0.5 last:mb-0">{children}</ol>
+              ),
+              li: ({ children }) => (
+                <li className="text-[11px] leading-relaxed text-muted-foreground">{children}</li>
+              ),
+              strong: ({ children }) => (
+                <strong className="font-semibold text-foreground">{children}</strong>
+              ),
+              em: ({ children }) => <em className="italic">{children}</em>,
+              code: ({ children, className }) => {
+                const isBlock = className?.includes("language-");
+                if (isBlock) {
+                  return (
+                    <code className="block overflow-x-auto rounded bg-muted/40 px-2 py-1.5 font-mono text-[10px] text-foreground">
+                      {children}
+                    </code>
+                  );
+                }
+                return (
+                  <code className="rounded bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-foreground">
+                    {children}
+                  </code>
+                );
+              },
+              table: ({ children }) => (
+                <div className="my-1.5 overflow-x-auto rounded border border-border/30">
+                  <table className="w-full text-[10px]">{children}</table>
+                </div>
+              ),
+              thead: ({ children }) => (
+                <thead className="border-b border-border/30 bg-muted/20">{children}</thead>
+              ),
+              th: ({ children }) => (
+                <th className="px-2 py-1 text-left font-medium text-foreground">{children}</th>
+              ),
+              td: ({ children }) => <td className="px-2 py-1 text-muted-foreground">{children}</td>,
+              hr: () => <hr className="my-2 border-border/30" />,
+            }}
+          >
+            {message.content}
+          </ReactMarkdown>
+        </div>
+      )}
+
+      {/* Model + iterations tag */}
+      {message.model && (
+        <div className="flex items-center gap-1 text-[9px] text-muted-foreground/50">
+          <Sparkles className="h-2 w-2" />
+          <span>
+            {message.model}
+            {message.iterations != null &&
+              message.iterations > 0 &&
+              ` · ${message.iterations} steps`}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AIChat({ isOpen, onOpenChange, symbol, timeframe, onApplyStrategy }: AIChatProps) {
+  const { messages, isLoading, error, sendMessage, clearConversation } = useAIConversation(
+    symbol,
+    timeframe,
+  );
+  const [input, setInput] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom when new messages arrive
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const handleSend = useCallback(
+    (goal: string) => {
+      const trimmed = goal.trim();
+      if (trimmed.length < 3 || isLoading) return;
+      track("ai_chat_message_sent", { symbol, timeframe });
+      sendMessage(trimmed);
+      setInput("");
+    },
+    [isLoading, sendMessage, symbol, timeframe],
+  );
+
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      handleSend(input);
+    },
+    [handleSend, input],
+  );
+
+  const handleQuickAction = useCallback(
+    (goal: string) => {
+      handleSend(goal);
+    },
+    [handleSend],
+  );
+
+  const hasMessages = messages.length > 0;
+
+  const hasBacktestResults = messages.some(
+    (m) => m.backtestResults && m.backtestResults.length > 0,
+  );
+
+  const quickActions = useMemo<QuickAction[]>(() => {
+    if (!hasMessages) return INITIAL_ACTIONS;
+    if (hasBacktestResults) return FOLLOWUP_ACTIONS;
+    return [...FOLLOWUP_ACTIONS.slice(0, 1), ...INITIAL_ACTIONS.slice(1)];
+  }, [hasMessages, hasBacktestResults]);
+
+  const lastUserGoal = useMemo(() => {
+    const userMsgs = messages.filter((m) => m.role === "user");
+    return userMsgs.length > 0 ? userMsgs[userMsgs.length - 1].content : null;
+  }, [messages]);
+
+  const handleRetry = useCallback(() => {
+    if (lastUserGoal) {
+      track("ai_chat_retry", { symbol, timeframe });
+      sendMessage(lastUserGoal);
+    }
+  }, [lastUserGoal, sendMessage, symbol, timeframe]);
+
+  return (
+    <div className="flex h-full w-80 flex-shrink-0 flex-col border-r border-border/50 bg-background">
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-4 py-3">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Sparkles className="h-4 w-4 text-primary" />
+          AI Chat
+        </div>
+        <div className="flex items-center gap-1">
+          {hasMessages && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0"
+              onClick={clearConversation}
+              title="Clear conversation"
+            >
+              <Trash2 className="h-3 w-3 text-muted-foreground" />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 w-6 p-0"
+            onClick={() => onOpenChange(false)}
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Symbol badge */}
+      <div className="flex items-center gap-2 border-b border-border/50 px-4 py-2">
+        <p className="font-mono text-xs font-semibold text-foreground">{symbol}</p>
+        <p className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</p>
+      </div>
+
+      {/* Message area */}
+      <ScrollArea className="flex-1">
+        <div ref={scrollRef} className="space-y-3 px-4 py-3">
+          {/* Empty state */}
+          {!hasMessages && !error && (
+            <div className="flex flex-col items-center gap-3 py-8">
+              <div className="rounded-full bg-muted p-3">
+                <Sparkles className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div className="text-center">
+                <p className="text-xs font-medium text-foreground">AI Trading Analyst</p>
+                <p className="mt-1 max-w-[14rem] text-[10px] text-muted-foreground">
+                  Ask questions, get analysis, run backtests, and compare strategies — all through
+                  conversation.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Messages */}
+          {messages.map((msg) => (
+            <MessageBubble key={msg.id} message={msg} onApplyStrategy={onApplyStrategy} />
+          ))}
+
+          {/* Error with retry */}
+          {error && !isLoading && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-medium text-destructive">Request failed</p>
+                  <p className="mt-0.5 text-[10px] text-destructive/80">{error.message}</p>
+                </div>
+              </div>
+              {lastUserGoal && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRetry}
+                  className="mt-2 h-6 w-full gap-1.5 text-[10px]"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Retry
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      {/* Quick actions — contextual, always visible */}
+      <div
+        className={cn(
+          "flex flex-wrap gap-1.5 border-t border-border/50 px-4 py-2",
+          isLoading && "pointer-events-none opacity-50",
+        )}
+      >
+        {quickActions.map((action) => (
+          <Button
+            key={action.label}
+            variant="outline"
+            size="sm"
+            disabled={isLoading}
+            onClick={() => handleQuickAction(action.goal)}
+            className="h-6 px-2 text-[10px]"
+          >
+            {action.label}
+          </Button>
+        ))}
+      </div>
+
+      {/* Input */}
+      <div className="shrink-0 border-t border-border/50 px-4 py-3">
+        <form onSubmit={handleSubmit} className="flex gap-1.5">
+          <div className="relative flex-1">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value.slice(0, 500))}
+              placeholder="Ask the AI analyst..."
+              disabled={isLoading}
+              className="h-8 pr-12 text-xs"
+            />
+            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/50">
+              {input.length}/500
+            </span>
+          </div>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={input.trim().length < 3 || isLoading}
+            className="h-8 w-8 shrink-0 p-0"
+          >
+            {isLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+          </Button>
+        </form>
+        <p className="mt-1.5 text-center text-[9px] text-muted-foreground/40">
+          AI-generated analysis for educational purposes. Not financial advice.
+        </p>
+      </div>
+    </div>
+  );
+}

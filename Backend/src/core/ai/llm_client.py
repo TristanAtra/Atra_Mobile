@@ -1,0 +1,71 @@
+"""
+LLM client abstraction layer.
+
+Defines the LLMClient Protocol and provider implementations.
+All LLM interactions in the codebase go through this module —
+business logic never imports provider SDKs directly.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Protocol, runtime_checkable
+
+import openai
+
+from config import settings
+
+logger = logging.getLogger(__name__)
+
+
+@runtime_checkable
+class LLMClient(Protocol):
+    """Protocol that all LLM provider clients must implement."""
+
+    def chat(self, system_prompt: str, user_prompt: str) -> str: ...
+
+
+class OpenAIClient:
+    """LLMClient implementation backed by the OpenAI API."""
+
+    def __init__(self, api_key: str, model: str) -> None:
+        self._client = openai.OpenAI(api_key=api_key)
+        self._model = model
+
+    def chat(self, system_prompt: str, user_prompt: str) -> str:
+        try:
+            response = self._client.chat.completions.create(
+                model=self._model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                temperature=settings.AI_TEMPERATURE,
+            )
+        except openai.AuthenticationError as exc:
+            logger.error("OpenAI authentication failed: %s", exc)
+            raise
+        except openai.RateLimitError as exc:
+            logger.warning("OpenAI rate limit hit: %s", exc)
+            raise
+        except openai.APIConnectionError as exc:
+            logger.error("OpenAI connection error: %s", exc)
+            raise
+        except openai.APIError as exc:
+            logger.error("OpenAI API error: %s", exc)
+            raise
+
+        return response.choices[0].message.content or ""
+
+
+def create_llm_client() -> LLMClient:
+    """Factory that returns the configured LLM client.
+
+    Reads provider settings from ``config.settings``. Currently only
+    OpenAI is supported; extend the factory when adding new providers.
+    """
+    api_key = settings.OPENAI_API_KEY
+    if not api_key:
+        raise ValueError("OPENAI_API_KEY is not set. Configure it in .env.local or environment variables.")
+
+    return OpenAIClient(api_key=api_key, model=settings.AI_MODEL)

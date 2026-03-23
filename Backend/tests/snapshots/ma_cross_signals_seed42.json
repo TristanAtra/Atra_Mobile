@@ -1,0 +1,42 @@
+[
+  {
+    "bar_idx": 71,
+    "type": "LONG",
+    "price": 96.234791
+  },
+  {
+    "bar_idx": 87,
+    "type": "SHORT",
+    "price": 95.561877
+  },
+  {
+    "bar_idx": 91,
+    "type": "LONG",
+    "price": 96.086492
+  },
+  {
+    "bar_idx": 92,
+    "type": "SHORT",
+    "price": 95.735466
+  },
+  {
+    "bar_idx": 120,
+    "type": "LONG",
+    "price": 95.645373
+  },
+  {
+    "bar_idx": 137,
+    "type": "SHORT",
+    "price": 94.32667
+  },
+  {
+    "bar_idx": 162,
+    "type": "LONG",
+    "price": 95.077359
+  },
+  {
+    "bar_idx": 197,
+    "type": "SHORT",
+    "price": 96.465284
+  }
+]

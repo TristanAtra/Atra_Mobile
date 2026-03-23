@@ -1,0 +1,62 @@
+---
+description: AI analyst feature conventions and LLM integration patterns
+globs: Backend/src/core/ai/**/*.py
+alwaysApply: false
+---
+
+# AI Feature Conventions
+
+## Module Structure
+
+```
+src/core/ai/
+├── __init__.py
+├── llm_client.py        # LLMClient Protocol + provider implementations + factory
+├── context_builder.py   # Builds structured text context from DataFrames + indicators
+└── analyst.py           # Orchestrator: fetch data → build context → call LLM → return analysis
+```
+
+The router lives at `src/routers/ai.py` (thin endpoint, no business logic).
+
+## LLM Client Pattern
+
+All LLM calls go through the `LLMClient` Protocol. Never import provider SDKs (e.g., `openai`) directly in business logic files (`analyst.py`, `context_builder.py`). Only `llm_client.py` touches provider SDKs.
+
+```python
+from typing import Protocol
+
+class LLMClient(Protocol):
+    def chat(self, system_prompt: str, user_prompt: str) -> str: ...
+```
+
+To add a new LLM provider:
+1. Add the provider SDK to `requirements.txt`
+2. Add `<PROVIDER>_API_KEY` to `config/settings.py`
+3. Create a new class implementing `LLMClient` in `llm_client.py`
+4. Add a case to `create_llm_client()` factory keyed by `settings.AI_PROVIDER`
+
+## Context Builder Pattern
+
+`prepare_market_context()` converts DataFrames into structured text for the LLM. It reuses existing indicator functions from `src/core/indicators.py` — never re-implements indicator math.
+
+The LLM receives structured text (not raw DataFrames, not chart images). This is deterministic, cheaper, and auditable compared to vision-based chart reading.
+
+## Configuration
+
+AI settings in `config/settings.py`:
+- `AI_ENABLED` — feature gate (default `false`). Endpoint returns 503 when disabled.
+- `AI_MODEL` — model identifier (default `gpt-4o-mini`)
+- `OPENAI_API_KEY` — API key for OpenAI provider
+
+## Testing
+
+- Mock `LLMClient` in tests. Never call real LLM APIs in CI.
+- `prepare_market_context()` is a pure function — test with `ohlcv_df` fixture from `conftest.py`.
+- Test edge cases: short DataFrames, flat markets, missing volume.
+
+## Future Phases
+
+- Phase 2: LLM suggests strategy parameters as `MultiIndicatorBacktestParams` JSON
+- Phase 3: News integration via Polygon.io News API
+- Phase 4: Full report generation combining analysis + backtest results + news
+- Phase 5: Frontend AI Analysis Panel

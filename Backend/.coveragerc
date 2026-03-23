@@ -1,0 +1,11 @@
+[run]
+source =
+    src/core
+    src/strategies
+omit =
+    src/core/data_cache.py
+    src/core/data_provider.py
+    src/core/historical_store_file.py
+    src/core/historical_store_supabase.py
+    src/strategies/institutional.py
+    src/strategies/multi_indicator.py

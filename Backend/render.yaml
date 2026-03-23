@@ -1,0 +1,18 @@
+# -- Render Infrastructure-as-Code --
+# Docs: https://docs.render.com/infrastructure-as-code
+#
+# This file defines the Render services declaratively.
+# Secrets (Supabase keys, Sentry DSN, API keys, etc.) should be set
+# in the Render dashboard as "Secret" env vars -- NOT in this file.
+
+services:
+  - type: web
+    name: atra-backend
+    runtime: python
+    region: oregon
+    plan: free                          # change to starter/standard for production
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"

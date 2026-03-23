@@ -1,0 +1,76 @@
+// AI Agent conversation types — mirrors Backend/src/models/ai_schemas.py
+
+import type { BacktestResult, IndicatorConfig, Trade, TradeRule } from "./trading";
+
+export interface AgentMessage {
+  role: "user" | "assistant" | "tool";
+  content: string | null;
+}
+
+export interface AgentToolCallInfo {
+  tool_name: string;
+  arguments: Record<string, unknown>;
+  success: boolean;
+  error: string | null;
+}
+
+export interface BacktestResultSummary {
+  total_trades: number;
+  win_rate: number;
+  total_return: number;
+  max_drawdown: number;
+  sharpe_ratio: number;
+  profit_factor: number;
+  strategy_description: string;
+  trades: Trade[];
+}
+
+export interface AgentRequest {
+  symbol: string;
+  timeframe: string;
+  goal: string;
+  conversation_history: AgentMessage[];
+}
+
+export interface AgentResponse {
+  symbol: string;
+  timeframe: string;
+  response: string;
+  model: string;
+  tool_calls_made: AgentToolCallInfo[];
+  backtest_results: BacktestResultSummary[];
+  iterations: number;
+}
+
+// ---------------------------------------------------------------------------
+// AI → Chart / Strategy Lab sync
+// ---------------------------------------------------------------------------
+
+export interface AIStrategyConfig {
+  indicators: IndicatorConfig[];
+  backtestResult: BacktestResult;
+  entryRules?: { long: TradeRule; short: TradeRule };
+  exitRules?: {
+    tp: number | null;
+    sl: number | null;
+    opposite_signal: boolean;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Frontend-only chat UI types
+// ---------------------------------------------------------------------------
+
+export type ChatMessageRole = "user" | "assistant";
+
+export interface ChatMessage {
+  id: string;
+  role: ChatMessageRole;
+  content: string;
+  timestamp: number;
+  toolCalls?: AgentToolCallInfo[];
+  backtestResults?: BacktestResultSummary[];
+  model?: string;
+  iterations?: number;
+  isLoading?: boolean;
+}

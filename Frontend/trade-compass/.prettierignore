@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+build
+coverage
+*.local
+package-lock.json
+public
+src/components/ui/
+test-results
+playwright-report
+blob-report
+e2e

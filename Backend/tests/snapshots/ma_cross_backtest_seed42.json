@@ -1,0 +1,74 @@
+{
+  "trades": [
+    {
+      "bar_idx": 71,
+      "exit_idx": 74,
+      "type": "LONG",
+      "entry_price": 96.234791,
+      "exit_price": 95.272443,
+      "pnl": -99.1218,
+      "status": "LOSS"
+    },
+    {
+      "bar_idx": 87,
+      "exit_idx": 91,
+      "type": "SHORT",
+      "entry_price": 95.561877,
+      "exit_price": 96.517496,
+      "pnl": -98.4287,
+      "status": "LOSS"
+    },
+    {
+      "bar_idx": 92,
+      "exit_idx": 100,
+      "type": "SHORT",
+      "entry_price": 95.735466,
+      "exit_price": 93.820757,
+      "pnl": 195.3004,
+      "status": "WIN"
+    },
+    {
+      "bar_idx": 120,
+      "exit_idx": 130,
+      "type": "LONG",
+      "entry_price": 95.645373,
+      "exit_price": 94.688919,
+      "pnl": -99.4712,
+      "status": "LOSS"
+    },
+    {
+      "bar_idx": 137,
+      "exit_idx": 138,
+      "type": "SHORT",
+      "entry_price": 94.32667,
+      "exit_price": 95.269936,
+      "pnl": -98.0997,
+      "status": "LOSS"
+    },
+    {
+      "bar_idx": 162,
+      "exit_idx": 163,
+      "type": "LONG",
+      "entry_price": 95.077359,
+      "exit_price": 94.126585,
+      "pnl": -97.9297,
+      "status": "LOSS"
+    },
+    {
+      "bar_idx": 197,
+      "exit_idx": 199,
+      "type": "SHORT",
+      "entry_price": 96.465284,
+      "exit_price": 95.922903,
+      "pnl": 54.2381,
+      "status": "WIN"
+    }
+  ],
+  "metrics": {
+    "win_rate": 28.57,
+    "total_return": -2.44,
+    "profit_factor": 0.51,
+    "sharpe_ratio": -3.29,
+    "max_drawdown": 2.98
+  }
+}

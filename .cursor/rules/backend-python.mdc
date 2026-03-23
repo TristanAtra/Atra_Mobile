@@ -1,0 +1,50 @@
+---
+description: Python/FastAPI backend conventions and strategy patterns
+globs: Backend/**/*.py
+alwaysApply: false
+---
+
+# Backend Conventions
+
+## Strategy Development
+
+All strategies live in `src/strategies/` and follow this interface:
+
+```python
+def generate_<name>_signals(df: pd.DataFrame, params: dict) -> list[dict]:
+    """
+    Args:
+        df: DataFrame with 'open', 'high', 'low', 'close', 'volume' columns and DatetimeIndex
+        params: Strategy-specific parameters dict
+    Returns:
+        List of signal dicts: [{'time': pd.Timestamp, 'type': 'LONG'/'SHORT', 'price': float}, ...]
+    """
+```
+
+When creating new strategies, follow `ma_cross.py` as the reference pattern.
+
+## Testing
+
+- Tests live in `tests/` and use fixtures from `conftest.py` (e.g., `ohlcv_df`, `simple_series`).
+- Snapshot tests go in `tests/snapshots/` as JSON files.
+- Run tests: `pytest -v --tb=short` from `Backend/`.
+- Tests are self-contained: in-memory DataFrames, no external services.
+
+## Configuration
+
+- All settings are in `config/settings.py` via `os.getenv()`.
+- Never hardcode API keys, URLs, or secrets.
+- Polygon.io API key: `settings.POLYGON_API_KEY`
+- Supabase: `settings.SUPABASE_URL`, `settings.SUPABASE_JWT_SECRET`
+
+## DataProvider
+
+- Single entry point: `src/core/data_provider.py` → `DataProvider` class.
+- Normalize symbols with `DataProvider.normalize_symbol()` (e.g., `AAPL` → `AAPL`, `USDJPY` → `C:USDJPY`, `BRK.B` → `BRK.B`).
+- Storage: Parquet files under `historical_data/` or Supabase table `ohlcv_bars`.
+
+## API Endpoints
+
+- `api.py` is the main app. It is large (~2000 lines) — make minimal, targeted edits only.
+- Auth middleware validates Supabase JWT on all endpoints except health/docs.
+- Use `logging.getLogger(__name__)` for all logging.

@@ -1,0 +1,56 @@
+# Ruff linter + formatter configuration for Atra Backend
+# Docs: https://docs.astral.sh/ruff/
+
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = [
+    "E",      # pycodestyle errors (syntax issues, indentation)
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes (unused imports, undefined names, redefined variables)
+    "I",      # isort (import ordering)
+    "B",      # flake8-bugbear (common bug patterns, mutable default args)
+    "SIM",    # flake8-simplify (unnecessary complexity)
+    "UP",     # pyupgrade (use modern Python 3.11 syntax)
+    "RUF",    # ruff-specific rules
+]
+ignore = [
+    "E402",   # module-import-not-at-top (load_dotenv() pattern, FastAPI Depends)
+    "E501",   # line too long (handled by formatter, not linter)
+    "E701",   # multiple statements on one line (existing codebase pattern)
+    "E702",   # multiple statements on one line with semicolon (existing pattern)
+    "E741",   # ambiguous variable name (l, O, I) -- used intentionally for OHLC
+    "B905",   # zip() without strict= (not always needed)
+    "SIM108", # use ternary operator (often less readable)
+    "UP007",  # use X | Y for union types (keep Optional[] for readability)
+    "RUF059", # unused unpacked variable (common in tuple unpacking)
+]
+
+# Don't lint auto-generated or legacy files
+exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+    "historical_data",
+    "data_cache",
+    "scripts/data_sanity_check/reference_data",
+]
+
+[lint.per-file-ignores]
+"scripts/**/*.py" = ["B901", "BLE001", "E722", "F841", "SIM102", "SIM105"]
+"tests/**/*.py" = ["B011"]
+"api.py" = ["B008", "E722", "F841", "SIM102", "SIM105", "B904", "RUF001"]
+"src/core/backtest_service.py" = ["SIM102"]
+"src/routers/backtest.py" = ["B008", "F841", "SIM102"]
+"src/components/charts.py" = ["E722", "SIM102"]
+"src/core/data_cache.py" = ["E722", "SIM102", "SIM105"]
+"src/core/data_provider.py" = ["F841", "SIM102"]
+"src/core/engine.py" = ["F841", "SIM102"]
+"src/pages/home.py" = ["E722"]
+"src/strategies/institutional.py" = ["E722", "F841"]
+"src/strategies/multi_indicator.py" = ["F841"]
+
+[format]
+quote-style = "double"
+indent-style = "space"

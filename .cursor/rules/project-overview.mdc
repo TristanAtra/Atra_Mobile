@@ -1,0 +1,49 @@
+---
+description: Atra SaaS platform architecture and project structure
+alwaysApply: true
+---
+
+# Atra SaaS Platform
+
+Trading strategy backtesting SaaS with separate Backend and Frontend repos.
+
+## Tech Stack
+
+- **Backend**: Python 3.11, FastAPI, Uvicorn. Deployed on Render.
+- **Frontend**: React 18, TypeScript, Vite, shadcn/ui, Tailwind, TanStack Query. Deployed on Vercel.
+- **Auth**: Supabase (JWT). All API endpoints except health require Bearer token.
+- **Data**: Polygon.io API for market data. Stored in Parquet files or Supabase (configurable via `HISTORICAL_STORE_BACKEND`).
+- **AI**: OpenAI API (GPT-4o-mini). Abstracted via `LLMClient` protocol in `src/core/ai/` for multi-provider support. Gated by `AI_ENABLED` env var.
+- **Tests**: pytest (Backend), Vitest (Frontend). CI enforces 75% coverage.
+
+## Backend Layout
+
+```
+Backend/
+├── api.py                  # Main FastAPI app (large file — edit carefully)
+├── config/settings.py      # All config via env vars
+├── src/core/               # data_provider, indicators, pnl, simulator, engine
+├── src/core/ai/            # LLM client abstraction, context builder, analyst orchestrator
+├── src/strategies/         # Trading strategies (ma_cross, breakout, multi_indicator, institutional, standard)
+├── tests/                  # pytest suite with snapshot testing
+└── scripts/                # Utility and data sanity scripts
+```
+
+## Frontend Layout
+
+```
+Frontend/trade-compass/
+├── src/components/trading/  # StrategyLab, TradingChart, RuleBuilder
+├── src/components/ui/       # shadcn/ui components
+├── src/hooks/               # useBacktest, useIndicators, useMarketDataPaginated, etc.
+├── src/lib/                 # authFetch, supabase, logger, utils
+├── src/pages/               # Route pages
+└── src/types/               # TypeScript type definitions
+```
+
+## Key Patterns
+
+- Strategies follow a common interface: `generate_*_signals(df, params) -> List[dict]`
+- DataProvider uses stale-first pattern: serve from store, refresh tail in background
+- Frontend hooks use TanStack Query with `authFetch` for authenticated API calls
+- Git repos are separate: `Backend/` and `Frontend/trade-compass/` each have their own `.git`

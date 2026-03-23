@@ -1,0 +1,288 @@
+"""
+Market context builder for LLM analysis.
+
+Converts OHLCV DataFrames into structured text that the LLM can
+interpret.  All indicator math is delegated to ``src/core/indicators.py``
+— this module only formats the results.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import pandas as pd
+
+from src.core.indicators import (
+    calculate_atr,
+    calculate_bollinger,
+    calculate_ema,
+    calculate_macd,
+    calculate_rsi,
+    calculate_sma,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def prepare_market_context(
+    df: pd.DataFrame,
+    symbol: str,
+    timeframe: str,
+    *,
+    recent_bars: int = 10,
+) -> str:
+    """Build a structured text summary of market conditions for the LLM.
+
+    Sections: price action, trend, momentum, volatility, key levels,
+    and price structure.  Each section uses existing indicator functions
+    so no math is duplicated.
+
+    Args:
+        df: OHLCV DataFrame.
+        symbol: Trading symbol.
+        timeframe: Chart timeframe.
+        recent_bars: Number of recent bars to include in the price action table.
+    """
+    if df.empty:
+        return f"No data available for {symbol} ({timeframe})."
+
+    close = df["close"]
+    current_price = float(close.iloc[-1])
+
+    sections = [
+        f"=== MARKET CONTEXT: {symbol} ({timeframe}) ===",
+        f"Bars: {len(df)} | Latest: {df.index[-1]}",
+        f"Current Price: {_fmt(current_price)}",
+        "",
+        _price_action_section(df, recent_bars=recent_bars),
+        _trend_section(close, current_price),
+        _momentum_section(close),
+        _volatility_section(df, close, current_price),
+        _key_levels_section(df, current_price),
+        _price_structure_section(df),
+    ]
+
+    return "\n".join(sections)
+
+
+# ---------------------------------------------------------------------------
+# Private section builders
+# ---------------------------------------------------------------------------
+
+
+def _price_action_section(df: pd.DataFrame, *, recent_bars: int = 10) -> str:
+    """Last N bars of OHLCV formatted as a compact table."""
+    n = min(recent_bars, len(df))
+    recent = df.tail(n)
+    lines = [f"--- RECENT PRICE ACTION (last {n} bars) ---"]
+    lines.append("Date | Open | High | Low | Close | Volume")
+    for idx, row in recent.iterrows():
+        date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)
+        vol = _fmt(row["volume"], 0) if "volume" in row.index else "N/A"
+        lines.append(
+            f"{date_str} | {_fmt(row['open'])} | {_fmt(row['high'])} | "
+            f"{_fmt(row['low'])} | {_fmt(row['close'])} | {vol}"
+        )
+    return "\n".join(lines)
+
+
+def _trend_section(close: pd.Series, current_price: float) -> str:
+    """SMA(20), SMA(50), EMA(21) with price-relative positioning."""
+    lines = ["\n--- TREND INDICATORS ---"]
+
+    indicators: list[tuple[str, pd.Series]] = [
+        ("SMA(20)", calculate_sma(close, 20)),
+        ("SMA(50)", calculate_sma(close, 50)),
+        ("EMA(21)", calculate_ema(close, 21)),
+    ]
+
+    for label, series in indicators:
+        value = _safe_last(series)
+        if value is None:
+            lines.append(f"{label}: insufficient data")
+            continue
+
+        pct_diff = ((current_price - value) / value) * 100
+        position = "above" if pct_diff > 0 else "below"
+
+        lookback_value = _safe_at(series, -10)
+        if lookback_value is not None:
+            direction = "rising" if value > lookback_value else "falling"
+        else:
+            direction = "N/A"
+
+        lines.append(f"{label}: {_fmt(value)} | Price {_fmt(abs(pct_diff))}% {position} | {direction}")
+
+    return "\n".join(lines)
+
+
+def _momentum_section(close: pd.Series) -> str:
+    """RSI(14) and MACD(12,26,9) with key thresholds."""
+    lines = ["\n--- MOMENTUM ---"]
+
+    rsi = calculate_rsi(close, period=14)
+    rsi_val = _safe_last(rsi)
+    if rsi_val is not None:
+        if rsi_val >= 70:
+            zone = "OVERBOUGHT"
+        elif rsi_val <= 30:
+            zone = "OVERSOLD"
+        else:
+            zone = "neutral"
+
+        rsi_prev = _safe_at(rsi, -5)
+        rsi_dir = ""
+        if rsi_prev is not None:
+            rsi_dir = " | rising" if rsi_val > rsi_prev else " | falling"
+        lines.append(f"RSI(14): {_fmt(rsi_val)} ({zone}){rsi_dir}")
+    else:
+        lines.append("RSI(14): insufficient data")
+
+    macd_line, signal_line, histogram = calculate_macd(close)
+    macd_val = _safe_last(macd_line)
+    signal_val = _safe_last(signal_line)
+    hist_val = _safe_last(histogram)
+
+    if macd_val is not None and signal_val is not None and hist_val is not None:
+        crossover = "above signal (bullish)" if macd_val > signal_val else "below signal (bearish)"
+        hist_dir = "expanding" if abs(hist_val) > abs(_safe_at(histogram, -3) or 0) else "contracting"
+        lines.append(
+            f"MACD(12,26,9): {_fmt(macd_val, 4)} | Signal: {_fmt(signal_val, 4)} | "
+            f"Histogram: {_fmt(hist_val, 4)} ({hist_dir}) | {crossover}"
+        )
+    else:
+        lines.append("MACD(12,26,9): insufficient data")
+
+    return "\n".join(lines)
+
+
+def _volatility_section(
+    df: pd.DataFrame,
+    close: pd.Series,
+    current_price: float,
+) -> str:
+    """Bollinger Bands position and ATR as percentage of price."""
+    lines = ["\n--- VOLATILITY ---"]
+
+    upper, middle, lower = calculate_bollinger(close, period=20, std_dev=2.0)
+    upper_val = _safe_last(upper)
+    lower_val = _safe_last(lower)
+    middle_val = _safe_last(middle)
+
+    if upper_val is not None and lower_val is not None and middle_val is not None:
+        band_width = upper_val - lower_val
+        if band_width > 0:
+            band_pct = ((current_price - lower_val) / band_width) * 100
+        else:
+            band_pct = 50.0
+
+        bw_prev_upper = _safe_at(upper, -10)
+        bw_prev_lower = _safe_at(lower, -10)
+        if bw_prev_upper is not None and bw_prev_lower is not None:
+            prev_width = bw_prev_upper - bw_prev_lower
+            bw_change = "expanding" if band_width > prev_width else "contracting"
+        else:
+            bw_change = "N/A"
+
+        lines.append(f"Bollinger(20,2): Upper {_fmt(upper_val)} | Middle {_fmt(middle_val)} | Lower {_fmt(lower_val)}")
+        lines.append(f"  Band position: {_fmt(band_pct)}% (0=lower, 100=upper) | Bands {bw_change}")
+    else:
+        lines.append("Bollinger(20,2): insufficient data")
+
+    atr = calculate_atr(df, period=14)
+    atr_val = _safe_last(atr)
+    if atr_val is not None:
+        atr_pct = (atr_val / current_price) * 100
+        atr_prev = _safe_at(atr, -10)
+        if atr_prev is not None:
+            atr_trend = "increasing" if atr_val > atr_prev else "decreasing"
+        else:
+            atr_trend = "N/A"
+        lines.append(f"ATR(14): {_fmt(atr_val)} ({_fmt(atr_pct)}% of price) | {atr_trend}")
+    else:
+        lines.append("ATR(14): insufficient data")
+
+    return "\n".join(lines)
+
+
+def _key_levels_section(df: pd.DataFrame, current_price: float) -> str:
+    """N-bar highs and lows with distance from current price."""
+    lines = ["\n--- KEY PRICE LEVELS ---"]
+
+    for period in (20, 50):
+        n = min(period, len(df))
+        window = df.tail(n)
+        high = float(window["high"].max())
+        low = float(window["low"].min())
+        dist_high = ((current_price - high) / high) * 100
+        dist_low = ((current_price - low) / low) * 100
+        lines.append(
+            f"{n}-bar High: {_fmt(high)} ({_fmt(dist_high, 2)}% away) | "
+            f"{n}-bar Low: {_fmt(low)} ({_fmt(dist_low, 2)}% away)"
+        )
+
+    return "\n".join(lines)
+
+
+def _price_structure_section(df: pd.DataFrame) -> str:
+    """Higher-highs/higher-lows analysis."""
+    lines = ["\n--- PRICE STRUCTURE ---"]
+    lines.append(_detect_trend_structure(df))
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _detect_trend_structure(df: pd.DataFrame, lookback: int = 10) -> str:
+    """Analyze recent swing highs/lows for structural trend."""
+    n = min(lookback, len(df))
+    if n < 4:
+        return "Insufficient bars for structure analysis."
+
+    window = df.tail(n)
+    highs = window["high"].values
+    lows = window["low"].values
+
+    mid = n // 2
+    first_half_high = float(highs[:mid].max())
+    second_half_high = float(highs[mid:].max())
+    first_half_low = float(lows[:mid].min())
+    second_half_low = float(lows[mid:].min())
+
+    higher_highs = second_half_high > first_half_high
+    higher_lows = second_half_low > first_half_low
+
+    if higher_highs and higher_lows:
+        return f"Bullish structure: higher highs ({_fmt(first_half_high)} → {_fmt(second_half_high)}) and higher lows ({_fmt(first_half_low)} → {_fmt(second_half_low)})"
+    if not higher_highs and not higher_lows:
+        return f"Bearish structure: lower highs ({_fmt(first_half_high)} → {_fmt(second_half_high)}) and lower lows ({_fmt(first_half_low)} → {_fmt(second_half_low)})"
+    if higher_highs and not higher_lows:
+        return "Mixed structure: higher highs but lower lows (expanding range / indecision)"
+    return "Mixed structure: lower highs but higher lows (contracting range / consolidation)"
+
+
+def _fmt(value: float, decimals: int = 2) -> str:
+    """Format a number for display, handling NaN gracefully."""
+    if pd.isna(value):
+        return "N/A"
+    return f"{value:.{decimals}f}"
+
+
+def _safe_last(series: pd.Series) -> float | None:
+    """Return the last non-NaN value, or None."""
+    if series.empty:
+        return None
+    val = series.iloc[-1]
+    return None if pd.isna(val) else float(val)
+
+
+def _safe_at(series: pd.Series, offset: int) -> float | None:
+    """Return the value at *offset* from the end, or None."""
+    idx = len(series) + offset
+    if idx < 0 or idx >= len(series):
+        return None
+    val = series.iloc[idx]
+    return None if pd.isna(val) else float(val)

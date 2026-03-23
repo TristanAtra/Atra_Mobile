@@ -1,0 +1,101 @@
+"""
+src/models/ai_schemas.py
+Pydantic models for the AI agent system: messages, tool calls, conversation.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+# ---------------------------------------------------------------------------
+# Tool call models (mirror OpenAI function-calling response shape)
+# ---------------------------------------------------------------------------
+
+
+class ToolCallRequest(BaseModel):
+    """A single tool invocation requested by the LLM."""
+
+    id: str
+    name: str
+    arguments: dict[str, Any]
+
+
+class ToolCallResult(BaseModel):
+    """The result of executing a tool, fed back to the LLM."""
+
+    tool_call_id: str
+    name: str
+    result: dict[str, Any]
+    error: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Conversation message models
+# ---------------------------------------------------------------------------
+
+
+class AgentMessage(BaseModel):
+    """A single message in the agent conversation thread."""
+
+    role: Literal["user", "assistant", "tool"]
+    content: str | None = None
+    tool_calls: list[ToolCallRequest] | None = None
+    tool_call_id: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Agent API request / response
+# ---------------------------------------------------------------------------
+
+
+class AgentRequest(BaseModel):
+    """Request body for POST /ai/agent."""
+
+    symbol: str
+    timeframe: str = "1d"
+    goal: str = Field(
+        ...,
+        min_length=3,
+        max_length=1000,
+        description="What the user wants the AI to do: analyze, suggest strategy, run backtest, etc.",
+    )
+    conversation_history: list[AgentMessage] = Field(
+        default_factory=list,
+        description="Previous messages for multi-turn conversation context.",
+    )
+
+
+class BacktestResultSummary(BaseModel):
+    """Backtest result surfaced in agent responses, including trades for frontend chart sync."""
+
+    total_trades: int
+    win_rate: float
+    total_return: float
+    max_drawdown: float
+    sharpe_ratio: float
+    profit_factor: float
+    strategy_description: str = ""
+    trades: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class AgentToolCallInfo(BaseModel):
+    """Metadata about a tool call the agent made, for frontend transparency."""
+
+    tool_name: str
+    arguments: dict[str, Any]
+    success: bool
+    error: str | None = None
+
+
+class AgentResponse(BaseModel):
+    """Response body for POST /ai/agent."""
+
+    symbol: str
+    timeframe: str
+    response: str
+    model: str
+    tool_calls_made: list[AgentToolCallInfo] = Field(default_factory=list)
+    backtest_results: list[BacktestResultSummary] = Field(default_factory=list)
+    iterations: int = 0

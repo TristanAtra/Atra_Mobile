@@ -1,0 +1,17 @@
+# Pre-commit hooks for Atra Backend
+# Uses the existing ruff.toml config automatically.
+# Docs: https://pre-commit.com/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.4
+    hooks:
+      - id: ruff
+      - id: ruff-format
+        args: [--check]

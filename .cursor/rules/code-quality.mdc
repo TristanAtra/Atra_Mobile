@@ -1,0 +1,75 @@
+---
+description: Code quality standards for new and modified code
+alwaysApply: true
+---
+
+# Code Quality Standards
+
+These rules apply to **all new code and any code you modify**. Do not refactor existing code solely to satisfy these rules — only apply them to lines you are already changing.
+
+## Python: Type Annotations
+
+- All new functions must have type hints on parameters and return types.
+- When modifying an existing function signature, add type hints to the parameters you touch.
+
+```python
+# Good
+def calculate_risk(balance: float, risk_pct: float) -> float:
+    return balance * risk_pct
+
+# Bad — missing types
+def calculate_risk(balance, risk_pct):
+    return balance * risk_pct
+```
+
+## Python: Exception Handling
+
+- Never write bare `except Exception`. Catch the specific exception type.
+- If multiple exception types are possible, catch them explicitly or use a tuple.
+- Only use `except Exception` as a last-resort outer boundary (e.g., top-level endpoint handler), and always log the full traceback with `logger.exception()`.
+
+```python
+# Good
+except (ValueError, KeyError) as exc:
+    logger.warning("Bad input: %s", exc)
+    raise HTTPException(status_code=400, detail=str(exc))
+
+# Bad — swallows all errors silently
+except Exception:
+    pass
+```
+
+## Python: API Contracts
+
+- All new endpoints must use Pydantic models for request bodies (not raw `dict`).
+- Follow the existing patterns in `api.py` (e.g., `BacktestRequest`, `MultiIndicatorBacktestParams`).
+- Use `Field()` with validation constraints where applicable (`ge=0`, `le=100`, etc.).
+
+## Python: File Size
+
+- Do not add code to any Python file that is already over 500 lines. If you need to add a new endpoint or significant logic, discuss splitting first.
+- This applies especially to `api.py` (2000+ lines) — prefer creating a new module in `src/` for business logic instead of adding to `api.py` directly.
+
+## TypeScript: Type Safety
+
+- Do not use `any` in new code. Use `unknown` and narrow the type, or define a proper interface.
+- When modifying a function that uses `any`, replace it with a proper type if the scope is small.
+
+```typescript
+// Good
+function processData(data: OHLCVBar[]): ChartPoint[] { ... }
+
+// Bad
+function processData(data: any): any { ... }
+```
+
+## TypeScript: Formatting
+
+- Run `npm run format:check` from `Frontend/trade-compass/` after modifying any `.ts`/`.tsx` file.
+- If check fails, run `npm run format` to auto-fix.
+
+## Both Languages: Logging
+
+- Python: use `logger.warning()` / `logger.error()` / `logger.exception()` — never `print()`.
+- TypeScript: use `logger` from `@/lib/logger` — never `console.log()` in app logic.
+- Always include context in log messages (what operation failed, which symbol/user/endpoint).

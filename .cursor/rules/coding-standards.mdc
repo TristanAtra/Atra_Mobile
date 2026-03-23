@@ -1,0 +1,42 @@
+---
+description: Safety guardrails and coding workflow standards
+alwaysApply: true
+---
+
+# Coding Standards
+
+## Do Not Break Existing Code
+
+- NEVER delete or modify code unrelated to the current task.
+- NEVER refactor, rename, or reorganize existing code unless explicitly asked.
+- NEVER remove existing imports, functions, endpoints, or parameters.
+- When adding new code, append it — do not rewrite surrounding functions.
+- `api.py` is 2000+ lines. Edit surgically — only touch the specific function you need. Do not rewrite the file.
+
+## Quality Checks (run after every Python change)
+
+1. **Lint**: `ruff check .` from `Backend/` — must pass with zero errors.
+2. **Test**: `pytest -v --tb=short` from `Backend/` — all tests must pass.
+3. Do not consider a task complete until both lint and tests pass.
+4. If ruff reports fixable errors, run `ruff check . --fix` to auto-fix, then verify tests still pass.
+5. New features must include tests following patterns in `tests/`.
+6. After modifying any TypeScript file, run the relevant test if it exists.
+
+## Git Workflow
+
+- Create a feature branch before making changes (e.g., `feature/description`, `fix/description`).
+- Write a clear commit message describing the "why" not the "what".
+- Never commit `.env` files, API keys, or secrets.
+
+## Change Process for Multi-File Tasks
+
+1. State which files you will modify and why before starting.
+2. Make changes incrementally — one file at a time.
+3. Run tests after each file change.
+4. If a test fails, fix it before moving to the next file.
+
+## Code Style
+
+- Python: follow existing patterns in the codebase. Use `logging` not `print`.
+- TypeScript: follow existing patterns. Use `authFetch` for API calls, `logger` for logging.
+- No unnecessary comments. Comments should explain "why", not "what".

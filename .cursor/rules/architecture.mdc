@@ -1,0 +1,88 @@
+---
+description: Architectural patterns and module boundaries
+alwaysApply: true
+---
+
+# Architecture Rules
+
+## Where Code Belongs
+
+| Code type | Location | Not in |
+|-----------|----------|--------|
+| New API endpoint | `src/routers/<domain>.py` (once created) | `api.py` — do not add endpoints to this file |
+| Business logic (calculations, algorithms) | `src/core/` or `src/strategies/` | Endpoint functions |
+| Data access (OHLCV reads/writes) | `DataProvider` → store abstraction | Direct Supabase/file calls in endpoints |
+| Pydantic request/response models | Same file as the router that uses them, or `src/models/` | Scattered across unrelated files |
+| Shared utility functions | `src/core/` | `api.py` helper functions |
+| AI/LLM business logic | `src/core/ai/` | Routers, strategies, other `src/core/` modules |
+| Configuration | `config/settings.py` via `os.getenv()` | Hardcoded values anywhere |
+
+## Endpoint Structure
+
+Endpoint functions should be thin — validate input, call business logic, return result:
+
+```python
+@router.post("/backtest", response_model=BacktestResult)
+def run_backtest(request: BacktestRequest):
+    df = shared_data_provider.fetch_data(request.symbol, request.timeframe)
+    if df is None or df.empty:
+        raise HTTPException(404, "No data found")
+    signals = generate_signals(df, request.params)
+    result = simulate_trades(df, signals, request.initial_balance)
+    return result
+```
+
+Business logic (signal generation, trade simulation, metric calculation) must live in `src/core/` or `src/strategies/`, not inline in the endpoint.
+
+## Data Access Layer
+
+- All OHLCV data flows through `DataProvider` in `src/core/data_provider.py`.
+- `DataProvider` delegates storage to the configured store (`historical_store_file` or `historical_store_supabase`).
+- Never bypass `DataProvider` to read/write market data directly. Never call Polygon.io API outside of `DataProvider`.
+- Supabase calls for non-OHLCV data (e.g., analytics logging) use the `_supabase_client` initialized in `api.py`.
+
+## API Response Patterns
+
+- Endpoints returning structured data should use a Pydantic `response_model`.
+- Error responses use `HTTPException` with appropriate status codes:
+  - `400` — bad input (missing params, invalid values)
+  - `404` — resource not found (no data for symbol)
+  - `500` — unexpected server error (always log with `logger.exception()`)
+- Long-running operations return `202 Accepted` with a job ID for polling.
+
+## Module Dependencies
+
+```
+api.py / routers/
+    ↓ imports
+src/core/ai/        (LLM client, context builder, analyst orchestrator)
+src/strategies/     (signal generation)
+src/core/engine.py  (backtesting engine)
+src/core/simulator.py (trade simulation, metrics)
+src/core/indicators.py (technical indicators)
+src/core/pnl.py     (position sizing, P&L)
+    ↓ uses
+src/core/data_provider.py (data access)
+    ↓ delegates to
+src/core/historical_store_file.py  OR  historical_store_supabase.py
+    ↓ reads from
+config/settings.py  (environment configuration)
+```
+
+Dependencies flow **downward only**. A module in `src/core/` must never import from `api.py` or `src/routers/`. Strategies may import from `src/core/` but not from `api.py`.
+
+## Future: Router Migration
+
+When `api.py` is split, routers will follow this structure:
+
+```
+src/routers/
+├── market_data.py    # GET /market-data/{symbol}/{timeframe}
+├── indicators.py     # GET /indicators/..., POST /indicators/batch
+├── backtest.py       # POST /backtest, /backtest/async, GET /backtest/result/{id}
+├── levels.py         # GET /levels/swing/...
+├── ai.py             # POST /ai/analyze
+└── health.py         # GET /, GET /cache/stats
+```
+
+Until then, existing endpoints stay in `api.py` (do not move them without explicit instruction). But any **new** endpoint logic should be written as a function in `src/core/` or `src/strategies/`, with only a thin wrapper in `api.py`.

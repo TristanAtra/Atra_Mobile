@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap");
+
+/* Atra Terminal - Professional Dark Trading Theme */
+
+@layer base {
+  :root {
+    --background: 43 100% 98%;
+    --foreground: 0 0% 10%;
+
+    --card: 40 33% 97%;
+    --card-foreground: 0 0% 10%;
+
+    --popover: 40 33% 97%;
+    --popover-foreground: 0 0% 10%;
+
+    --primary: 168 35% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 40 20% 96%;
+    --secondary-foreground: 0 0% 10%;
+
+    --muted: 40 15% 94%;
+    --muted-foreground: 0 0% 10%;
+
+    --accent: 40 20% 96%;
+    --accent-foreground: 0 0% 10%;
+
+    --destructive: 4 75% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 70% 40%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 0%;
+
+    --bullish: 142 70% 40%;
+    --bearish: 4 75% 50%;
+
+    --border: 37 12% 87%;
+    --input: 40 15% 94%;
+    --ring: 168 35% 45%;
+
+    --radius: 0.5rem;
+
+    --chart-1: 142 70% 40%;
+    --chart-2: 4 75% 50%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 217 91% 60%;
+    --chart-5: 280 65% 60%;
+
+    --sidebar-background: 40 33% 97%;
+    --sidebar-foreground: 0 0% 10%;
+    --sidebar-primary: 168 55% 40%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 40 20% 94%;
+    --sidebar-accent-foreground: 0 0% 15%;
+    --sidebar-border: 40 15% 88%;
+    --sidebar-ring: 168 55% 40%;
+
+    --font-sans: "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", monospace;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply border border-border/60 bg-card shadow-sm;
+  }
+
+  .metric-card {
+    @apply rounded-lg border border-border/40 bg-secondary/50 p-4;
+  }
+
+  .trading-input {
+    @apply border-border bg-background focus:border-primary/50 focus:ring-primary/20;
+  }
+
+  .price-up {
+    @apply text-[hsl(var(--bullish))];
+  }
+
+  .price-down {
+    @apply text-[hsl(var(--bearish))];
+  }
+
+  .glow-primary {
+    box-shadow: 0 0 12px hsl(var(--primary) / 0.15);
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(40 15% 80%) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(40 15% 80%);
+    border-radius: 3px;
+  }
+}

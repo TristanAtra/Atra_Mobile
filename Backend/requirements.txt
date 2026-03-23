@@ -1,0 +1,42 @@
+# ── ATRA Backend Dependencies ──
+# Pinned to known-working versions from development environment.
+# To upgrade: pip install --upgrade <package> && update version here.
+
+# --- Web Framework ---
+fastapi==0.128.0
+uvicorn[standard]==0.40.0
+starlette==0.50.0
+
+# --- Data Validation ---
+pydantic==2.12.5
+pydantic_core==2.41.5
+
+# --- Data Processing ---
+pandas==2.3.3
+pyarrow                         # Parquet file I/O (version managed by pandas compat)
+numpy==1.26.4
+
+# --- HTTP Client ---
+requests
+
+# --- Environment ---
+python-dotenv==1.0.0
+
+# --- Auth (Supabase JWT via JWKS) ---
+PyJWT[crypto]==2.11.0
+
+# --- Supabase Client (analytics + auth verification) ---
+supabase==2.27.3
+
+# --- Error Monitoring ---
+sentry-sdk[fastapi]==2.52.0
+
+# --- AI Analyst (LLM, gated by AI_ENABLED=true) ---
+openai>=1.0.0
+
+# --- Caching (optional, enable via REDIS_ENABLED=true) ---
+redis==7.1.0
+
+# --- Development Tools ---
+ruff                            # Linter + formatter (dev only, not needed on Render)
+pre-commit                      # Git pre-commit hooks (dev only)
