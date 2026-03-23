@@ -62,6 +62,16 @@ def _decode_jwt(token: str) -> dict[str, Any] | None:
     header = pyjwt.get_unverified_header(token)
     alg = header.get("alg", "HS256")
 
+    decode_opts: dict[str, Any] = {"verify_exp": True}
+    decode_kwargs: dict[str, Any] = {}
+
+    jwt_audience = getattr(settings, "SUPABASE_JWT_AUDIENCE", "") or ""
+    if jwt_audience:
+        decode_opts["verify_aud"] = True
+        decode_kwargs["audience"] = jwt_audience
+    else:
+        decode_opts["verify_aud"] = False
+
     if alg in {"HS256", "HS384", "HS512"}:
         if not settings.SUPABASE_JWT_SECRET:
             return None
@@ -69,7 +79,8 @@ def _decode_jwt(token: str) -> dict[str, Any] | None:
             token,
             settings.SUPABASE_JWT_SECRET,
             algorithms=[alg],
-            options={"verify_exp": True, "verify_aud": False},
+            options=decode_opts,
+            **decode_kwargs,
         )
 
     if alg in {"ES256", "ES384", "ES512", "RS256", "RS384", "RS512"}:
@@ -81,7 +92,8 @@ def _decode_jwt(token: str) -> dict[str, Any] | None:
             token,
             signing_key.key,
             algorithms=[alg],
-            options={"verify_exp": True, "verify_aud": False},
+            options=decode_opts,
+            **decode_kwargs,
         )
 
     return None
@@ -101,8 +113,8 @@ def _user_id_from_request(request) -> str | None:
             sub = payload.get("sub")
             if sub and isinstance(sub, str):
                 return sub
-    except Exception:
-        pass
+    except (ValueError, KeyError, TypeError) as exc:
+        logger.debug("Could not extract user_id from JWT: %s", exc)
     return None
 
 
@@ -162,7 +174,15 @@ class AuthMiddleware(BaseHTTPMiddleware):
                     content={"detail": "Invalid authentication token"},
                     headers={"WWW-Authenticate": "Bearer"},
                 )
-            request.state.user_id = payload.get("sub")
+            user_id = payload.get("sub")
+            if not user_id or not isinstance(user_id, str):
+                logger.warning("Auth rejected: JWT has no 'sub' claim (path=%s)", request.url.path)
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid authentication token"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            request.state.user_id = user_id
             request.state.user_email = payload.get("email")
         except Exception as exc:
             import jwt as pyjwt

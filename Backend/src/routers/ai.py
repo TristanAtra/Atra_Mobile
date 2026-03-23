@@ -43,12 +43,13 @@ def ai_analyze_chart(request: AnalyzeChartRequest) -> AnalyzeChartResponse:
         llm = create_llm_client()
     except ValueError as exc:
         logger.error("Failed to create LLM client: %s", exc)
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail="AI service is not configured") from exc
 
     try:
         analysis = analyze_chart(request.symbol, request.timeframe, llm)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        logger.warning("AI analyze ValueError: %s", exc)
+        raise HTTPException(status_code=404, detail="No data found for the requested symbol") from exc
     except (
         openai.APIConnectionError,
         openai.RateLimitError,
@@ -94,14 +95,15 @@ def ai_ask_chart(request: AskChartRequest) -> AskChartResponse:
         llm = create_llm_client()
     except ValueError as exc:
         logger.error("Failed to create LLM client: %s", exc)
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail="AI service is not configured") from exc
 
     try:
         answer = ask_chart_question(request.symbol, request.timeframe, request.question, llm)
     except QuestionRejectedError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail="Question rejected by content filter") from exc
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        logger.warning("AI ask ValueError: %s", exc)
+        raise HTTPException(status_code=404, detail="No data found for the requested symbol") from exc
     except (
         openai.APIConnectionError,
         openai.RateLimitError,
@@ -141,7 +143,7 @@ def ai_agent(request: AgentRequest) -> AgentResponse:
         )
     except ValueError as exc:
         logger.error("Agent setup error: %s", exc)
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail="AI service is not configured") from exc
     except (
         openai.AuthenticationError,
         openai.APIConnectionError,

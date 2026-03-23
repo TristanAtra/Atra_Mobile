@@ -52,7 +52,8 @@ class GlobalRateLimitMiddleware(BaseHTTPMiddleware):
                     self._redis_client.expire(key, 120)
                 exceeded = count > limit
             except Exception as exc:
-                logger.debug("Rate limit Redis check failed, allowing request: %s", exc)
+                logger.warning("Rate limit Redis check failed, blocking request (fail-closed): %s", exc)
+                exceeded = True
         else:
             global _rate_limit_window_start, _rate_limit_count
             with _rate_limit_lock:

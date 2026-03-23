@@ -5,6 +5,7 @@ Handles caching of market data to avoid redundant API calls.
 """
 
 import logging
+import re
 import threading
 import time
 from pathlib import Path
@@ -54,12 +55,20 @@ class DataCacheManager:
         self._initialized = True
         logger.info(f"DataCacheManager initialized. Cache TTL: {settings.CACHE_TTL_MINUTES} minutes")
 
+    _CACHE_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]+$")
+
     def _get_cache_key(self, symbol: str, timeframe: str) -> str:
-        """Generate cache key from symbol and timeframe."""
-        # Sanitize for filename
+        """Generate cache key from symbol and timeframe.
+
+        The result is validated to contain only filename-safe characters
+        so it cannot introduce path separators or ``..`` sequences.
+        """
         safe_symbol = symbol.replace(":", "_").replace("/", "_").upper()
         safe_timeframe = timeframe.replace(" ", "_").lower()
-        return f"{safe_symbol}_{safe_timeframe}"
+        key = f"{safe_symbol}_{safe_timeframe}"
+        if ".." in key or not self._CACHE_KEY_RE.match(key):
+            raise ValueError(f"Unsafe cache key derived from symbol={symbol!r}, timeframe={timeframe!r}")
+        return key
 
     def _get_range_cache_key(self, symbol: str, timeframe: str, from_ts: int, to_ts: int) -> str:
         """Generate cache key for a specific time range."""
@@ -67,8 +76,15 @@ class DataCacheManager:
         return f"{base_key}_{int(from_ts)}_{int(to_ts)}"
 
     def _get_cache_file_path(self, cache_key: str) -> Path:
-        """Get file path for cache entry."""
-        return self._cache_dir / f"{cache_key}.parquet"
+        """Get file path for cache entry.
+
+        Resolves and verifies the path stays within ``_cache_dir``.
+        """
+        candidate = (self._cache_dir / f"{cache_key}.parquet").resolve()
+        base = self._cache_dir.resolve()
+        if not str(candidate).startswith(str(base) + "/") and candidate != base:
+            raise ValueError(f"Cache path escapes base directory: {candidate}")
+        return candidate
 
     def _is_expired(self, timestamp: float) -> bool:
         """Check if cache entry is expired."""

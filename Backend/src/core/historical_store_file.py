@@ -10,12 +10,14 @@ from typing import Any
 
 import pandas as pd
 
+from src.core.validation import safe_path_within, validate_symbol, validate_timeframe
+
 logger = logging.getLogger(__name__)
 
 OHLCV_COLUMNS = ["open", "high", "low", "close", "volume"]
 
 
-def _get_base_dir():
+def _get_base_dir() -> Path | None:
     try:
         from config import settings
 
@@ -26,15 +28,22 @@ def _get_base_dir():
 
 def _safe_symbol(symbol: str) -> str:
     """Symbol safe for folder name (matches data_provider and backfill)."""
-    return symbol.replace(":", "_").replace("/", "_").upper()
+    validated = validate_symbol(symbol)
+    return validated.replace(":", "_").replace("/", "_").upper()
 
 
 def _path(symbol: str, timeframe: str) -> Path | None:
-    """Path to Parquet file: historical_data/SAFE_SYMBOL/timeframe.parquet."""
+    """Path to Parquet file: historical_data/SAFE_SYMBOL/timeframe.parquet.
+
+    Validates inputs and ensures the resolved path stays within the
+    base directory to prevent path-traversal attacks.
+    """
     base = _get_base_dir()
     if base is None:
         return None
-    return base / _safe_symbol(symbol) / f"{timeframe}.parquet"
+    safe_sym = _safe_symbol(symbol)
+    safe_tf = validate_timeframe(timeframe)
+    return safe_path_within(base, safe_sym, f"{safe_tf}.parquet")
 
 
 def read(symbol: str, timeframe: str) -> pd.DataFrame | None:
@@ -116,11 +125,10 @@ def has_data(symbol: str, timeframe: str) -> bool:
 
 
 def stats() -> dict[str, Any]:
-    """Return store stats for monitoring."""
+    """Return store stats for monitoring (no internal paths exposed)."""
     base = _get_base_dir()
     default = {
         "store": "historical_data",
-        "directory": str(base) if base else "",
         "symbol_folders": 0,
         "parquet_files": 0,
     }

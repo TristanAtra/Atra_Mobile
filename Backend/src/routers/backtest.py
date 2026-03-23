@@ -9,61 +9,73 @@ import time
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, ValidationError
 
 from src.core.backtest_service import run_legacy_backtest, run_multi_indicator_backtest
 from src.core.dependencies import shared_data_provider
-from src.models.schemas import BacktestRequest, BacktestResult
+from src.core.validation import validate_symbol
+from src.models.schemas import (
+    BacktestRequest,
+    BacktestResult,
+    MultiIndicatorBacktestParams,
+)
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# Async backtest job store: job_id -> { status, result?, error?, created_at }
+# Async backtest job store: job_id -> { status, result?, error?, created_at, user_id }
 _backtest_jobs: dict[str, dict[str, Any]] = {}
 _backtest_jobs_lock = threading.Lock()
 _BACKTEST_JOB_TTL_SEC = 3600  # Expire completed/failed jobs after 1 hour
 
 
+class PreloadRequest(BaseModel):
+    symbol: str = Field(..., min_length=1, max_length=30)
+    timeframe: str = "1h"
+
+
 @router.post("/backtest", response_model=BacktestResult)
-def run_backtest(request: dict[str, Any] = Body(...)):
-    """
-    Backtest endpoint supporting both old and new formats.
+def run_backtest(request: dict[str, Any] = Body(...)) -> BacktestResult:
+    """Backtest endpoint supporting both old and new formats.
 
     Old format: BacktestRequest with 'strategy' field
     New format: MultiIndicatorBacktestParams with 'indicators' and 'entry_rules' fields
     """
     req_data = request
 
-    # Detect format: new format has 'indicators' and 'entry_rules' fields
-    if "indicators" in req_data and "entry_rules" in req_data:
-        return run_multi_indicator_backtest(req_data)
-    else:
-        # Old format - convert to BacktestRequest if needed
-        legacy_request = BacktestRequest(**req_data)
-        return run_legacy_backtest(legacy_request)
+    try:
+        if "indicators" in req_data and "entry_rules" in req_data:
+            validated = MultiIndicatorBacktestParams(**req_data)
+            return run_multi_indicator_backtest(validated.model_dump())
+        else:
+            legacy_request = BacktestRequest(**req_data)
+            return run_legacy_backtest(legacy_request)
+    except ValidationError as exc:
+        logger.warning("Backtest validation error: %s", exc.error_count())
+        raise HTTPException(status_code=422, detail="Invalid request parameters") from exc
 
 
 @router.post("/backtest/preload")
-def backtest_preload(request: dict[str, Any] = Body(...)):
-    """
-    Warm the historical_data store for a symbol/timeframe so the next backtest/request is served from disk.
-    Accepts { "symbol": str, "timeframe": str }. Ensures Parquet exists (bootstrap from API if needed) in a background thread; returns 202 Accepted.
-    """
-    symbol = request.get("symbol") or ""
-    timeframe = request.get("timeframe") or "1h"
-    if not symbol:
-        raise HTTPException(400, "symbol is required")
+def backtest_preload(request: PreloadRequest) -> JSONResponse:
+    """Warm the historical_data store for a symbol/timeframe."""
+    try:
+        symbol = validate_symbol(request.symbol)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
     if len(symbol) == 6 and symbol.isalpha() and symbol.isupper():
         symbol = f"C:{symbol}"
+    timeframe = request.timeframe
 
-    def _do_preload():
+    def _do_preload() -> None:
         try:
             shared_data_provider.fetch_data(symbol, timeframe)
-            logger.info(f"Preload (historical_data) completed for {symbol} {timeframe}")
+            logger.info("Preload (historical_data) completed for %s %s", symbol, timeframe)
         except Exception as e:
-            logger.warning(f"Preload failed for {symbol} {timeframe}: {e}")
+            logger.warning("Preload failed for %s %s: %s", symbol, timeframe, e)
 
     t = threading.Thread(target=_do_preload, daemon=True)
     t.start()
@@ -71,27 +83,40 @@ def backtest_preload(request: dict[str, Any] = Body(...)):
 
 
 @router.post("/backtest/async")
-def run_backtest_async(request: dict[str, Any] = Body(...)):
-    """
-    Start a backtest asynchronously. Returns job_id; poll GET /backtest/result/{job_id} for status and result.
-    Same request body as POST /backtest.
-    """
+def run_backtest_async(
+    http_request: Request,
+    request: dict[str, Any] = Body(...),
+) -> JSONResponse:
+    """Start a backtest asynchronously. Returns job_id; poll GET /backtest/result/{job_id}."""
+    try:
+        if "indicators" in request and "entry_rules" in request:
+            validated = MultiIndicatorBacktestParams(**request)
+            validated_data = validated.model_dump()
+        else:
+            validated_legacy = BacktestRequest(**request)
+            validated_data = validated_legacy.model_dump()
+    except ValidationError as exc:
+        logger.warning("Async backtest validation error: %s", exc.error_count())
+        raise HTTPException(status_code=422, detail="Invalid request parameters") from exc
+
+    user_id: str = getattr(http_request.state, "user_id", "") or ""
     job_id = str(uuid.uuid4())
+
     with _backtest_jobs_lock:
         _backtest_jobs[job_id] = {
             "status": "pending",
             "result": None,
             "error": None,
             "created_at": time.time(),
+            "user_id": user_id,
         }
 
-    def _run():
-        err_msg = None
+    def _run() -> None:
         try:
-            if "indicators" in request and "entry_rules" in request:
-                result = run_multi_indicator_backtest(request)
+            if "indicators" in validated_data and "entry_rules" in validated_data:
+                result = run_multi_indicator_backtest(validated_data)
             else:
-                legacy_request = BacktestRequest(**request)
+                legacy_request = BacktestRequest(**validated_data)
                 result = run_legacy_backtest(legacy_request)
             with _backtest_jobs_lock:
                 _backtest_jobs[job_id]["status"] = "completed"
@@ -107,11 +132,12 @@ def run_backtest_async(request: dict[str, Any] = Body(...)):
 
 
 @router.get("/backtest/result/{job_id}")
-def get_backtest_result(job_id: str):
+def get_backtest_result(job_id: str, http_request: Request) -> dict[str, Any]:
+    """Get status and result of an async backtest.
+
+    Only the user who created the job can retrieve its result.
     """
-    Get status and result of an async backtest. Returns { status, result?, error? }.
-    Completed/failed jobs are removed after TTL to avoid unbounded growth.
-    """
+    requesting_user: str = getattr(http_request.state, "user_id", "") or ""
     with _backtest_jobs_lock:
         job = _backtest_jobs.get(job_id)
         if job and job["status"] in ("completed", "failed"):
@@ -120,7 +146,9 @@ def get_backtest_result(job_id: str):
                 job = None
     if not job:
         raise HTTPException(404, "Job not found or expired")
-    out = {"status": job["status"]}
+    if job.get("user_id") and job["user_id"] != requesting_user:
+        raise HTTPException(403, "Access denied")
+    out: dict[str, Any] = {"status": job["status"]}
     if job["result"] is not None:
         out["result"] = job["result"]
     if job["error"] is not None:

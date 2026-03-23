@@ -30,6 +30,10 @@ INDICATOR_CACHE_ENABLED = os.getenv("INDICATOR_CACHE_ENABLED", "true").lower() =
 # --- SUPABASE (JWT validation + analytics) ---
 # Required for backend auth. From Supabase Dashboard: Project Settings -> API -> JWT Secret.
 SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "").strip()
+# Optional: expected JWT audience claim (e.g. "authenticated"). When set,
+# tokens that do not carry this audience are rejected. Leave empty to skip
+# audience verification (Supabase default behaviour).
+SUPABASE_JWT_AUDIENCE = os.getenv("SUPABASE_JWT_AUDIENCE", "").strip()
 # For API request logging to Supabase (service role). Set in .env.local or Render.
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()

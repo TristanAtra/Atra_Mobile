@@ -31,19 +31,22 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+_MAX_PERIOD = 1000
+
+
 @router.get("/indicators/{type}/{symbol}/{timeframe}")
 def get_indicator(
     type: str,
     symbol: str,
     timeframe: str,
-    p1: int = 14,
-    p2: int = 26,
-    p3: int = 9,
-    period: int | None = None,
-    fast: int | None = None,
-    slow: int | None = None,
-    signal: int | None = None,
-    std: float | None = None,
+    p1: int = Query(14, ge=1, le=_MAX_PERIOD),
+    p2: int = Query(26, ge=1, le=_MAX_PERIOD),
+    p3: int = Query(9, ge=1, le=_MAX_PERIOD),
+    period: int | None = Query(None, ge=1, le=_MAX_PERIOD),
+    fast: int | None = Query(None, ge=1, le=_MAX_PERIOD),
+    slow: int | None = Query(None, ge=1, le=_MAX_PERIOD),
+    signal: int | None = Query(None, ge=1, le=_MAX_PERIOD),
+    std: float | None = Query(None, ge=0.1, le=10.0),
     from_ts: int | None = Query(None, alias="from"),
     to_ts: int | None = Query(None, alias="to"),
     warmup: bool | None = Query(None),

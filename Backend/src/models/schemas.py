@@ -11,19 +11,19 @@ from pydantic import BaseModel, Field
 
 
 class BacktestRequest(BaseModel):
-    symbol: str
-    timeframe: str
+    symbol: str = Field(..., min_length=1, max_length=30)
+    timeframe: str = Field(..., min_length=1, max_length=10)
     strategy: str = "breakout"
 
     # Money Management
-    initial_balance: float = 10000.0
+    initial_balance: float = Field(10000.0, ge=0)
     asset_class: Literal["forex", "stock", "crypto"] = "forex"
 
     # Params
     params: dict[str, Any] = {}
 
     class Config:
-        extra = "allow"
+        extra = "ignore"
 
 
 # --- MULTI-INDICATOR MODELS ---
