@@ -1,6 +1,6 @@
 """
 config/settings.py
-Central configuration..
+Central configuration.
 """
 
 import os

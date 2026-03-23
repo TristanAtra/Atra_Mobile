@@ -1,3 +1,6 @@
 gh auth status
 
 gh auth switch -u tche0159
+
+git config user.name "TristanAtra"
+git config user.email "your-tristanatra-email@example.com"
