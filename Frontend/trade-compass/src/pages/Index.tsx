@@ -1122,7 +1122,11 @@ const Index = () => {
               <div className="flex items-center gap-0.5 border-b border-border/30 px-2 py-1">
                 {(
                   [
-                    { type: "candlestick" as ChartType, icon: CandlestickChart, label: "Candlestick" },
+                    {
+                      type: "candlestick" as ChartType,
+                      icon: CandlestickChart,
+                      label: "Candlestick",
+                    },
                     { type: "bar" as ChartType, icon: BarChart3, label: "Bar (OHLC)" },
                     { type: "line" as ChartType, icon: LineChart, label: "Line" },
                   ] as const

@@ -250,7 +250,9 @@ export function TradingChart({
   const macdLineRef = useRef<ISeriesApi<"Line"> | null>(null);
   const macdSignalRef = useRef<ISeriesApi<"Line"> | null>(null);
 
-  const seriesRef = useRef<ISeriesApi<"Candlestick"> | ISeriesApi<"Bar"> | ISeriesApi<"Line"> | null>(null);
+  const seriesRef = useRef<
+    ISeriesApi<"Candlestick"> | ISeriesApi<"Bar"> | ISeriesApi<"Line"> | null
+  >(null);
   const levelSeriesRef = useRef<ISeriesApi<"Line">[]>([]);
   const overlaySeriesRef = useRef<ISeriesApi<"Line">[]>([]);
   const bollingerUpperRef = useRef<ISeriesApi<"Line"> | null>(null);
@@ -2237,17 +2239,23 @@ export function TradingChart({
             {chartType === "line" ? (
               <span>
                 <span className="text-muted-foreground">Price:</span>{" "}
-                <span className="text-foreground">{hoveredCandle.close.toFixed(priceDecimals)}</span>
+                <span className="text-foreground">
+                  {hoveredCandle.close.toFixed(priceDecimals)}
+                </span>
               </span>
             ) : (
               <>
                 <span>
                   <span className="text-muted-foreground">O:</span>{" "}
-                  <span className="text-foreground">{hoveredCandle.open.toFixed(priceDecimals)}</span>
+                  <span className="text-foreground">
+                    {hoveredCandle.open.toFixed(priceDecimals)}
+                  </span>
                 </span>
                 <span>
                   <span className="text-muted-foreground">H:</span>{" "}
-                  <span className="text-green-400">{hoveredCandle.high.toFixed(priceDecimals)}</span>
+                  <span className="text-green-400">
+                    {hoveredCandle.high.toFixed(priceDecimals)}
+                  </span>
                 </span>
                 <span>
                   <span className="text-muted-foreground">L:</span>{" "}
@@ -2255,7 +2263,9 @@ export function TradingChart({
                 </span>
                 <span>
                   <span className="text-muted-foreground">C:</span>{" "}
-                  <span className="text-foreground">{hoveredCandle.close.toFixed(priceDecimals)}</span>
+                  <span className="text-foreground">
+                    {hoveredCandle.close.toFixed(priceDecimals)}
+                  </span>
                 </span>
               </>
             )}
