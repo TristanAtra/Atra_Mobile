@@ -16,7 +16,7 @@ from typing import Any
 
 from src.core.ai.context_builder import prepare_market_context
 from src.core.backtest_service import run_legacy_backtest, run_multi_indicator_backtest
-from src.core.dependencies import shared_data_provider
+from src.core.dependencies import shared_data_provider, shared_news_provider
 from src.models.schemas import BacktestRequest
 
 logger = logging.getLogger(__name__)
@@ -60,11 +60,13 @@ def tool_get_market_context(symbol: str, timeframe: str) -> dict[str, Any]:
     if df is None or df.empty:
         return {"error": f"No market data available for {symbol} ({timeframe})."}
 
-    context = prepare_market_context(df, symbol, timeframe)
+    news_articles = shared_news_provider.fetch_news(symbol)
+    context = prepare_market_context(df, symbol, timeframe, news_articles=news_articles)
     return {
         "symbol": symbol,
         "timeframe": timeframe,
         "bars_available": len(df),
+        "news_articles": len(news_articles),
         "context": context,
     }
 
@@ -266,6 +268,41 @@ def tool_list_strategies() -> dict[str, Any]:
                 "atr": ["atr_rising", "atr_falling"],
             },
         },
+    }
+
+
+def tool_get_news(symbol: str, limit: int = 5) -> dict[str, Any]:
+    """Fetch recent financial news articles for a symbol."""
+    try:
+        symbol = _validate_symbol(symbol)
+    except ValueError as exc:
+        return {"error": str(exc)}
+
+    limit = max(1, min(int(limit), 20))
+    articles = shared_news_provider.fetch_news(symbol, limit=limit)
+
+    if not articles:
+        return {"symbol": symbol, "article_count": 0, "articles": [], "sentiment_summary": {}}
+
+    formatted = []
+    counts: dict[str, int] = {}
+    for article in articles:
+        entry: dict[str, Any] = {
+            "title": article.title,
+            "source": article.source,
+            "published_utc": article.published_utc,
+        }
+        if article.sentiment:
+            entry["sentiment"] = article.sentiment
+            entry["sentiment_reasoning"] = article.sentiment_reasoning or ""
+            counts[article.sentiment] = counts.get(article.sentiment, 0) + 1
+        formatted.append(entry)
+
+    return {
+        "symbol": symbol,
+        "article_count": len(formatted),
+        "articles": formatted,
+        "sentiment_summary": counts,
     }
 
 
@@ -521,6 +558,29 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_news",
+            "description": (
+                "Fetch recent financial news articles and sentiment for a symbol. "
+                "Returns headlines, sources, publication times, and per-ticker sentiment "
+                "from Polygon.io News API."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "symbol": {"type": "string", "description": "Trading symbol, e.g. AAPL, MSFT, EURUSD"},
+                    "limit": {
+                        "type": "integer",
+                        "default": 5,
+                        "description": "Max articles to return (1-20)",
+                    },
+                },
+                "required": ["symbol"],
+            },
+        },
+    },
 ]
 
 
@@ -534,6 +594,7 @@ TOOL_FUNCTIONS: dict[str, Any] = {
     "run_multi_indicator_backtest": tool_run_multi_indicator_backtest,
     "list_strategies": tool_list_strategies,
     "compare_results": tool_compare_results,
+    "get_news": tool_get_news,
 }
 
 
