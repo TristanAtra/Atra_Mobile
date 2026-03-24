@@ -641,9 +641,9 @@ export function TradingChart({
           }
         });
         atrChart.subscribeCrosshairMove((param) => {
-          if (param.time && candleSeries && chart) {
+          if (param.time && mainSeries && chart) {
             try {
-              chart.setCrosshairPosition(NaN, param.time, candleSeries);
+              chart.setCrosshairPosition(NaN, param.time, mainSeries);
             } catch (e) {
               // Silently handle errors during initialization
             }
@@ -743,8 +743,8 @@ export function TradingChart({
           }
         });
         rsiChart.subscribeCrosshairMove((param) => {
-          if (param.time && candleSeries) {
-            chart.setCrosshairPosition(NaN, param.time, candleSeries);
+          if (param.time && mainSeries) {
+            chart.setCrosshairPosition(NaN, param.time, mainSeries);
           } else {
             chart.clearCrosshairPosition();
           }
@@ -841,8 +841,8 @@ export function TradingChart({
           }
         });
         williamsChart.subscribeCrosshairMove((param) => {
-          if (param.time && candleSeries) {
-            chart.setCrosshairPosition(NaN, param.time, candleSeries);
+          if (param.time && mainSeries) {
+            chart.setCrosshairPosition(NaN, param.time, mainSeries);
           } else {
             chart.clearCrosshairPosition();
           }
@@ -949,9 +949,9 @@ export function TradingChart({
           }
         });
         obvChart.subscribeCrosshairMove((param) => {
-          if (param.time && candleSeries) {
+          if (param.time && mainSeries) {
             try {
-              chart.setCrosshairPosition(NaN, param.time, candleSeries);
+              chart.setCrosshairPosition(NaN, param.time, mainSeries);
             } catch (e) {
               logger.warn("Main chart crosshair sync error:", e);
             }
@@ -1053,9 +1053,9 @@ export function TradingChart({
           }
         });
         macdChart.subscribeCrosshairMove((param) => {
-          if (param.time && candleSeries && chart) {
+          if (param.time && mainSeries && chart) {
             try {
-              chart.setCrosshairPosition(NaN, param.time, candleSeries);
+              chart.setCrosshairPosition(NaN, param.time, mainSeries);
             } catch (e) {
               // Silently handle errors during initialization
             }
@@ -1252,7 +1252,7 @@ export function TradingChart({
 
       // Convert Y coordinate to price and show label
       try {
-        const price = candleSeries.coordinateToPrice(y);
+        const price = mainSeries.coordinateToPrice(y);
         if (price !== null && Number.isFinite(price as number)) {
           priceLabelEl.textContent = (price as number).toFixed(priceDecimals);
           priceLabelEl.style.top = `${y}px`;
