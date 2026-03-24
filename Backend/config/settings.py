@@ -85,6 +85,8 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 # Models that only accept the API default temperature (1); use 1.0 for these, 0.3 for others.
 _MODELS_DEFAULT_TEMPERATURE_ONLY = frozenset({"gpt-5-mini"})
 AI_TEMPERATURE = 1.0 if AI_MODEL in _MODELS_DEFAULT_TEMPERATURE_ONLY else 0.3
+AI_PROMPT_VERSION = os.getenv("AI_PROMPT_VERSION", "v1").strip()
+AI_LOG_RESPONSES = os.getenv("AI_LOG_RESPONSES", "false").lower() == "true"
 
 # --- NEWS (Polygon.io News API v2) ---
 # Uses the same POLYGON_API_KEY — no additional key required.
