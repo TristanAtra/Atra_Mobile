@@ -5,6 +5,7 @@ import {
   IChartApi,
   ISeriesApi,
   CandlestickData,
+  BarData,
   LineStyle,
   LineData,
   LineWidth,
@@ -12,6 +13,7 @@ import {
 } from "lightweight-charts";
 import type {
   Candle,
+  ChartType,
   Trade,
   SwingLevel,
   IndicatorType,
@@ -48,6 +50,7 @@ interface TradingChartProps {
   trades?: Trade[];
   swingLevels?: SwingLevel[];
   isLoading?: boolean;
+  chartType?: ChartType;
   activeIndicators?: IndicatorType[];
   indicatorData?: Partial<Record<IndicatorType, IndicatorDataPoint[] | undefined>>;
   supportOffset?: number;
@@ -187,6 +190,7 @@ export function TradingChart({
   trades,
   swingLevels,
   isLoading,
+  chartType = "candlestick",
   activeIndicators = [],
   indicatorData = {} as Partial<Record<IndicatorType, IndicatorDataPoint[] | undefined>>,
   supportOffset = 0,
@@ -246,7 +250,9 @@ export function TradingChart({
   const macdLineRef = useRef<ISeriesApi<"Line"> | null>(null);
   const macdSignalRef = useRef<ISeriesApi<"Line"> | null>(null);
 
-  const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const seriesRef = useRef<
+    ISeriesApi<"Candlestick"> | ISeriesApi<"Bar"> | ISeriesApi<"Line"> | null
+  >(null);
   const levelSeriesRef = useRef<ISeriesApi<"Line">[]>([]);
   const overlaySeriesRef = useRef<ISeriesApi<"Line">[]>([]);
   const bollingerUpperRef = useRef<ISeriesApi<"Line"> | null>(null);
@@ -449,24 +455,39 @@ export function TradingChart({
               ? 0.001
               : 0.01;
 
-    const candleSeries = chart.addCandlestickSeries({
-      upColor: "#5cb88d",
-      downColor: "#d4826a",
-      borderUpColor: "#4da87d",
-      borderDownColor: "#c4725a",
-      wickUpColor: "#4da87d",
-      wickDownColor: "#c4725a",
-      priceFormat: {
-        type: "custom",
-        formatter: (price: number) => {
-          return price.toFixed(priceDecimals);
-        },
-        minMove: minMove,
-      },
-    });
+    const priceFormatOpts = {
+      type: "custom" as const,
+      formatter: (price: number) => price.toFixed(priceDecimals),
+      minMove: minMove,
+    };
+
+    let mainSeries: ISeriesApi<"Candlestick"> | ISeriesApi<"Bar"> | ISeriesApi<"Line">;
+    if (chartType === "bar") {
+      mainSeries = chart.addBarSeries({
+        upColor: "#5cb88d",
+        downColor: "#d4826a",
+        priceFormat: priceFormatOpts,
+      });
+    } else if (chartType === "line") {
+      mainSeries = chart.addLineSeries({
+        color: "#6366f1",
+        lineWidth: 2 as LineWidth,
+        priceFormat: priceFormatOpts,
+      });
+    } else {
+      mainSeries = chart.addCandlestickSeries({
+        upColor: "#5cb88d",
+        downColor: "#d4826a",
+        borderUpColor: "#4da87d",
+        borderDownColor: "#c4725a",
+        wickUpColor: "#4da87d",
+        wickDownColor: "#c4725a",
+        priceFormat: priceFormatOpts,
+      });
+    }
 
     chartRef.current = chart;
-    seriesRef.current = candleSeries;
+    seriesRef.current = mainSeries;
     levelSeriesRef.current = [];
     overlaySeriesRef.current = [];
 
@@ -477,21 +498,33 @@ export function TradingChart({
         return;
       }
 
-      const candleData = param.seriesData.get(candleSeries);
-      if (candleData && "open" in candleData) {
-        const time = param.time as number;
+      const seriesData = param.seriesData.get(mainSeries);
+      if (!seriesData) return;
 
-        // Find any trade entry/exit on this bar
-        const matchingTrade = tradesRef.current?.find(
-          (t) => t.entry_time === time || t.exit_time === time,
-        );
+      const time = param.time as number;
+      const matchingTrade = tradesRef.current?.find(
+        (t) => t.entry_time === time || t.exit_time === time,
+      );
 
+      if ("open" in seriesData) {
         setHoveredCandle({
           time,
-          open: (candleData as any).open,
-          high: (candleData as any).high,
-          low: (candleData as any).low,
-          close: (candleData as any).close,
+          open: (seriesData as CandlestickData).open,
+          high: (seriesData as CandlestickData).high,
+          low: (seriesData as CandlestickData).low,
+          close: (seriesData as CandlestickData).close,
+          entryPrice: matchingTrade?.entry_time === time ? matchingTrade.entry_price : undefined,
+          exitPrice: matchingTrade?.exit_time === time ? matchingTrade.exit_price : undefined,
+          tradeType: matchingTrade?.type,
+        });
+      } else if ("value" in seriesData) {
+        const price = (seriesData as LineData).value;
+        setHoveredCandle({
+          time,
+          open: price,
+          high: price,
+          low: price,
+          close: price,
           entryPrice: matchingTrade?.entry_time === time ? matchingTrade.entry_price : undefined,
           exitPrice: matchingTrade?.exit_time === time ? matchingTrade.exit_price : undefined,
           tradeType: matchingTrade?.type,
@@ -501,16 +534,24 @@ export function TradingChart({
 
     // Set initial data
     if (data.length > 0) {
-      const chartData: CandlestickData[] = data.map((c) => ({
-        time: (c.time + NY_OFFSET_SECONDS) as any,
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close,
-      }));
-      // Sort and deduplicate before setting data
-      const sortedChartData = sortAndDeduplicateData(chartData, (d) => d.close);
-      candleSeries.setData(sortedChartData);
+      if (chartType === "line") {
+        const lineChartData: LineData[] = data.map((c) => ({
+          time: (c.time + NY_OFFSET_SECONDS) as any,
+          value: c.close,
+        }));
+        const sortedLineData = sortAndDeduplicateData(lineChartData, (d) => d.value);
+        (mainSeries as ISeriesApi<"Line">).setData(sortedLineData);
+      } else {
+        const ohlcData: CandlestickData[] = data.map((c) => ({
+          time: (c.time + NY_OFFSET_SECONDS) as any,
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+        }));
+        const sortedChartData = sortAndDeduplicateData(ohlcData, (d) => d.close);
+        (mainSeries as ISeriesApi<"Candlestick">).setData(sortedChartData);
+      }
       // Prefer persisted range (e.g. from tab restore), then in-session ref, else show latest
       const persistedRange =
         initialVisibleRange &&
@@ -1283,6 +1324,7 @@ export function TradingChart({
     };
   }, [
     mounted,
+    chartType,
     showAtr,
     showRsi,
     showMacd,
@@ -1477,20 +1519,6 @@ export function TradingChart({
   useEffect(() => {
     if (!seriesRef.current || !chartRef.current || data.length === 0) return;
 
-    const chartData: CandlestickData[] = data.map((c) => ({
-      time: (c.time + NY_OFFSET_SECONDS) as any,
-      open: c.open,
-      high: c.high,
-      low: c.low,
-      close: c.close,
-    }));
-
-    // Sort and deduplicate before setting data
-    const sortedChartData = sortAndDeduplicateData(chartData, (d) => d.close);
-    logger.log("[Chart Update] Setting", sortedChartData.length, "candles to chart");
-    seriesRef.current.setData(sortedChartData);
-
-    // Update priceFormat when priceDecimals changes (ensures correct precision for small prices)
     const minMove =
       priceDecimals === 6
         ? 0.000001
@@ -1501,31 +1529,47 @@ export function TradingChart({
             : priceDecimals === 3
               ? 0.001
               : 0.01;
-    seriesRef.current.applyOptions({
-      priceFormat: {
-        type: "custom",
-        formatter: (price: number) => {
-          return price.toFixed(priceDecimals);
-        },
-        minMove: minMove,
-      },
-    });
+    const priceFormatUpdate = {
+      type: "custom" as const,
+      formatter: (price: number) => price.toFixed(priceDecimals),
+      minMove: minMove,
+    };
+
+    if (chartType === "line") {
+      const lineChartData: LineData[] = data.map((c) => ({
+        time: (c.time + NY_OFFSET_SECONDS) as any,
+        value: c.close,
+      }));
+      const sortedLineData = sortAndDeduplicateData(lineChartData, (d) => d.value);
+      logger.log("[Chart Update] Setting", sortedLineData.length, "line points to chart");
+      (seriesRef.current as ISeriesApi<"Line">).setData(sortedLineData);
+    } else {
+      const chartData: CandlestickData[] = data.map((c) => ({
+        time: (c.time + NY_OFFSET_SECONDS) as any,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+      }));
+      const sortedChartData = sortAndDeduplicateData(chartData, (d) => d.close);
+      logger.log("[Chart Update] Setting", sortedChartData.length, "candles to chart");
+      (seriesRef.current as ISeriesApi<"Candlestick">).setData(sortedChartData);
+    }
+
+    seriesRef.current.applyOptions({ priceFormat: priceFormatUpdate });
 
     // Don't auto-scroll when new historical data is loaded (preserve user's view)
-    // Only scroll to latest if this is initial data load
     if (data.length > 0 && chartRef.current) {
-      // Check if we're already scrolled back (not at the latest)
       const visibleRange = chartRef.current.timeScale().getVisibleLogicalRange();
       if (visibleRange) {
         const visibleTo = visibleRange.to as number;
         const totalBars = data.length;
-        // Only auto-scroll if user is already near the latest (within last 50 bars)
         if (visibleTo >= totalBars - 50) {
           showLatestCandles(chartRef.current, data, 200);
         }
       }
     }
-  }, [data, priceDecimals]);
+  }, [data, priceDecimals, chartType]);
 
   // Update reference series on indicator charts when candle data changes (e.g. lazy loading)
   useEffect(() => {
@@ -2174,7 +2218,7 @@ export function TradingChart({
           </div>
         </div>
       )}
-      {/* Main Candlestick Chart */}
+      {/* Main Price Chart */}
       <div id="main-chart" className="relative min-h-[500px] flex-1 flex-shrink-0">
         {/* Lazy Loading Indicator - left, just below OHLC */}
         {isLoadingMore && (
@@ -2192,22 +2236,39 @@ export function TradingChart({
         {/* OHLC Info Panel */}
         {hoveredCandle && (
           <div className="pointer-events-none absolute left-2 top-2 z-10 flex gap-4 rounded border border-border/50 bg-card/90 px-3 py-1.5 font-mono text-xs backdrop-blur-sm">
-            <span>
-              <span className="text-muted-foreground">O:</span>{" "}
-              <span className="text-foreground">{hoveredCandle.open.toFixed(priceDecimals)}</span>
-            </span>
-            <span>
-              <span className="text-muted-foreground">H:</span>{" "}
-              <span className="text-green-400">{hoveredCandle.high.toFixed(priceDecimals)}</span>
-            </span>
-            <span>
-              <span className="text-muted-foreground">L:</span>{" "}
-              <span className="text-red-400">{hoveredCandle.low.toFixed(priceDecimals)}</span>
-            </span>
-            <span>
-              <span className="text-muted-foreground">C:</span>{" "}
-              <span className="text-foreground">{hoveredCandle.close.toFixed(priceDecimals)}</span>
-            </span>
+            {chartType === "line" ? (
+              <span>
+                <span className="text-muted-foreground">Price:</span>{" "}
+                <span className="text-foreground">
+                  {hoveredCandle.close.toFixed(priceDecimals)}
+                </span>
+              </span>
+            ) : (
+              <>
+                <span>
+                  <span className="text-muted-foreground">O:</span>{" "}
+                  <span className="text-foreground">
+                    {hoveredCandle.open.toFixed(priceDecimals)}
+                  </span>
+                </span>
+                <span>
+                  <span className="text-muted-foreground">H:</span>{" "}
+                  <span className="text-green-400">
+                    {hoveredCandle.high.toFixed(priceDecimals)}
+                  </span>
+                </span>
+                <span>
+                  <span className="text-muted-foreground">L:</span>{" "}
+                  <span className="text-red-400">{hoveredCandle.low.toFixed(priceDecimals)}</span>
+                </span>
+                <span>
+                  <span className="text-muted-foreground">C:</span>{" "}
+                  <span className="text-foreground">
+                    {hoveredCandle.close.toFixed(priceDecimals)}
+                  </span>
+                </span>
+              </>
+            )}
 
             {/* Trade Entry/Exit if present */}
             {hoveredCandle.entryPrice && (

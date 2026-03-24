@@ -1,4 +1,4 @@
-import type { IndicatorConfig, TradeRule } from "@/types/trading";
+import type { ChartType, IndicatorConfig, TradeRule } from "@/types/trading";
 
 /**
  * User's saved symbol for the symbol panel (add/remove from list).
@@ -29,6 +29,8 @@ export interface UserAppStatePayload {
   isAIPanelOpen?: boolean;
   /** Chart scroll/pan position (logical range) so it restores when tab back in */
   chartVisibleRange?: { from: number; to: number };
+  /** Price series display type (candlestick, bar, or line) */
+  chartType?: ChartType;
 
   // ── Strategy Lab settings (persisted so they survive tab switch / refresh) ──
   longRule?: TradeRule;

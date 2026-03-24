@@ -1,3 +1,6 @@
+// Chart display types
+export type ChartType = "candlestick" | "bar" | "line";
+
 // Market Data Types
 export interface Candle {
   time: number;
