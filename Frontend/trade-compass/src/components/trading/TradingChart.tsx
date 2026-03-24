@@ -464,8 +464,8 @@ export function TradingChart({
     let mainSeries: ISeriesApi<"Candlestick"> | ISeriesApi<"Bar"> | ISeriesApi<"Line">;
     if (chartType === "bar") {
       mainSeries = chart.addBarSeries({
-        upColor: "#5cb88d",
-        downColor: "#d4826a",
+        upColor: "#16a34a",
+        downColor: "#dc2626",
         priceFormat: priceFormatOpts,
       });
     } else if (chartType === "line") {
