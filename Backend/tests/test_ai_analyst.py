@@ -3,14 +3,16 @@ Tests for the AI analyst module: context_builder, llm_client, and analyst.
 Uses deterministic fixtures from conftest.py. Never calls real LLM APIs.
 """
 
+from datetime import UTC
 from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from src.core.ai.context_builder import prepare_market_context
+from src.core.ai.context_builder import _time_ago, prepare_market_context
 from src.core.ai.llm_client import LLMClient, OpenAIClient
+from src.models.news_schemas import NewsArticle
 
 # ───────────────────── context_builder ─────────────────────
 
@@ -225,3 +227,186 @@ class TestAskChartQuestion:
             ask_chart_question("AAPL", "1d", "What is the weather?", mock_llm)
 
         mock_llm.chat.assert_called_once()
+
+
+# ───────────────────── context_builder: news section ─────────────────────
+
+
+_SAMPLE_ARTICLES = [
+    NewsArticle(
+        title="Apple Beats Q3 Earnings",
+        description="Strong revenue growth.",
+        published_utc="2026-03-24T10:00:00Z",
+        source="Benzinga",
+        url="https://example.com/1",
+        sentiment="positive",
+        sentiment_reasoning="Strong revenue growth and services expansion.",
+    ),
+    NewsArticle(
+        title="Fed Holds Rates Steady",
+        description="Central bank maintains rates.",
+        published_utc="2026-03-23T14:00:00Z",
+        source="Reuters",
+        url="https://example.com/2",
+        sentiment="neutral",
+        sentiment_reasoning="Broad macro topic.",
+    ),
+]
+
+
+class TestContextBuilderNewsSection:
+    """Verify prepare_market_context handles news_articles correctly."""
+
+    def test_no_news_no_section(self, ohlcv_df):
+        result = prepare_market_context(ohlcv_df, "AAPL", "1d")
+        assert "RECENT NEWS" not in result
+
+    def test_empty_list_no_section(self, ohlcv_df):
+        result = prepare_market_context(ohlcv_df, "AAPL", "1d", news_articles=[])
+        assert "RECENT NEWS" not in result
+
+    def test_news_section_present(self, ohlcv_df):
+        result = prepare_market_context(ohlcv_df, "AAPL", "1d", news_articles=_SAMPLE_ARTICLES)
+
+        assert "RECENT NEWS & SENTIMENT" in result
+        assert "Apple Beats Q3 Earnings" in result
+        assert "Fed Holds Rates Steady" in result
+        assert "Benzinga" in result
+        assert "positive" in result
+        assert "neutral" in result
+
+    def test_news_summary_line(self, ohlcv_df):
+        result = prepare_market_context(ohlcv_df, "AAPL", "1d", news_articles=_SAMPLE_ARTICLES)
+        assert "News summary:" in result
+        assert "1 positive" in result
+        assert "1 neutral" in result
+
+    def test_all_existing_sections_still_present(self, ohlcv_df):
+        result = prepare_market_context(ohlcv_df, "AAPL", "1d", news_articles=_SAMPLE_ARTICLES)
+
+        assert "MARKET CONTEXT: AAPL (1d)" in result
+        assert "RECENT PRICE ACTION" in result
+        assert "TREND INDICATORS" in result
+        assert "MOMENTUM" in result
+        assert "VOLATILITY" in result
+        assert "KEY PRICE LEVELS" in result
+        assert "PRICE STRUCTURE" in result
+        assert "RECENT NEWS & SENTIMENT" in result
+
+    def test_article_without_sentiment(self, ohlcv_df):
+        article = NewsArticle(
+            title="No Sentiment Article",
+            description="Desc.",
+            published_utc="2026-03-24T10:00:00Z",
+            source="Source",
+            url="https://example.com/3",
+        )
+        result = prepare_market_context(ohlcv_df, "AAPL", "1d", news_articles=[article])
+        assert "No Sentiment Article" in result
+        assert "Sentiment:" not in result
+
+
+class TestTimeAgo:
+    """Verify _time_ago helper."""
+
+    def test_minutes_ago(self):
+        from datetime import datetime
+
+        now = datetime(2026, 3, 24, 12, 0, 0, tzinfo=UTC)
+        assert _time_ago("2026-03-24T11:30:00Z", now) == "30m ago"
+
+    def test_hours_ago(self):
+        from datetime import datetime
+
+        now = datetime(2026, 3, 24, 18, 0, 0, tzinfo=UTC)
+        assert _time_ago("2026-03-24T10:00:00Z", now) == "8h ago"
+
+    def test_days_ago(self):
+        from datetime import datetime
+
+        now = datetime(2026, 3, 24, 12, 0, 0, tzinfo=UTC)
+        assert _time_ago("2026-03-22T12:00:00Z", now) == "2d ago"
+
+    def test_empty_string(self):
+        from datetime import datetime
+
+        now = datetime(2026, 3, 24, 12, 0, 0, tzinfo=UTC)
+        assert _time_ago("", now) == ""
+
+    def test_invalid_date(self):
+        from datetime import datetime
+
+        now = datetime(2026, 3, 24, 12, 0, 0, tzinfo=UTC)
+        assert _time_ago("not-a-date", now) == ""
+
+
+# ───────────────────── analyst: news integration ─────────────────────
+
+
+class TestAnalyzeChartWithNews:
+    """Verify analyze_chart fetches news and passes them to context."""
+
+    def test_calls_news_provider(self, ohlcv_df):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "## Analysis with news."
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = _SAMPLE_ARTICLES
+
+            from src.core.ai.analyst import analyze_chart
+
+            result = analyze_chart("AAPL", "1d", mock_llm)
+
+        mock_np.fetch_news.assert_called_once_with("AAPL")
+        mock_llm.chat.assert_called_once()
+        _, context = mock_llm.chat.call_args[0]
+        assert "RECENT NEWS & SENTIMENT" in context
+        assert result == "## Analysis with news."
+
+    def test_works_without_news(self, ohlcv_df):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "## Analysis no news."
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import analyze_chart
+
+            result = analyze_chart("AAPL", "1d", mock_llm)
+
+        _, context = mock_llm.chat.call_args[0]
+        assert "RECENT NEWS" not in context
+        assert result == "## Analysis no news."
+
+
+class TestAskChartQuestionWithNews:
+    """Verify ask_chart_question includes news in context."""
+
+    def test_news_in_qa_context(self, ohlcv_df):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["YES", "RSI is neutral, news is positive."]
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = _SAMPLE_ARTICLES
+
+            from src.core.ai.analyst import ask_chart_question
+
+            result = ask_chart_question("AAPL", "1d", "What is the outlook?", mock_llm)
+
+        mock_np.fetch_news.assert_called_once_with("AAPL")
+        _, answer_call = mock_llm.chat.call_args_list
+        _, user_prompt = answer_call[0]
+        assert "RECENT NEWS & SENTIMENT" in user_prompt
+        assert result == "RSI is neutral, news is positive."

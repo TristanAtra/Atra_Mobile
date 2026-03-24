@@ -86,6 +86,12 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 _MODELS_DEFAULT_TEMPERATURE_ONLY = frozenset({"gpt-5-mini"})
 AI_TEMPERATURE = 1.0 if AI_MODEL in _MODELS_DEFAULT_TEMPERATURE_ONLY else 0.3
 
+# --- NEWS (Polygon.io News API v2) ---
+# Uses the same POLYGON_API_KEY — no additional key required.
+NEWS_ENABLED = os.getenv("NEWS_ENABLED", "true").lower() == "true"
+NEWS_MAX_ARTICLES: int = int(os.getenv("NEWS_MAX_ARTICLES", "5"))
+NEWS_MAX_AGE_HOURS: int = int(os.getenv("NEWS_MAX_AGE_HOURS", "72"))
+
 # --- MARKET DEFAULTS ---
 DEFAULT_SYMBOL = "AAPL"
 DEFAULT_TIMEFRAME = "1 hour"

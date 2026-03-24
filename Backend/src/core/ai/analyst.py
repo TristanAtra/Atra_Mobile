@@ -18,7 +18,7 @@ from typing import Any
 from src.core.ai.context_builder import prepare_market_context
 from src.core.ai.executor import execute_agent
 from src.core.ai.llm_client import LLMClient
-from src.core.dependencies import shared_data_provider
+from src.core.dependencies import shared_data_provider, shared_news_provider
 from src.models.ai_schemas import AgentResponse
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,10 @@ Rules:
 - Reference actual numbers from the data — do not make up values.
 - Be objective and factual. This is analysis, not financial advice.
 - Keep each section to 2-4 sentences.
-- Do not add disclaimers or legal warnings — the application handles that.\
+- Do not add disclaimers or legal warnings — the application handles that.
+- When recent news articles are provided, incorporate their sentiment and \
+key developments into your analysis. Note any alignment or conflict between \
+news sentiment and technical signals.\
 """
 
 
@@ -117,14 +120,16 @@ def ask_chart_question(symbol: str, timeframe: str, question: str, llm: LLMClien
             "Verify the symbol is valid and data has been ingested."
         )
 
-    context = prepare_market_context(df, symbol, timeframe)
+    news_articles = shared_news_provider.fetch_news(symbol)
+    context = prepare_market_context(df, symbol, timeframe, news_articles=news_articles)
     user_prompt = f"{context}\n\n---\nUser Question: {question}"
 
     logger.info(
-        "AI Q&A requested: %s %s (%d bars, question=%r)",
+        "AI Q&A requested: %s %s (%d bars, %d news articles, question=%r)",
         symbol,
         timeframe,
         len(df),
+        len(news_articles),
         question[:80],
     )
 
@@ -145,12 +150,14 @@ def analyze_chart(symbol: str, timeframe: str, llm: LLMClient) -> str:
             "Verify the symbol is valid and data has been ingested."
         )
 
-    context = prepare_market_context(df, symbol, timeframe)
+    news_articles = shared_news_provider.fetch_news(symbol)
+    context = prepare_market_context(df, symbol, timeframe, news_articles=news_articles)
     logger.info(
-        "AI analysis requested: %s %s (%d bars, %d chars context)",
+        "AI analysis requested: %s %s (%d bars, %d news articles, %d chars context)",
         symbol,
         timeframe,
         len(df),
+        len(news_articles),
         len(context),
     )
 

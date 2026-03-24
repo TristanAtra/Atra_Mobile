@@ -9,6 +9,7 @@ interpret.  All indicator math is delegated to ``src/core/indicators.py``
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 
 import pandas as pd
 
@@ -20,6 +21,7 @@ from src.core.indicators import (
     calculate_rsi,
     calculate_sma,
 )
+from src.models.news_schemas import NewsArticle
 
 logger = logging.getLogger(__name__)
 
@@ -30,18 +32,20 @@ def prepare_market_context(
     timeframe: str,
     *,
     recent_bars: int = 10,
+    news_articles: list[NewsArticle] | None = None,
 ) -> str:
     """Build a structured text summary of market conditions for the LLM.
 
     Sections: price action, trend, momentum, volatility, key levels,
-    and price structure.  Each section uses existing indicator functions
-    so no math is duplicated.
+    price structure, and (optionally) recent news.  Each section uses
+    existing indicator functions so no math is duplicated.
 
     Args:
         df: OHLCV DataFrame.
         symbol: Trading symbol.
         timeframe: Chart timeframe.
         recent_bars: Number of recent bars to include in the price action table.
+        news_articles: Optional news articles to include in the context.
     """
     if df.empty:
         return f"No data available for {symbol} ({timeframe})."
@@ -61,6 +65,9 @@ def prepare_market_context(
         _key_levels_section(df, current_price),
         _price_structure_section(df),
     ]
+
+    if news_articles:
+        sections.append(_news_section(news_articles))
 
     return "\n".join(sections)
 
@@ -229,6 +236,52 @@ def _price_structure_section(df: pd.DataFrame) -> str:
     lines = ["\n--- PRICE STRUCTURE ---"]
     lines.append(_detect_trend_structure(df))
     return "\n".join(lines)
+
+
+def _news_section(articles: list[NewsArticle]) -> str:
+    """Format news articles and aggregate sentiment for the LLM."""
+    lines = ["\n--- RECENT NEWS & SENTIMENT ---"]
+    now = datetime.now(tz=UTC)
+    counts: dict[str, int] = {"positive": 0, "negative": 0, "neutral": 0}
+
+    for i, article in enumerate(articles, 1):
+        ago = _time_ago(article.published_utc, now)
+        source_info = f"({article.source}, {ago})" if ago else f"({article.source})"
+        lines.append(f'[{i}] "{article.title}" {source_info}')
+
+        if article.sentiment:
+            reasoning = f" — {article.sentiment_reasoning}" if article.sentiment_reasoning else ""
+            lines.append(f"    Sentiment: {article.sentiment}{reasoning}")
+            counts[article.sentiment] = counts.get(article.sentiment, 0) + 1
+
+    parts = [f"{v} {k}" for k, v in counts.items() if v > 0]
+    if parts:
+        lines.append(f"News summary: {', '.join(parts)} out of {len(articles)} articles")
+
+    return "\n".join(lines)
+
+
+def _time_ago(published_utc: str, now: datetime) -> str:
+    """Return a human-readable 'X ago' string, or empty on parse failure."""
+    if not published_utc:
+        return ""
+    try:
+        pub = datetime.fromisoformat(published_utc.replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return ""
+
+    delta = now - pub
+    total_seconds = int(delta.total_seconds())
+    if total_seconds < 0:
+        return ""
+    if total_seconds < 3600:
+        minutes = max(1, total_seconds // 60)
+        return f"{minutes}m ago"
+    if total_seconds < 86400:
+        hours = total_seconds // 3600
+        return f"{hours}h ago"
+    days = total_seconds // 86400
+    return f"{days}d ago"
 
 
 # ---------------------------------------------------------------------------

@@ -7,10 +7,12 @@ import logging
 
 from config import settings
 from src.core.data_provider import DataProvider
+from src.core.news_provider import NewsProvider
 
 logger = logging.getLogger(__name__)
 
 shared_data_provider = DataProvider()
+shared_news_provider = NewsProvider()
 
 
 def _init_redis_client():
