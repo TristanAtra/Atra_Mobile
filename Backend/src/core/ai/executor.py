@@ -217,7 +217,10 @@ def _force_final_response(client: Any, model: str, messages: list[dict[str, Any]
             "role": "user",
             "content": (
                 "You have reached the maximum number of tool calls. "
-                "Please provide your final analysis now based on the data you have collected."
+                "Please provide your final analysis now based on the data you have collected. "
+                "Use the required output format: Trend Analysis, Momentum Assessment, "
+                "Volatility Profile, Support & Resistance, Price Structure, and Trading Bias "
+                "sections with 3-5 sentences each."
             ),
         }
     )
