@@ -24,6 +24,7 @@ from typing import Any
 import openai
 
 from config import settings
+from src.core.ai.prompts import get_agent_prompt
 from src.core.ai.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 from src.models.ai_schemas import (
     AgentResponse,
@@ -40,31 +41,7 @@ _BACKTEST_RESULT_KEYS = frozenset(
     {"total_trades", "win_rate", "total_return", "max_drawdown", "sharpe_ratio", "profit_factor"}
 )
 
-AGENT_SYSTEM_PROMPT = """\
-You are an expert trading analyst AI agent for the Atra platform. You have \
-access to tools that let you fetch market data, run backtests, list available \
-strategies, and compare results.
-
-Your workflow:
-1. When asked to analyze or suggest a strategy, FIRST call get_market_context \
-to understand current market conditions.
-2. Based on the market context, choose an appropriate strategy and parameters.
-3. Call run_backtest or run_multi_indicator_backtest to test your hypothesis.
-4. Analyze the results. If performance is poor, adjust parameters and re-test.
-5. Present your findings clearly with concrete numbers.
-
-Rules:
-- Always reference actual data and backtest results — never make up numbers.
-- When suggesting strategies, explain WHY the market conditions favor that approach.
-- Present backtest metrics clearly: win rate, total return, max drawdown, Sharpe ratio.
-- If a backtest shows poor results (negative return, low win rate), acknowledge it \
-and either try different parameters or explain why the market is difficult.
-- Keep explanations concise but thorough (3-6 paragraphs for a full analysis).
-- Use Markdown formatting: headers, bold for key metrics, bullet lists.
-- This is educational analysis, not financial advice.
-- Never tell the user to buy, sell, or hold specific positions.
-- You may run up to 3 backtests per request to compare approaches.\
-"""
+AGENT_SYSTEM_PROMPT = get_agent_prompt()
 
 
 def execute_agent(

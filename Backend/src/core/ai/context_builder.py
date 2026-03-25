@@ -64,6 +64,9 @@ def prepare_market_context(
         _volatility_section(df, close, current_price),
         _key_levels_section(df, current_price),
         _price_structure_section(df),
+        _volume_analysis_section(df),
+        _rate_of_change_section(close),
+        _candle_analysis_section(df),
     ]
 
     if news_articles:
@@ -238,6 +241,105 @@ def _price_structure_section(df: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def _volume_analysis_section(df: pd.DataFrame) -> str:
+    """Current volume vs 20-bar average and volume trend."""
+    lines = ["\n--- VOLUME ANALYSIS ---"]
+
+    if "volume" not in df.columns:
+        lines.append("Volume data not available.")
+        return "\n".join(lines)
+
+    vol_series = df["volume"]
+    current_vol = _safe_last(vol_series)
+    if current_vol is None:
+        lines.append("Volume data not available.")
+        return "\n".join(lines)
+
+    avg_vol_series = calculate_sma(vol_series, 20)
+    avg_vol = _safe_last(avg_vol_series)
+
+    if avg_vol is not None and avg_vol > 0:
+        relative_vol = (current_vol / avg_vol) * 100
+        position = "above average" if relative_vol >= 100 else "below average"
+        lines.append(
+            f"Current Volume: {_fmt(current_vol, 0)} | "
+            f"20-bar Avg Volume: {_fmt(avg_vol, 0)}"
+        )
+        lines.append(
+            f"Relative Volume: {_fmt(relative_vol)}% of average | {position}"
+        )
+    else:
+        lines.append(f"Current Volume: {_fmt(current_vol, 0)} | 20-bar Avg Volume: insufficient data")
+
+    vol_10_ago = _safe_at(vol_series, -10)
+    if vol_10_ago is not None and current_vol is not None:
+        vol_trend = "rising" if current_vol > vol_10_ago else "falling"
+    else:
+        vol_trend = "N/A"
+    lines.append(f"Volume Trend: {vol_trend} over last 10 bars")
+
+    return "\n".join(lines)
+
+
+def _rate_of_change_section(close: pd.Series) -> str:
+    """Price ROC over 5 and 10 bars, and RSI acceleration."""
+    lines = ["\n--- RATE OF CHANGE ---"]
+
+    roc_5 = _pct_change(close, 5)
+    roc_10 = _pct_change(close, 10)
+    lines.append(f"Price ROC(5): {_fmt(roc_5) if roc_5 is not None else 'N/A'}%")
+    lines.append(f"Price ROC(10): {_fmt(roc_10) if roc_10 is not None else 'N/A'}%")
+
+    rsi = calculate_rsi(close, period=14)
+    rsi_now = _safe_last(rsi)
+    rsi_5_ago = _safe_at(rsi, -5)
+    if rsi_now is not None and rsi_5_ago is not None:
+        rsi_change = rsi_now - rsi_5_ago
+        accel = "accelerating" if abs(rsi_change) > 2.0 else "decelerating"
+        lines.append(f"RSI ROC(5): {_fmt(rsi_change)} ({accel})")
+    else:
+        lines.append("RSI ROC(5): insufficient data")
+
+    return "\n".join(lines)
+
+
+def _candle_analysis_section(df: pd.DataFrame) -> str:
+    """Classify the last 3 candles and compute average body-to-range ratio."""
+    lines = ["\n--- RECENT CANDLE ANALYSIS ---"]
+
+    n = min(3, len(df))
+    if n == 0:
+        lines.append("No candle data available.")
+        return "\n".join(lines)
+
+    recent = df.tail(n)
+    labels: list[str] = []
+    ratios: list[float] = []
+
+    for _, row in recent.iterrows():
+        o, h, l, c = float(row["open"]), float(row["high"]), float(row["low"]), float(row["close"])
+        body = abs(c - o)
+        full_range = h - l
+
+        if full_range > 0 and body < 0.1 * full_range:
+            labels.append("doji")
+        elif c > o:
+            labels.append("bullish")
+        elif c < o:
+            labels.append("bearish")
+        else:
+            labels.append("doji")
+
+        ratio = (body / full_range * 100) if full_range > 0 else 0.0
+        ratios.append(ratio)
+
+    lines.append(f"Last {n} candles: {' | '.join(labels)}")
+    avg_ratio = sum(ratios) / len(ratios) if ratios else 0.0
+    lines.append(f"Average body-to-range ratio ({n} bars): {_fmt(avg_ratio)}%")
+
+    return "\n".join(lines)
+
+
 def _news_section(articles: list[NewsArticle]) -> str:
     """Format news articles and aggregate sentiment for the LLM."""
     lines = ["\n--- RECENT NEWS & SENTIMENT ---"]
@@ -315,6 +417,17 @@ def _detect_trend_structure(df: pd.DataFrame, lookback: int = 10) -> str:
     if higher_highs and not higher_lows:
         return "Mixed structure: higher highs but lower lows (expanding range / indecision)"
     return "Mixed structure: lower highs but higher lows (contracting range / consolidation)"
+
+
+def _pct_change(series: pd.Series, periods: int) -> float | None:
+    """Return the percentage change of the series over *periods* bars."""
+    if len(series) <= periods:
+        return None
+    current = series.iloc[-1]
+    past = series.iloc[-1 - periods]
+    if pd.isna(current) or pd.isna(past) or past == 0:
+        return None
+    return ((current - past) / past) * 100
 
 
 def _fmt(value: float, decimals: int = 2) -> str:

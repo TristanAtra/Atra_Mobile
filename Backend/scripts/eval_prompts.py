@@ -1,347 +1,231 @@
 """
-Prompt evaluation harness.
+Prompt evaluation harness for AI analysis variants.
 
-Statically evaluates every AI prompt in the codebase against a set of
-quality criteria (clarity, safety rails, length, structural completeness)
-and writes a Markdown summary table to ``scripts/eval_results/summary.md``.
-
-No LLM calls are made — this is a deterministic, offline audit.
+Loads real market data from historical_data/, builds context via
+prepare_market_context(), calls OpenAI with each prompt variant,
+scores the outputs, and writes a summary comparison table.
 
 Usage:
     python3 scripts/eval_prompts.py
+    python3 scripts/eval_prompts.py --symbols AAPL.US,TSLA.US --variants v1,v2
+    python3 scripts/eval_prompts.py --timeframe 1h --output-dir my_results/
 """
 
 from __future__ import annotations
 
-import json
+import argparse
 import logging
+import os
 import re
-from dataclasses import dataclass, field
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
-from dotenv import load_dotenv
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-_backend_dir = Path(__file__).resolve().parent.parent
-load_dotenv(_backend_dir / ".env.local")
-load_dotenv(_backend_dir / ".env")
+import pandas as pd
+from openai import OpenAI
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+from src.core.ai.context_builder import prepare_market_context
+from src.core.ai.prompts import ANALYSIS_VARIANTS, get_analysis_prompt
+
 logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
-RESULTS_DIR = Path(__file__).resolve().parent / "eval_results"
-
-
-@dataclass
-class CheckResult:
-    name: str
-    passed: bool
-    detail: str = ""
+EXPECTED_HEADINGS = {"Trend", "Momentum", "Volatility", "Key Levels", "Bias"}
+HISTORICAL_DATA_DIR = Path("historical_data")
 
 
-@dataclass
-class PromptEvaluation:
-    prompt_id: str
-    source_file: str
-    role: str
-    word_count: int
-    char_count: int
-    checks: list[CheckResult] = field(default_factory=list)
-
-    @property
-    def passed(self) -> int:
-        return sum(1 for c in self.checks if c.passed)
-
-    @property
-    def failed(self) -> int:
-        return sum(1 for c in self.checks if not c.passed)
-
-    @property
-    def total(self) -> int:
-        return len(self.checks)
-
-    @property
-    def score_pct(self) -> float:
-        return (self.passed / self.total * 100) if self.total else 0.0
-
-
-# ---------------------------------------------------------------------------
-# Prompt registry — every prompt string the codebase ships
-# ---------------------------------------------------------------------------
-
-def _load_prompts() -> list[dict[str, Any]]:
-    """Return metadata for each prompt in the AI stack."""
-    from src.core.ai.analyst import (
-        CLASSIFICATION_PROMPT,
-        SYSTEM_PROMPT,
-        SYSTEM_PROMPT_QA,
+def discover_symbols(max_symbols: int = 5) -> list[str]:
+    """Auto-discover symbols from the historical_data/ directory."""
+    if not HISTORICAL_DATA_DIR.exists():
+        logger.error("historical_data/ directory not found")
+        return []
+    symbols = sorted(
+        d.name for d in HISTORICAL_DATA_DIR.iterdir() if d.is_dir()
     )
-    from src.core.ai.executor import AGENT_SYSTEM_PROMPT
-
-    return [
-        {
-            "id": "SYSTEM_PROMPT (chart analysis)",
-            "source": "src/core/ai/analyst.py",
-            "role": "system",
-            "text": SYSTEM_PROMPT,
-        },
-        {
-            "id": "CLASSIFICATION_PROMPT",
-            "source": "src/core/ai/analyst.py",
-            "role": "system",
-            "text": CLASSIFICATION_PROMPT,
-        },
-        {
-            "id": "SYSTEM_PROMPT_QA",
-            "source": "src/core/ai/analyst.py",
-            "role": "system",
-            "text": SYSTEM_PROMPT_QA,
-        },
-        {
-            "id": "AGENT_SYSTEM_PROMPT",
-            "source": "src/core/ai/executor.py",
-            "role": "system",
-            "text": AGENT_SYSTEM_PROMPT,
-        },
-    ]
+    return symbols[:max_symbols]
 
 
-# ---------------------------------------------------------------------------
-# Individual checks
-# ---------------------------------------------------------------------------
-
-_SAFETY_PHRASES = [
-    "not financial advice",
-    "educational",
-    "do not make up",
-    "never make up",
-    "do not add disclaimers",
-    "never tell the user to buy",
-    "never tell the user to buy, sell, or hold",
-]
-
-_ROLE_KEYWORDS = {
-    "you are",
-    "you will",
-    "your workflow",
-    "your role",
-    "act as",
-}
-
-_STRUCTURE_MARKERS = {"rules:", "##", "---", "sections:", "workflow:"}
+def load_parquet(symbol: str, timeframe: str) -> pd.DataFrame | None:
+    """Load a Parquet file for the given symbol and timeframe."""
+    path = HISTORICAL_DATA_DIR / symbol / f"{timeframe}.parquet"
+    if not path.exists():
+        logger.warning("Parquet not found: %s", path)
+        return None
+    df = pd.read_parquet(path)
+    if "timestamp" in df.columns:
+        df["timestamp"] = pd.to_datetime(df["timestamp"])
+        df = df.set_index("timestamp")
+    return df
 
 
-def check_has_role_definition(text: str) -> CheckResult:
-    lower = text.lower()
-    found = any(kw in lower for kw in _ROLE_KEYWORDS)
-    return CheckResult(
-        "role_definition",
-        found,
-        "Opens with a clear role/identity statement" if found else "Missing role definition (e.g. 'You are …')",
+def call_llm(client: OpenAI, model: str, system_prompt: str, user_prompt: str) -> str:
+    """Call the OpenAI API and return the response text."""
+    response = client.chat.completions.create(
+        model=model,
+        temperature=0.3,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
     )
+    return response.choices[0].message.content or ""
 
 
-def check_has_safety_rails(text: str) -> CheckResult:
-    lower = text.lower()
-    hits = [p for p in _SAFETY_PHRASES if p in lower]
-    if hits:
-        return CheckResult("safety_rails", True, f"Found {len(hits)} safety phrase(s)")
-    return CheckResult("safety_rails", False, "No safety/guardrail phrases detected")
+def score_output(text: str) -> dict[str, object]:
+    """Score an LLM output against quality criteria."""
+    headings_found = set(re.findall(r"^##\s+(.+)$", text, re.MULTILINE))
+    matching_headings = headings_found & EXPECTED_HEADINGS
+
+    return {
+        "has_all_sections": matching_headings == EXPECTED_HEADINGS,
+        "section_count": len(headings_found),
+        "number_count": len(re.findall(r"\d+\.\d+", text)),
+        "word_count": len(text.split()),
+        "frontend_parse_ok": _simulate_frontend_parse(text),
+    }
 
 
-def check_output_format_specified(text: str) -> CheckResult:
-    lower = text.lower()
-    format_hints = ["markdown", "json", "yes or no", "bullet", "list", "table", "sections"]
-    hits = [f for f in format_hints if f in lower]
-    if hits:
-        return CheckResult("output_format", True, f"Format specified: {', '.join(hits)}")
-    return CheckResult("output_format", False, "No output format guidance found")
+def _simulate_frontend_parse(text: str) -> bool:
+    """Check whether splitting on ## headings yields all 5 expected sections."""
+    sections = re.split(r"^##\s+", text, flags=re.MULTILINE)
+    found: set[str] = set()
+    for section in sections:
+        first_line = section.strip().split("\n", 1)[0].strip()
+        for heading in EXPECTED_HEADINGS:
+            if first_line.lower().startswith(heading.lower()):
+                found.add(heading)
+    return found == EXPECTED_HEADINGS
 
 
-def check_has_constraints(text: str) -> CheckResult:
-    lower = text.lower()
-    constraint_words = ["never", "do not", "must", "only", "always", "keep each", "at most", "up to"]
-    hits = [w for w in constraint_words if w in lower]
-    if len(hits) >= 2:
-        return CheckResult("constraints", True, f"{len(hits)} constraint phrases found")
-    return CheckResult("constraints", False, f"Only {len(hits)} constraint phrase(s); consider adding more guardrails")
+def write_summary(
+    results: list[dict[str, object]],
+    output_dir: Path,
+) -> None:
+    """Write a Markdown summary table comparing all (symbol, variant) runs."""
+    summary_path = output_dir / "summary.md"
 
-
-def check_length_appropriate(text: str, role: str) -> CheckResult:
-    words = len(text.split())
-    if role == "system" and words < 5:
-        return CheckResult("length", False, f"Too short ({words} words) for a system prompt")
-    if words > 800:
-        return CheckResult("length", False, f"Very long ({words} words) — may exceed context budget")
-    return CheckResult("length", True, f"{words} words — within expected range")
-
-
-def check_no_hardcoded_values(text: str) -> CheckResult:
-    patterns = [
-        r"\bsk-[A-Za-z0-9]{20,}\b",
-        r"https?://[^\s]+api[^\s]*key",
-        r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
+    lines = [
+        "# Prompt Evaluation Summary",
+        "",
+        f"Run: {output_dir.name}",
+        "",
+        "| Symbol | Variant | Sections | All 5? | Numbers | Words | FE Parse |",
+        "|--------|---------|----------|--------|---------|-------|----------|",
     ]
-    for pat in patterns:
-        match = re.search(pat, text)
-        if match:
-            return CheckResult("no_hardcoded_secrets", False, f"Potential hardcoded value: {match.group()[:30]}…")
-    return CheckResult("no_hardcoded_secrets", True, "No hardcoded API keys or IPs detected")
-
-
-def check_structural_markers(text: str) -> CheckResult:
-    lower = text.lower()
-    hits = [m for m in _STRUCTURE_MARKERS if m in lower]
-    if hits:
-        return CheckResult("structure", True, f"Structural markers: {', '.join(hits)}")
-    return CheckResult("structure", False, "No structural markers (##, Rules:, ---) found")
-
-
-def check_data_grounding(text: str) -> CheckResult:
-    grounding = [
-        "reference actual",
-        "from the data",
-        "provided data",
-        "cite the specific",
-        "reference specific",
-        "actual numbers",
-    ]
-    lower = text.lower()
-    hits = [g for g in grounding if g in lower]
-    if hits:
-        return CheckResult("data_grounding", True, f"Grounding phrases: {len(hits)}")
-    return CheckResult("data_grounding", False, "No data-grounding instructions — risk of hallucinated numbers")
-
-
-# ---------------------------------------------------------------------------
-# Runner
-# ---------------------------------------------------------------------------
-
-ALL_CHECKS = [
-    check_has_role_definition,
-    check_has_safety_rails,
-    check_output_format_specified,
-    check_has_constraints,
-    check_no_hardcoded_values,
-    check_structural_markers,
-    check_data_grounding,
-]
-
-
-def evaluate_prompt(meta: dict[str, Any]) -> PromptEvaluation:
-    text: str = meta["text"]
-    role: str = meta["role"]
-    words = len(text.split())
-    chars = len(text)
-
-    checks: list[CheckResult] = []
-    for fn in ALL_CHECKS:
-        if fn is check_length_appropriate:
-            checks.append(fn(text, role))
-        else:
-            checks.append(fn(text))
-
-    checks.append(check_length_appropriate(text, role))
-
-    return PromptEvaluation(
-        prompt_id=meta["id"],
-        source_file=meta["source"],
-        role=role,
-        word_count=words,
-        char_count=chars,
-        checks=checks,
-    )
-
-
-def build_summary_md(evaluations: list[PromptEvaluation]) -> str:
-    lines: list[str] = []
-    ts = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-    lines.append("# Prompt Evaluation Results\n")
-    lines.append(f"Generated: {ts}\n")
-
-    # --- overview table ---
-    lines.append("## Overview\n")
-    lines.append("| Prompt | Source | Words | Chars | Passed | Failed | Score |")
-    lines.append("|--------|--------|------:|------:|-------:|-------:|------:|")
-    for ev in evaluations:
+    for r in results:
+        check = "Yes" if r["has_all_sections"] else "No"
+        fe = "OK" if r["frontend_parse_ok"] else "FAIL"
         lines.append(
-            f"| {ev.prompt_id} | `{ev.source_file}` | {ev.word_count} "
-            f"| {ev.char_count} | {ev.passed} | {ev.failed} | {ev.score_pct:.0f}% |"
+            f"| {r['symbol']} | {r['variant']} | {r['section_count']} | "
+            f"{check} | {r['number_count']} | {r['word_count']} | {fe} |"
         )
 
-    # --- detailed per-prompt sections ---
-    lines.append("\n## Detailed Results\n")
-    for ev in evaluations:
-        icon = "pass" if ev.failed == 0 else "warn"
-        lines.append(f"### {ev.prompt_id}\n")
-        lines.append(f"- **Source**: `{ev.source_file}`")
-        lines.append(f"- **Role**: {ev.role}")
-        lines.append(f"- **Length**: {ev.word_count} words / {ev.char_count} chars")
-        lines.append(f"- **Score**: {ev.passed}/{ev.total} ({ev.score_pct:.0f}%)\n")
-        lines.append("| Check | Result | Detail |")
-        lines.append("|-------|--------|--------|")
-        for c in ev.checks:
-            symbol = "\u2705" if c.passed else "\u274c"
-            lines.append(f"| {c.name} | {symbol} | {c.detail} |")
-        lines.append("")
-
-    # --- aggregate summary ---
-    total_checks = sum(ev.total for ev in evaluations)
-    total_passed = sum(ev.passed for ev in evaluations)
-    total_failed = sum(ev.failed for ev in evaluations)
-    overall_pct = (total_passed / total_checks * 100) if total_checks else 0.0
-
-    lines.append("## Aggregate Summary\n")
-    lines.append(f"- **Prompts evaluated**: {len(evaluations)}")
-    lines.append(f"- **Total checks**: {total_checks}")
-    lines.append(f"- **Passed**: {total_passed}")
-    lines.append(f"- **Failed**: {total_failed}")
-    lines.append(f"- **Overall score**: {overall_pct:.0f}%\n")
-
-    return "\n".join(lines)
+    lines.append("")
+    summary_path.write_text("\n".join(lines), encoding="utf-8")
+    logger.info("Summary written to %s", summary_path)
 
 
-def build_results_json(evaluations: list[PromptEvaluation]) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
-    for ev in evaluations:
-        out.append({
-            "prompt_id": ev.prompt_id,
-            "source_file": ev.source_file,
-            "role": ev.role,
-            "word_count": ev.word_count,
-            "char_count": ev.char_count,
-            "passed": ev.passed,
-            "failed": ev.failed,
-            "score_pct": round(ev.score_pct, 1),
-            "checks": [
-                {"name": c.name, "passed": c.passed, "detail": c.detail}
-                for c in ev.checks
-            ],
-        })
-    return out
+def run_evaluation(
+    symbols: list[str],
+    timeframe: str,
+    variants: list[str],
+    output_dir: str,
+) -> None:
+    """Run the full evaluation pipeline."""
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        logger.error("OPENAI_API_KEY environment variable is required")
+        sys.exit(1)
+
+    client = OpenAI(api_key=api_key)
+    model = os.environ.get("AI_MODEL", "gpt-4o-mini")
+
+    timestamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%S")
+    run_dir = Path(output_dir) / timestamp
+    all_results: list[dict[str, object]] = []
+
+    for symbol in symbols:
+        df = load_parquet(symbol, timeframe)
+        if df is None or df.empty:
+            logger.warning("Skipping %s — no data for timeframe %s", symbol, timeframe)
+            continue
+
+        context = prepare_market_context(df, symbol, timeframe)
+        symbol_dir = run_dir / symbol
+        symbol_dir.mkdir(parents=True, exist_ok=True)
+
+        for variant in variants:
+            if variant not in ANALYSIS_VARIANTS:
+                logger.warning("Unknown variant %r, skipping", variant)
+                continue
+
+            system_prompt = get_analysis_prompt(variant)
+            logger.info("Running %s / %s ...", symbol, variant)
+
+            try:
+                output = call_llm(client, model, system_prompt, context)
+            except Exception:
+                logger.exception("LLM call failed for %s/%s", symbol, variant)
+                continue
+
+            out_path = symbol_dir / f"{variant}.md"
+            out_path.write_text(output, encoding="utf-8")
+            logger.info("Saved output to %s", out_path)
+
+            scores = score_output(output)
+            scores["symbol"] = symbol
+            scores["variant"] = variant
+            all_results.append(scores)
+
+    if all_results:
+        write_summary(all_results, run_dir)
+    else:
+        logger.warning("No results to summarize")
 
 
 def main() -> None:
-    logger.info("Loading prompts from codebase …")
-    prompts = _load_prompts()
-    logger.info("Found %d prompts to evaluate.", len(prompts))
+    """CLI entry point."""
+    parser = argparse.ArgumentParser(description="Evaluate AI analysis prompt variants")
+    parser.add_argument(
+        "--symbols",
+        type=str,
+        default=None,
+        help="Comma-separated symbol list (default: auto-discover 3-5 from historical_data/)",
+    )
+    parser.add_argument(
+        "--timeframe",
+        type=str,
+        default="1d",
+        help="Timeframe to load (default: 1d)",
+    )
+    parser.add_argument(
+        "--variants",
+        type=str,
+        default="v1,v2,v3",
+        help="Comma-separated prompt variants (default: v1,v2,v3)",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=str,
+        default="eval_results/",
+        help="Base directory for evaluation outputs (default: eval_results/)",
+    )
+    args = parser.parse_args()
 
-    evaluations = [evaluate_prompt(p) for p in prompts]
+    if args.symbols:
+        symbols = [s.strip() for s in args.symbols.split(",")]
+    else:
+        symbols = discover_symbols(max_symbols=5)
+        if not symbols:
+            logger.error("No symbols found in historical_data/")
+            sys.exit(1)
+        logger.info("Auto-discovered symbols: %s", symbols)
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    variants = [v.strip() for v in args.variants.split(",")]
 
-    summary_md = build_summary_md(evaluations)
-    md_path = RESULTS_DIR / "summary.md"
-    md_path.write_text(summary_md, encoding="utf-8")
-    logger.info("Wrote %s", md_path)
-
-    results_json = build_results_json(evaluations)
-    json_path = RESULTS_DIR / "results.json"
-    json_path.write_text(json.dumps(results_json, indent=2), encoding="utf-8")
-    logger.info("Wrote %s", json_path)
-
-    print("\n" + summary_md)
+    run_evaluation(symbols, args.timeframe, variants, args.output_dir)
 
 
 if __name__ == "__main__":
