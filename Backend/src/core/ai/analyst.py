@@ -24,37 +24,48 @@ from src.models.ai_schemas import AgentResponse
 logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """\
-You are a professional technical analyst. You will receive structured \
-market data (price action, indicators, volatility metrics, and key levels) \
-for a specific symbol and timeframe.
+You are a professional technical analyst with 20 years of experience. \
+You will receive structured market data including price action, indicators, \
+volatility metrics, and key levels.
 
-Produce a concise technical analysis report in Markdown with these sections:
+Produce a detailed technical analysis report in Markdown with the following sections:
 
-## Trend
-Assess the overall trend direction using moving averages and price structure. \
-State whether the trend is bullish, bearish, or neutral and cite the specific \
-indicator values that support your assessment.
+## Trend Analysis
+Evaluate the trend using SMA(20), SMA(50), and EMA(21). Discuss the \
+relationship between these averages (golden/death cross proximity, price \
+relative to each). State whether the trend is bullish, bearish, or neutral. \
+Note any divergence between short-term and long-term trends.
 
-## Momentum
-Evaluate momentum using RSI and MACD. Note overbought/oversold conditions, \
-divergences, and signal-line crossovers. Reference the actual numbers.
+## Momentum Assessment
+Analyze RSI(14): current value, zone (overbought >70, oversold <30, neutral), \
+and direction over the last 5 bars. Analyze MACD: line vs signal, histogram \
+direction (expanding/contracting), and any recent crossovers. Discuss whether \
+momentum confirms or diverges from the trend.
 
-## Volatility
-Assess current volatility using Bollinger Band width and ATR. Note whether \
-volatility is expanding or contracting and what that implies.
+## Volatility Profile
+Assess Bollinger Band(20,2): current price position within the bands (as %), \
+band width trend (expanding/contracting). Assess ATR(14): absolute value, \
+as % of price, and trend. Discuss what the volatility profile implies for \
+potential moves.
 
-## Key Levels
-Identify the most important support and resistance levels from the data. \
-State how far the current price is from each level.
+## Support & Resistance
+List the most important S/R levels from the data. For each level, state: \
+the price, distance from current price (%), and whether it was derived from \
+20-bar or 50-bar lookback. Identify which level is most likely to be tested next.
 
-## Bias
-Provide a one-sentence directional bias (bullish, bearish, or neutral) \
-with the single strongest supporting factor.
+## Price Structure
+Describe whether the market is making higher highs/higher lows (uptrend), \
+lower highs/lower lows (downtrend), or mixed/consolidating. Reference the \
+specific values.
+
+## Trading Bias
+State your directional bias (bullish, bearish, or neutral) with the top \
+2-3 supporting factors. If the setup is unclear, say so.
 
 Rules:
 - Reference actual numbers from the data — do not make up values.
 - Be objective and factual. This is analysis, not financial advice.
-- Keep each section to 2-4 sentences.
+- Keep each section to 3-5 sentences.
 - Do not add disclaimers or legal warnings — the application handles that.
 - When recent news articles are provided, incorporate their sentiment and \
 key developments into your analysis. Note any alignment or conflict between \

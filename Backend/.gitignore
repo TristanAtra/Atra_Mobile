@@ -34,6 +34,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# --- Prompt evaluation outputs (regenerated on each run) ---
+scripts/eval_results/comparisons/
+
 # --- OS & editors ---
 .DS_Store
 .idea/

@@ -1,0 +1,210 @@
+[
+  {
+    "prompt_id": "SYSTEM_PROMPT (chart analysis)",
+    "source_file": "src/core/ai/analyst.py",
+    "role": "system",
+    "word_count": 293,
+    "char_count": 1974,
+    "passed": 8,
+    "failed": 0,
+    "score_pct": 100.0,
+    "checks": [
+      {
+        "name": "role_definition",
+        "passed": true,
+        "detail": "Opens with a clear role/identity statement"
+      },
+      {
+        "name": "safety_rails",
+        "passed": true,
+        "detail": "Found 3 safety phrase(s)"
+      },
+      {
+        "name": "output_format",
+        "passed": true,
+        "detail": "Format specified: markdown, list, sections"
+      },
+      {
+        "name": "constraints",
+        "passed": true,
+        "detail": "2 constraint phrases found"
+      },
+      {
+        "name": "no_hardcoded_secrets",
+        "passed": true,
+        "detail": "No hardcoded API keys or IPs detected"
+      },
+      {
+        "name": "structure",
+        "passed": true,
+        "detail": "Structural markers: rules:, ##, sections:"
+      },
+      {
+        "name": "data_grounding",
+        "passed": true,
+        "detail": "Grounding phrases: 3"
+      },
+      {
+        "name": "length",
+        "passed": true,
+        "detail": "293 words \u2014 within expected range"
+      }
+    ]
+  },
+  {
+    "prompt_id": "CLASSIFICATION_PROMPT",
+    "source_file": "src/core/ai/analyst.py",
+    "role": "system",
+    "word_count": 24,
+    "char_count": 157,
+    "passed": 4,
+    "failed": 4,
+    "score_pct": 50.0,
+    "checks": [
+      {
+        "name": "role_definition",
+        "passed": true,
+        "detail": "Opens with a clear role/identity statement"
+      },
+      {
+        "name": "safety_rails",
+        "passed": false,
+        "detail": "No safety/guardrail phrases detected"
+      },
+      {
+        "name": "output_format",
+        "passed": true,
+        "detail": "Format specified: yes or no"
+      },
+      {
+        "name": "constraints",
+        "passed": false,
+        "detail": "Only 1 constraint phrase(s); consider adding more guardrails"
+      },
+      {
+        "name": "no_hardcoded_secrets",
+        "passed": true,
+        "detail": "No hardcoded API keys or IPs detected"
+      },
+      {
+        "name": "structure",
+        "passed": false,
+        "detail": "No structural markers (##, Rules:, ---) found"
+      },
+      {
+        "name": "data_grounding",
+        "passed": false,
+        "detail": "No data-grounding instructions \u2014 risk of hallucinated numbers"
+      },
+      {
+        "name": "length",
+        "passed": true,
+        "detail": "24 words \u2014 within expected range"
+      }
+    ]
+  },
+  {
+    "prompt_id": "SYSTEM_PROMPT_QA",
+    "source_file": "src/core/ai/analyst.py",
+    "role": "system",
+    "word_count": 112,
+    "char_count": 694,
+    "passed": 8,
+    "failed": 0,
+    "score_pct": 100.0,
+    "checks": [
+      {
+        "name": "role_definition",
+        "passed": true,
+        "detail": "Opens with a clear role/identity statement"
+      },
+      {
+        "name": "safety_rails",
+        "passed": true,
+        "detail": "Found 5 safety phrase(s)"
+      },
+      {
+        "name": "output_format",
+        "passed": true,
+        "detail": "Format specified: markdown"
+      },
+      {
+        "name": "constraints",
+        "passed": true,
+        "detail": "3 constraint phrases found"
+      },
+      {
+        "name": "no_hardcoded_secrets",
+        "passed": true,
+        "detail": "No hardcoded API keys or IPs detected"
+      },
+      {
+        "name": "structure",
+        "passed": true,
+        "detail": "Structural markers: rules:"
+      },
+      {
+        "name": "data_grounding",
+        "passed": true,
+        "detail": "Grounding phrases: 3"
+      },
+      {
+        "name": "length",
+        "passed": true,
+        "detail": "112 words \u2014 within expected range"
+      }
+    ]
+  },
+  {
+    "prompt_id": "AGENT_SYSTEM_PROMPT",
+    "source_file": "src/core/ai/executor.py",
+    "role": "system",
+    "word_count": 212,
+    "char_count": 1365,
+    "passed": 8,
+    "failed": 0,
+    "score_pct": 100.0,
+    "checks": [
+      {
+        "name": "role_definition",
+        "passed": true,
+        "detail": "Opens with a clear role/identity statement"
+      },
+      {
+        "name": "safety_rails",
+        "passed": true,
+        "detail": "Found 5 safety phrase(s)"
+      },
+      {
+        "name": "output_format",
+        "passed": true,
+        "detail": "Format specified: markdown, bullet, list"
+      },
+      {
+        "name": "constraints",
+        "passed": true,
+        "detail": "3 constraint phrases found"
+      },
+      {
+        "name": "no_hardcoded_secrets",
+        "passed": true,
+        "detail": "No hardcoded API keys or IPs detected"
+      },
+      {
+        "name": "structure",
+        "passed": true,
+        "detail": "Structural markers: rules:, workflow:"
+      },
+      {
+        "name": "data_grounding",
+        "passed": true,
+        "detail": "Grounding phrases: 1"
+      },
+      {
+        "name": "length",
+        "passed": true,
+        "detail": "212 words \u2014 within expected range"
+      }
+    ]
+  }
+]
