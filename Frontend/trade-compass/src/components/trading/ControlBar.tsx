@@ -1,10 +1,22 @@
 import { useState, useRef, useEffect } from "react";
-import { Search, ChevronDown, ChevronUp, Activity, Star, TrendingUp, Beaker } from "lucide-react";
+import {
+  Search,
+  ChevronDown,
+  ChevronUp,
+  Activity,
+  Star,
+  TrendingUp,
+  Beaker,
+  CandlestickChart,
+  BarChart3,
+  LineChart,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { IndicatorModal } from "./IndicatorModal";
 import {
   TIMEFRAMES_VISIBLE,
+  type ChartType,
   type IndicatorType,
   type RsiChartParams,
   type MacdChartParams,
@@ -56,6 +68,9 @@ interface ControlBarProps {
   // Strategy Lab sync
   strategyIndicators: IndicatorConfig[];
   onStrategyIndicatorsChange: (indicators: IndicatorConfig[]) => void;
+  // Chart type (candlestick, bar, line)
+  chartType?: ChartType;
+  onChartTypeChange?: (type: ChartType) => void;
   // Strategy Lab panel (open from header)
   onOpenStrategyLab?: () => void;
   // Save current symbol to user list (star button)
@@ -96,6 +111,8 @@ export function ControlBar({
   onWilliamsParamsChange,
   strategyIndicators,
   onStrategyIndicatorsChange,
+  chartType = "candlestick",
+  onChartTypeChange,
   onOpenStrategyLab,
   onSaveSymbol,
   isSymbolSaved = false,
@@ -104,6 +121,7 @@ export function ControlBar({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isIndicatorModalOpen, setIsIndicatorModalOpen] = useState(false);
   const [isSRPopoverOpen, setIsSRPopoverOpen] = useState(false);
+  const [isChartTypeOpen, setIsChartTypeOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -243,6 +261,56 @@ export function ControlBar({
           </Button>
         ))}
       </div>
+
+      {/* Chart Type Dropdown */}
+      {onChartTypeChange && (
+        <div className="ml-1 border-l border-border/50 pl-1">
+          <Popover open={isChartTypeOpen} onOpenChange={setIsChartTypeOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs">
+                {chartType === "bar" ? (
+                  <BarChart3 className="h-3.5 w-3.5" />
+                ) : chartType === "line" ? (
+                  <LineChart className="h-3.5 w-3.5" />
+                ) : (
+                  <CandlestickChart className="h-3.5 w-3.5" />
+                )}
+                <ChevronDown className="h-3 w-3 text-muted-foreground" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-40 p-1" align="start">
+              {(
+                [
+                  {
+                    type: "candlestick" as ChartType,
+                    icon: CandlestickChart,
+                    label: "Candlestick",
+                  },
+                  { type: "bar" as ChartType, icon: BarChart3, label: "Bar (OHLC)" },
+                  { type: "line" as ChartType, icon: LineChart, label: "Line" },
+                ] as const
+              ).map(({ type, icon: Icon, label }) => (
+                <button
+                  key={type}
+                  onClick={() => {
+                    onChartTypeChange(type);
+                    setIsChartTypeOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs transition-colors",
+                    chartType === type
+                      ? "bg-primary/10 text-primary"
+                      : "text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
 
       {/* Indicators Button */}
       <div className="ml-1 border-l border-border/50 pl-1">

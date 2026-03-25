@@ -1,18 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/analytics";
-import {
-  LayoutList,
-  LogOut,
-  Plus,
-  X,
-  AlertTriangle,
-  RefreshCw,
-  Sparkles,
-  CandlestickChart,
-  BarChart3,
-  LineChart,
-} from "lucide-react";
+import { LayoutList, LogOut, Plus, X, AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
 import { TradingChart } from "@/components/trading/TradingChart";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { StrategyLab } from "@/components/trading/StrategyLab";
@@ -1066,6 +1055,8 @@ const Index = () => {
           onWilliamsParamsChange={setWilliamsParams}
           strategyIndicators={strategyIndicators}
           onStrategyIndicatorsChange={setStrategyIndicators}
+          chartType={chartType}
+          onChartTypeChange={setChartType}
           onOpenStrategyLab={() => setIsLabOpen((prev) => !prev)}
           onSaveSymbol={handleToggleSaveSymbol}
           isSymbolSaved={savedSymbols.some((s) => s.symbol === symbol)}
@@ -1118,34 +1109,6 @@ const Index = () => {
         <div className="flex min-w-[400px] flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col p-2 pb-0">
             <div className="glass-panel flex min-h-0 flex-1 flex-col overflow-y-auto rounded-b-none rounded-t-lg border-b-0">
-              {/* Chart Type Selector */}
-              <div className="flex items-center gap-0.5 border-b border-border/30 px-2 py-1">
-                {(
-                  [
-                    {
-                      type: "candlestick" as ChartType,
-                      icon: CandlestickChart,
-                      label: "Candlestick",
-                    },
-                    { type: "bar" as ChartType, icon: BarChart3, label: "Bar (OHLC)" },
-                    { type: "line" as ChartType, icon: LineChart, label: "Line" },
-                  ] as const
-                ).map(({ type, icon: Icon, label }) => (
-                  <button
-                    key={type}
-                    onClick={() => setChartType(type)}
-                    title={label}
-                    className={cn(
-                      "rounded p-1.5 transition-colors",
-                      chartType === type
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </button>
-                ))}
-              </div>
               {showError ? (
                 <div className="flex min-h-[500px] w-full items-center justify-center">
                   <div className="flex max-w-sm flex-col items-center gap-4 text-center">
