@@ -416,7 +416,7 @@ export function AIChat({ isOpen, onOpenChange, symbol, timeframe, onApplyStrateg
   }, [lastUserGoal, sendMessage, symbol, timeframe]);
 
   return (
-    <div className="flex h-full w-80 flex-shrink-0 flex-col border-r border-border/50 bg-background">
+    <div className="flex h-full w-full flex-shrink-0 flex-col border-r border-border/50 bg-background">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-4 py-3">
         <div className="flex items-center gap-2 text-sm font-medium">

@@ -27,7 +27,7 @@ import type {
 } from "@/types/trading";
 import type { IndicatorDataPoint } from "@/types/indicators";
 import { Loader2 } from "lucide-react";
-import { getPriceDecimals } from "@/lib/utils";
+import { cn, getPriceDecimals } from "@/lib/utils";
 import { logger } from "@/lib/logger";
 
 // New York timezone offset: UTC-5 (5 hours = 18000 seconds)
@@ -57,7 +57,6 @@ interface TradingChartProps {
   resistanceOffset?: number;
   symbol?: string;
   assetClass?: "forex" | "stock" | "crypto";
-  // Custom params from Strategy Lab
   rsiParams?: RsiChartParams;
   macdParams?: MacdChartParams;
   bollingerParams?: BollingerChartParams;
@@ -66,13 +65,13 @@ interface TradingChartProps {
   williamsParams?: WilliamsChartParams;
   obvParams?: ObvChartParams;
   atrParams?: { period: number };
-  // Lazy loading props
   onLoadMoreData?: (beforeTimestamp: number) => void;
   isLoadingMore?: boolean;
   hasReachedEnd?: boolean;
-  // Persist/restore scroll position (e.g. when tab back in)
   initialVisibleRange?: { from: number; to: number } | null;
   onVisibleRangeChange?: (range: { from: number; to: number }) => void;
+  /** When true, uses shorter min heights for mobile/tablet viewports */
+  compact?: boolean;
 }
 
 // Indicator colors
@@ -210,6 +209,7 @@ export function TradingChart({
   hasReachedEnd = false,
   initialVisibleRange,
   onVisibleRangeChange,
+  compact = false,
 }: TradingChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -351,14 +351,16 @@ export function TradingChart({
     // When indicators present: chart fills remaining space after indicators take their space
     // Use container height and subtract indicator heights if present
     const containerHeight = container.clientHeight || window.innerHeight * 0.6;
+    const subH = compact ? 80 : 120;
+    const macdH = compact ? 100 : 150;
     const indicatorHeights =
-      (showAtr ? 120 : 0) +
-      (showRsi ? 120 : 0) +
-      (showMacd ? 150 : 0) +
-      (showWilliams ? 120 : 0) +
-      (showObv ? 120 : 0);
-    // Main chart gets remaining space, with minimum of 500px
-    const mainHeight = Math.max(500, containerHeight - indicatorHeights);
+      (showAtr ? subH : 0) +
+      (showRsi ? subH : 0) +
+      (showMacd ? macdH : 0) +
+      (showWilliams ? subH : 0) +
+      (showObv ? subH : 0);
+    const minMainHeight = compact ? 280 : 500;
+    const mainHeight = Math.max(minMainHeight, containerHeight - indicatorHeights);
 
     // Cleanup previous charts
     if (chartRef.current) chartRef.current.remove();
@@ -596,7 +598,7 @@ export function TradingChart({
       if (atrContainer) {
         const atrChart = createChart(atrContainer, {
           ...getChartOptions(false),
-          height: 120,
+          height: subH,
         });
 
         // Add ATR line
@@ -669,7 +671,7 @@ export function TradingChart({
       if (rsiContainer) {
         const rsiChart = createChart(rsiContainer, {
           ...getChartOptions(false),
-          height: 120,
+          height: subH,
         });
 
         // Add RSI line
@@ -767,7 +769,7 @@ export function TradingChart({
       if (williamsContainer) {
         const williamsChart = createChart(williamsContainer, {
           ...getChartOptions(false),
-          height: 120,
+          height: subH,
         });
 
         // Add Williams %R line
@@ -865,7 +867,7 @@ export function TradingChart({
       if (obvContainer) {
         const obvChart = createChart(obvContainer, {
           ...getChartOptions(false),
-          height: 120,
+          height: subH,
         });
 
         // Add OBV line with custom price formatter (K units, no decimals)
@@ -977,7 +979,7 @@ export function TradingChart({
       if (macdContainer) {
         const macdChart = createChart(macdContainer, {
           ...getChartOptions(false),
-          height: 150,
+          height: macdH,
         });
 
         // Add histogram
@@ -1157,15 +1159,17 @@ export function TradingChart({
       // If height is too small (flex layout not applied yet), calculate from container
       if (mainHeight < 100) {
         const containerHeight = containerRef.current.clientHeight || window.innerHeight * 0.6;
+        const resizeSubH = compact ? 80 : 120;
+        const resizeMacdH = compact ? 100 : 150;
         const indicatorHeights =
-          (showAtr ? 120 : 0) +
-          (showRsi ? 120 : 0) +
-          (showMacd ? 150 : 0) +
-          (showWilliams ? 120 : 0) +
-          (showObv ? 120 : 0);
-        mainHeight = Math.max(500, containerHeight - indicatorHeights);
+          (showAtr ? resizeSubH : 0) +
+          (showRsi ? resizeSubH : 0) +
+          (showMacd ? resizeMacdH : 0) +
+          (showWilliams ? resizeSubH : 0) +
+          (showObv ? resizeSubH : 0);
+        mainHeight = Math.max(minMainHeight, containerHeight - indicatorHeights);
       }
-      mainHeight = Math.max(500, mainHeight);
+      mainHeight = Math.max(minMainHeight, mainHeight);
       const atrHeight = atrEl?.clientHeight || 0;
       const rsiHeight = rsiEl?.clientHeight || 0;
       const macdHeight = macdEl?.clientHeight || 0;
@@ -1242,15 +1246,10 @@ export function TradingChart({
     ].join(";");
     mainChartContainer.appendChild(priceLabelEl);
 
-    const onChartMouseMove = (e: MouseEvent) => {
-      const rect = mainChartContainer.getBoundingClientRect();
-      const y = e.clientY - rect.top;
-
-      // Position horizontal line
+    const updateCrosshairPosition = (y: number) => {
       horzLineEl.style.top = `${y}px`;
       horzLineEl.style.display = "block";
 
-      // Convert Y coordinate to price and show label
       try {
         const price = mainSeries.coordinateToPrice(y);
         if (price !== null && Number.isFinite(price as number)) {
@@ -1265,17 +1264,32 @@ export function TradingChart({
       }
     };
 
-    const onChartMouseLeave = () => {
+    const hideCrosshair = () => {
       horzLineEl.style.display = "none";
       priceLabelEl.style.display = "none";
     };
 
+    const onChartMouseMove = (e: MouseEvent) => {
+      const rect = mainChartContainer.getBoundingClientRect();
+      updateCrosshairPosition(e.clientY - rect.top);
+    };
+
+    const onChartTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const rect = mainChartContainer.getBoundingClientRect();
+      updateCrosshairPosition(e.touches[0].clientY - rect.top);
+    };
+
     mainChartContainer.addEventListener("mousemove", onChartMouseMove);
-    mainChartContainer.addEventListener("mouseleave", onChartMouseLeave);
+    mainChartContainer.addEventListener("mouseleave", hideCrosshair);
+    mainChartContainer.addEventListener("touchmove", onChartTouchMove, { passive: true });
+    mainChartContainer.addEventListener("touchend", hideCrosshair);
 
     return () => {
       mainChartContainer.removeEventListener("mousemove", onChartMouseMove);
-      mainChartContainer.removeEventListener("mouseleave", onChartMouseLeave);
+      mainChartContainer.removeEventListener("mouseleave", hideCrosshair);
+      mainChartContainer.removeEventListener("touchmove", onChartTouchMove);
+      mainChartContainer.removeEventListener("touchend", hideCrosshair);
       horzLineEl.remove();
       priceLabelEl.remove();
       cancelAnimationFrame(rafId);
@@ -1325,6 +1339,7 @@ export function TradingChart({
   }, [
     mounted,
     chartType,
+    compact,
     showAtr,
     showRsi,
     showMacd,
@@ -2219,7 +2234,10 @@ export function TradingChart({
         </div>
       )}
       {/* Main Price Chart */}
-      <div id="main-chart" className="relative min-h-[500px] flex-1 flex-shrink-0">
+      <div
+        id="main-chart"
+        className={cn("relative flex-1 flex-shrink-0", compact ? "min-h-[280px]" : "min-h-[500px]")}
+      >
         {/* Lazy Loading Indicator - left, just below OHLC */}
         {isLoadingMore && (
           <div className="pointer-events-none absolute left-2 top-10 z-10 flex items-center gap-2 rounded border border-border/50 bg-card/90 px-3 py-1.5 font-mono text-xs backdrop-blur-sm">
@@ -2235,7 +2253,7 @@ export function TradingChart({
         )}
         {/* OHLC Info Panel */}
         {hoveredCandle && (
-          <div className="pointer-events-none absolute left-2 top-2 z-10 flex gap-4 rounded border border-border/50 bg-card/90 px-3 py-1.5 font-mono text-xs backdrop-blur-sm">
+          <div className="pointer-events-none absolute left-2 top-2 z-10 flex flex-wrap gap-x-3 gap-y-0.5 rounded border border-border/50 bg-card/90 px-2 py-1 font-mono text-xs backdrop-blur-sm sm:gap-x-4 sm:px-3 sm:py-1.5">
             {chartType === "line" ? (
               <span>
                 <span className="text-muted-foreground">Price:</span>{" "}
@@ -2296,7 +2314,7 @@ export function TradingChart({
       {/* ATR Sub-Chart */}
       {showAtr && (
         <div className="relative">
-          <div id="atr-chart" style={{ height: 120 }} />
+          <div id="atr-chart" style={{ height: compact ? 80 : 120 }} />
           <div className="pointer-events-none absolute left-2 top-1 z-10 font-mono text-[10px] text-muted-foreground">
             ATR ({atrParams.period})
           </div>
@@ -2306,7 +2324,7 @@ export function TradingChart({
       {/* RSI Sub-Chart */}
       {showRsi && (
         <div className="relative">
-          <div id="rsi-chart" style={{ height: 120 }} />
+          <div id="rsi-chart" style={{ height: compact ? 80 : 120 }} />
           <div className="pointer-events-none absolute left-2 top-1 z-10 font-mono text-[10px] text-muted-foreground">
             RSI ({rsiParams.period})
           </div>
@@ -2316,7 +2334,7 @@ export function TradingChart({
       {/* Williams %R Sub-Chart */}
       {showWilliams && (
         <div className="relative">
-          <div id="williams-chart" style={{ height: 120 }} />
+          <div id="williams-chart" style={{ height: compact ? 80 : 120 }} />
           <div className="pointer-events-none absolute left-2 top-1 z-10 font-mono text-[10px] text-muted-foreground">
             Williams %R ({williamsParams.period})
           </div>
@@ -2326,7 +2344,7 @@ export function TradingChart({
       {/* OBV Sub-Chart */}
       {showObv && (
         <div className="relative">
-          <div id="obv-chart" style={{ height: 120 }} />
+          <div id="obv-chart" style={{ height: compact ? 80 : 120 }} />
           <div className="pointer-events-none absolute left-2 top-1 z-10 font-mono text-[10px] text-muted-foreground">
             OBV
           </div>
@@ -2336,7 +2354,7 @@ export function TradingChart({
       {/* MACD Sub-Chart */}
       {showMacd && (
         <div className="relative">
-          <div id="macd-chart" style={{ height: 150 }} />
+          <div id="macd-chart" style={{ height: compact ? 100 : 150 }} />
           <div className="pointer-events-none absolute left-2 top-1 z-10 font-mono text-[10px] text-muted-foreground">
             MACD ({macdParams.fast}, {macdParams.slow}, {macdParams.signal})
           </div>

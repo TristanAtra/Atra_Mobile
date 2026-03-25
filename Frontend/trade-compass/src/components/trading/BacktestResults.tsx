@@ -46,7 +46,7 @@ const MetricCard = forwardRef<HTMLDivElement, MetricCardProps>(
     return (
       <div
         ref={ref}
-        className="metric-card flex min-w-0 flex-1 flex-col rounded border border-border/30 bg-muted/20 px-1.5 py-1"
+        className="metric-card flex min-w-[calc(33%-0.25rem)] flex-1 flex-col rounded border border-border/30 bg-muted/20 px-1.5 py-1"
       >
         <div className="mb-0.5 flex w-full items-start gap-0.5">
           <Icon
@@ -97,8 +97,8 @@ export function BacktestResults({ result, symbol, assetClass }: BacktestResultsP
 
   return (
     <div className="mt-2 space-y-3 rounded-lg border border-t border-border/30 border-border/50 bg-secondary/20 p-4">
-      {/* Metrics Row - single row, 6 items, smaller text */}
-      <div className="flex w-full flex-row flex-nowrap gap-1.5">
+      {/* Metrics — wraps into 2 rows on narrow panels */}
+      <div className="flex w-full flex-row flex-wrap gap-1.5">
         <MetricCard
           label="Total Return"
           value={formatSignedPct(result.total_return, 2)}
@@ -157,7 +157,7 @@ export function BacktestResults({ result, symbol, assetClass }: BacktestResultsP
 
       {/* Trades Table */}
       <div className="scrollbar-thin max-h-48 overflow-auto rounded-lg border border-border/30">
-        <Table className="w-full table-fixed">
+        <Table className="w-full min-w-[28rem]">
           <colgroup>
             <col />
             <col className="w-14" />

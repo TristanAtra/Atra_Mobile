@@ -109,7 +109,7 @@ class BatchIndicatorItem(BaseModel):
 class BatchIndicatorRequest(BaseModel):
     symbol: str
     timeframe: str
-    indicators: list[BatchIndicatorItem]
+    indicators: list[BatchIndicatorItem] = Field(..., max_length=10)
     from_ts: int | None = Field(None, alias="from")
     to_ts: int | None = Field(None, alias="to")
     warmup: bool | None = None

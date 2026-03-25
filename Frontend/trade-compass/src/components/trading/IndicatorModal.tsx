@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Search, Star, TrendingUp, Activity, Layers, GitBranch, X, LayoutGrid } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { IndicatorSettingsPopover } from "./IndicatorSettingsPopover";
 import { cn } from "@/lib/utils";
 import {
@@ -91,6 +92,7 @@ export function IndicatorModal({
   strategyIndicators,
   onStrategyIndicatorsChange,
 }: IndicatorModalProps) {
+  const isMobile = useIsMobile();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<IndicatorCategory | "all">("all");
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -239,54 +241,184 @@ export function IndicatorModal({
     "volatility",
   ];
 
+  const categoryButtons = categories.map((cat) => {
+    const isAll = cat === "all";
+    const label = isAll ? "All" : INDICATOR_CATEGORIES[cat].label;
+    const count = isAll
+      ? ALL_INDICATORS.length
+      : cat === "favorites"
+        ? favorites.length
+        : getIndicatorsByCategory(cat).length;
+
+    return (
+      <button
+        key={cat}
+        onClick={() => {
+          setSelectedCategory(cat);
+          setSearchQuery("");
+        }}
+        className={cn(
+          isMobile
+            ? "flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors"
+            : "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors",
+          selectedCategory === cat
+            ? isMobile
+              ? "border-primary/30 bg-primary/10 font-medium text-primary"
+              : "bg-primary/10 font-medium text-primary"
+            : isMobile
+              ? "border-border/50 text-foreground hover:bg-secondary/50"
+              : "text-foreground hover:bg-secondary/50",
+        )}
+      >
+        {CategoryIcons[cat]}
+        <span className={isMobile ? "" : "flex-1 text-left"}>{label}</span>
+        {!isMobile && <span className="text-xs text-muted-foreground">{count}</span>}
+      </button>
+    );
+  });
+
+  const indicatorList = (
+    <>
+      {filteredIndicators.length === 0 ? (
+        <div className="py-8 text-center text-sm text-muted-foreground">
+          {selectedCategory === "favorites"
+            ? "No favorites yet. Click the star icon to add indicators to favorites."
+            : "No indicators found"}
+        </div>
+      ) : (
+        <div className="space-y-0.5">
+          {filteredIndicators.map((indicator) => {
+            const isActive = isIndicatorActive(indicator);
+            const isFavorite = favorites.includes(indicator.id);
+
+            return (
+              <div
+                key={indicator.id}
+                className={cn(
+                  "group flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors",
+                  isActive
+                    ? "border border-primary/20 bg-primary/10"
+                    : "border border-transparent hover:bg-secondary/50",
+                )}
+              >
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavorite(indicator.id);
+                  }}
+                  className={cn(
+                    "shrink-0 transition-colors",
+                    isFavorite ? "text-amber-500" : "text-muted-foreground/50 hover:text-amber-500",
+                  )}
+                >
+                  <Star className={cn("h-4 w-4", isFavorite && "fill-current")} />
+                </button>
+
+                <button
+                  onClick={() => handleIndicatorClick(indicator)}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-medium">{indicator.name}</span>
+                    {indicator.isNew && (
+                      <Badge
+                        variant="secondary"
+                        className="bg-primary/20 px-1.5 py-0 text-[10px] text-primary"
+                      >
+                        NEW
+                      </Badge>
+                    )}
+                    {indicator.isBeta && (
+                      <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                        BETA
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {indicator.description}
+                  </p>
+                </button>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  {isActive && (
+                    <>
+                      <IndicatorSettingsPopover
+                        indicator={indicator}
+                        open={openSettingsId === indicator.id}
+                        onOpenChange={(settingsOpen) =>
+                          setOpenSettingsId(settingsOpen ? indicator.id : null)
+                        }
+                        smaParams={smaParams}
+                        onSmaParamsChange={onSmaParamsChange}
+                        rsiParams={rsiParams}
+                        onRsiParamsChange={onRsiParamsChange}
+                        macdParams={macdParams}
+                        onMacdParamsChange={onMacdParamsChange}
+                        bollingerParams={bollingerParams}
+                        onBollingerParamsChange={onBollingerParamsChange}
+                        emaParams={emaParams}
+                        onEmaParamsChange={onEmaParamsChange}
+                        atrParams={atrParams}
+                        onAtrParamsChange={onAtrParamsChange}
+                        donchianParams={donchianParams}
+                        onDonchianParamsChange={onDonchianParamsChange}
+                        williamsParams={williamsParams}
+                        onWilliamsParamsChange={onWilliamsParamsChange}
+                        strategyIndicators={strategyIndicators}
+                        onStrategyIndicatorsChange={onStrategyIndicatorsChange}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        onClick={(e) => handleRemoveIndicator(indicator, e)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  )}
+                  {!isActive && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        "h-7 text-xs",
+                        isMobile
+                          ? "opacity-100"
+                          : "opacity-0 transition-opacity group-hover:opacity-100",
+                      )}
+                      onClick={() => handleIndicatorClick(indicator)}
+                    >
+                      Add
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[70vh] max-w-3xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent
+        className={cn(
+          "flex flex-col gap-0 overflow-hidden p-0",
+          isMobile ? "h-[85vh] max-w-[calc(100vw-2rem)]" : "h-[70vh] max-w-3xl",
+        )}
+      >
         <DialogHeader className="shrink-0 border-b border-border px-4 py-3">
           <DialogTitle className="text-base font-medium">Indicators</DialogTitle>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1">
-          {/* Left Sidebar - Categories */}
-          <div className="w-48 shrink-0 border-r border-border bg-secondary/20">
-            <ScrollArea className="h-full">
-              <div className="space-y-0.5 p-2">
-                {categories.map((cat) => {
-                  const isAll = cat === "all";
-                  const label = isAll ? "All Indicators" : INDICATOR_CATEGORIES[cat].label;
-                  const count = isAll
-                    ? ALL_INDICATORS.length
-                    : cat === "favorites"
-                      ? favorites.length
-                      : getIndicatorsByCategory(cat).length;
-
-                  return (
-                    <button
-                      key={cat}
-                      onClick={() => {
-                        setSelectedCategory(cat);
-                        setSearchQuery("");
-                      }}
-                      className={cn(
-                        "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors",
-                        selectedCategory === cat
-                          ? "bg-primary/10 font-medium text-primary"
-                          : "text-foreground hover:bg-secondary/50",
-                      )}
-                    >
-                      {CategoryIcons[cat]}
-                      <span className="flex-1 text-left">{label}</span>
-                      <span className="text-xs text-muted-foreground">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </ScrollArea>
-          </div>
-
-          {/* Main Content */}
-          <div className="flex min-w-0 flex-1 flex-col">
-            {/* Search Bar */}
+        {isMobile ? (
+          /* ── Mobile: horizontal pill categories + stacked list ── */
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="scrollbar-thin shrink-0 overflow-x-auto border-b border-border bg-secondary/10 px-3 py-2">
+              <div className="flex gap-1.5">{categoryButtons}</div>
+            </div>
             <div className="shrink-0 border-b border-border p-3">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -306,133 +438,44 @@ export function IndicatorModal({
                 )}
               </div>
             </div>
-
-            {/* Indicator List */}
             <ScrollArea className="flex-1">
-              <div className="p-2">
-                {filteredIndicators.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-muted-foreground">
-                    {selectedCategory === "favorites"
-                      ? "No favorites yet. Click the star icon to add indicators to favorites."
-                      : "No indicators found"}
-                  </div>
-                ) : (
-                  <div className="space-y-0.5">
-                    {filteredIndicators.map((indicator) => {
-                      const isActive = isIndicatorActive(indicator);
-                      const isFavorite = favorites.includes(indicator.id);
-
-                      return (
-                        <div
-                          key={indicator.id}
-                          className={cn(
-                            "group flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors",
-                            isActive
-                              ? "border border-primary/20 bg-primary/10"
-                              : "border border-transparent hover:bg-secondary/50",
-                          )}
-                        >
-                          {/* Favorite Star */}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFavorite(indicator.id);
-                            }}
-                            className={cn(
-                              "shrink-0 transition-colors",
-                              isFavorite
-                                ? "text-amber-500"
-                                : "text-muted-foreground/50 hover:text-amber-500",
-                            )}
-                          >
-                            <Star className={cn("h-4 w-4", isFavorite && "fill-current")} />
-                          </button>
-
-                          {/* Indicator Info */}
-                          <button
-                            onClick={() => handleIndicatorClick(indicator)}
-                            className="min-w-0 flex-1 text-left"
-                          >
-                            <div className="flex items-center gap-2">
-                              <span className="truncate text-sm font-medium">{indicator.name}</span>
-                              {indicator.isNew && (
-                                <Badge
-                                  variant="secondary"
-                                  className="bg-primary/20 px-1.5 py-0 text-[10px] text-primary"
-                                >
-                                  NEW
-                                </Badge>
-                              )}
-                              {indicator.isBeta && (
-                                <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                                  BETA
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                              {indicator.description}
-                            </p>
-                          </button>
-
-                          {/* Actions */}
-                          <div className="flex shrink-0 items-center gap-1">
-                            {isActive && (
-                              <>
-                                <IndicatorSettingsPopover
-                                  indicator={indicator}
-                                  open={openSettingsId === indicator.id}
-                                  onOpenChange={(open) =>
-                                    setOpenSettingsId(open ? indicator.id : null)
-                                  }
-                                  smaParams={smaParams}
-                                  onSmaParamsChange={onSmaParamsChange}
-                                  rsiParams={rsiParams}
-                                  onRsiParamsChange={onRsiParamsChange}
-                                  macdParams={macdParams}
-                                  onMacdParamsChange={onMacdParamsChange}
-                                  bollingerParams={bollingerParams}
-                                  onBollingerParamsChange={onBollingerParamsChange}
-                                  emaParams={emaParams}
-                                  onEmaParamsChange={onEmaParamsChange}
-                                  atrParams={atrParams}
-                                  onAtrParamsChange={onAtrParamsChange}
-                                  donchianParams={donchianParams}
-                                  onDonchianParamsChange={onDonchianParamsChange}
-                                  williamsParams={williamsParams}
-                                  onWilliamsParamsChange={onWilliamsParamsChange}
-                                  strategyIndicators={strategyIndicators}
-                                  onStrategyIndicatorsChange={onStrategyIndicatorsChange}
-                                />
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                  onClick={(e) => handleRemoveIndicator(indicator, e)}
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </Button>
-                              </>
-                            )}
-                            {!isActive && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 text-xs opacity-0 transition-opacity group-hover:opacity-100"
-                                onClick={() => handleIndicatorClick(indicator)}
-                              >
-                                Add
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <div className="p-2">{indicatorList}</div>
             </ScrollArea>
           </div>
-        </div>
+        ) : (
+          /* ── Desktop: sidebar + content ── */
+          <div className="flex min-h-0 flex-1">
+            <div className="w-48 shrink-0 border-r border-border bg-secondary/20">
+              <ScrollArea className="h-full">
+                <div className="space-y-0.5 p-2">{categoryButtons}</div>
+              </ScrollArea>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="shrink-0 border-b border-border p-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search indicators..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="h-9 bg-secondary/30 pl-9"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <ScrollArea className="flex-1">
+                <div className="p-2">{indicatorList}</div>
+              </ScrollArea>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

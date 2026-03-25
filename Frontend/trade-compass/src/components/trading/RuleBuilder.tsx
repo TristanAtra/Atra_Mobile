@@ -124,7 +124,7 @@ export function RuleBuilder({
         </Label>
         {rule.conditions.length > 1 && (
           <Select value={rule.logic} onValueChange={(v) => handleLogicChange(v as LogicOperator)}>
-            <SelectTrigger className="h-6 w-16 text-[10px]">
+            <SelectTrigger className="h-7 w-20 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -141,7 +141,7 @@ export function RuleBuilder({
       {/* Then show conditions */}
       <div className="space-y-1.5">
         {rule.conditions.map((cond, idx) => (
-          <div key={cond.id} className="flex items-center gap-1.5">
+          <div key={cond.id} className="flex flex-wrap items-center gap-1.5">
             {idx > 0 && (
               <span className="w-8 text-center text-[10px] text-muted-foreground">
                 {rule.logic}
@@ -217,7 +217,7 @@ function ConditionSelect({ condition, availableSignals, onChange }: ConditionSel
         onChange(indicatorId, cond as SignalCondition);
       }}
     >
-      <SelectTrigger className="h-7 min-w-0 flex-1 text-xs">
+      <SelectTrigger className="h-8 min-w-0 flex-1 text-xs">
         <SelectValue placeholder="Select signal..." />
       </SelectTrigger>
       <SelectContent>

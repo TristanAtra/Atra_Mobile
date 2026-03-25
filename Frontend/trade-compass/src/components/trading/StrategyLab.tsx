@@ -508,7 +508,7 @@ export function StrategyLab({
   };
 
   return (
-    <div className="flex h-full w-[36rem] flex-shrink-0 flex-col border-l border-border/50 bg-background">
+    <div className="flex h-full w-full flex-shrink-0 flex-col border-l border-border/50 bg-background">
       <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3 text-left">
         <div className="flex flex-1 items-center gap-2 font-medium">
           <Beaker className="h-4 w-4 -rotate-90 text-primary" />
@@ -674,7 +674,7 @@ export function StrategyLab({
               <div
                 className={cn(
                   "grid gap-4",
-                  tradeLong && tradeShort ? "grid-cols-2" : "grid-cols-1",
+                  tradeLong && tradeShort ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
                 )}
               >
                 {tradeLong && (

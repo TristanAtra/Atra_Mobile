@@ -653,12 +653,7 @@ export function IndicatorSettingsPopover({
           <Settings className="h-3.5 w-3.5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        className="w-56 p-4"
-        align="end"
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onInteractOutside={(e) => e.preventDefault()}
-      >
+      <PopoverContent className="w-56 p-4" align="end">
         <div className="space-y-4">
           <div className="border-b border-border pb-2 text-sm font-medium">
             {indicator.name} Settings

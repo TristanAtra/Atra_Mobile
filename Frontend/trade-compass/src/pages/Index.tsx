@@ -1,7 +1,17 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/analytics";
-import { LayoutList, LogOut, Plus, X, AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
+import {
+  LayoutList,
+  LogOut,
+  Plus,
+  X,
+  AlertTriangle,
+  RefreshCw,
+  Sparkles,
+  Menu,
+  Beaker,
+} from "lucide-react";
 import { TradingChart } from "@/components/trading/TradingChart";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { StrategyLab } from "@/components/trading/StrategyLab";
@@ -9,6 +19,7 @@ import { AIChat } from "@/components/trading/AIChat";
 import { ChartLoadingOverlay } from "@/components/ui/chart-loading-overlay";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useDeviceClass } from "@/hooks/use-mobile";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useMarketDataPaginated } from "@/hooks/useMarketDataPaginated";
@@ -76,9 +87,12 @@ const detectAssetClass = (symbol: string): AssetClass => {
 };
 
 const Index = () => {
+  const device = useDeviceClass();
+  const isCompact = device === "mobile" || device === "tablet";
   const [symbol, setSymbol] = useState("AAPL");
   const [timeframe, setTimeframe] = useState("1h");
   const assetClass = useMemo(() => detectAssetClass(symbol), [symbol]);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeIndicators, setActiveIndicators] = useState<IndicatorType[]>([]);
   const [isLabOpen, setIsLabOpen] = useState(false);
   const [isSymbolPanelOpen, setIsSymbolPanelOpen] = useState(false);
@@ -993,182 +1007,401 @@ const Index = () => {
     [handleSyncAllIndicators, symbol, timeframe],
   );
 
+  const controlBarSharedProps = {
+    symbol,
+    onSymbolChange: handleSymbolChange,
+    timeframe,
+    onTimeframeChange: handleTimeframeChange,
+    activeIndicators,
+    onIndicatorsChange: setActiveIndicators,
+    smaParams,
+    onSmaParamsChange: setSmaParams,
+    showSRLines,
+    onShowSRLinesChange: setShowSRLines,
+    sensitivity,
+    onSensitivityChange: setSensitivity,
+    supportOffset,
+    onSupportOffsetChange: setSupportOffset,
+    resistanceOffset,
+    onResistanceOffsetChange: setResistanceOffset,
+    rsiParams,
+    onRsiParamsChange: setRsiParams,
+    macdParams,
+    onMacdParamsChange: setMacdParams,
+    bollingerParams,
+    onBollingerParamsChange: setBollingerParams,
+    emaParams,
+    onEmaParamsChange: setEmaParams,
+    atrParams,
+    onAtrParamsChange: setAtrParams,
+    donchianParams,
+    onDonchianParamsChange: setDonchianParams,
+    williamsParams,
+    onWilliamsParamsChange: setWilliamsParams,
+    strategyIndicators,
+    onStrategyIndicatorsChange: setStrategyIndicators,
+    chartType,
+    onChartTypeChange: setChartType,
+    onOpenStrategyLab: () => setIsLabOpen((prev: boolean) => !prev),
+    onSaveSymbol: handleToggleSaveSymbol,
+    isSymbolSaved: savedSymbols.some((s) => s.symbol === symbol),
+  } as const;
+
+  const strategyLabElement = (
+    <StrategyLab
+      symbol={symbol}
+      timeframe={timeframe}
+      sensitivity={sensitivity}
+      isOpen={isLabOpen}
+      onOpenChange={(open) => {
+        if (open) track("strategy_lab_opened");
+        setIsLabOpen(open);
+      }}
+      onRunBacktest={handleRunBacktest}
+      onSyncAllIndicators={handleSyncAllIndicators}
+      result={backtestResult}
+      isLoading={multiBacktestMutation.isPending}
+      indicators={strategyIndicators}
+      onIndicatorsChange={setStrategyIndicators}
+      longRule={longRule}
+      onLongRuleChange={setLongRule}
+      shortRule={shortRule}
+      onShortRuleChange={setShortRule}
+      tradeLong={tradeLong}
+      onTradeLongChange={setTradeLong}
+      tradeShort={tradeShort}
+      onTradeShortChange={setTradeShort}
+      initialCapital={initialCapital}
+      onInitialCapitalChange={setInitialCapital}
+      lookbackBarsInput={lookbackBarsInput}
+      onLookbackBarsInputChange={setLookbackBarsInput}
+      tp={tp}
+      onTpChange={setTp}
+      sl={sl}
+      onSlChange={setSl}
+      oppositeSignal={oppositeSignal}
+      onOppositeSignalChange={setOppositeSignal}
+      maxHoldingCandles={maxHoldingCandles}
+      onMaxHoldingCandlesChange={setMaxHoldingCandles}
+      currentStep={strategyStep}
+      onCurrentStepChange={setStrategyStep}
+    />
+  );
+
+  const aiChatElement = (
+    <AIChat
+      isOpen={isAIPanelOpen}
+      onOpenChange={setIsAIPanelOpen}
+      symbol={symbol}
+      timeframe={timeframe}
+      onApplyStrategy={handleAIApplyStrategy}
+    />
+  );
+
+  const chartContent = (
+    <>
+      {showError ? (
+        <div
+          className={cn(
+            "flex w-full items-center justify-center",
+            isCompact ? "min-h-[300px]" : "min-h-[500px]",
+          )}
+        >
+          <div className="flex max-w-sm flex-col items-center gap-4 text-center">
+            <div className="rounded-full bg-destructive/10 p-3">
+              <AlertTriangle className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium text-foreground">Unable to load market data</p>
+              <p className="text-xs text-muted-foreground">
+                Could not fetch data for <span className="font-mono font-semibold">{symbol}</span>.
+                The server may be unavailable or the symbol is not supported.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleRetryFetch} className="gap-2">
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <TradingChart
+          data={candles}
+          isLoading={showLoading}
+          chartType={chartType}
+          compact={isCompact}
+          trades={backtestResult?.trades}
+          swingLevels={showSRLines ? swingLevels : []}
+          activeIndicators={activeIndicators}
+          indicatorData={indicatorData}
+          supportOffset={supportOffset}
+          resistanceOffset={resistanceOffset}
+          symbol={symbol}
+          assetClass={assetClass}
+          rsiParams={rsiParams}
+          macdParams={macdParams}
+          bollingerParams={bollingerParams}
+          onLoadMoreData={loadMoreData}
+          isLoadingMore={isLoadingMore}
+          hasReachedEnd={hasReachedEnd}
+          emaParams={emaParams}
+          donchianParams={donchianParams}
+          williamsParams={williamsParams}
+          obvParams={obvParams}
+          atrParams={atrParams}
+          initialVisibleRange={chartVisibleRange ?? undefined}
+          onVisibleRangeChange={setChartVisibleRange}
+        />
+      )}
+    </>
+  );
+
+  const symbolPanelContent = (
+    <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2">
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full gap-1.5 text-xs"
+        onClick={handleAddCurrentSymbol}
+        disabled={savedSymbols.some((s) => s.symbol === symbol)}
+      >
+        <Plus className="h-3.5 w-3.5" />
+        Save current symbol
+      </Button>
+
+      <p className="pt-1 text-xs font-medium text-muted-foreground">Top stocks (S&P 500)</p>
+      {SYMBOL_LIST.map((item) => (
+        <div
+          key={item.symbol}
+          className={cn(
+            "group flex items-center gap-1 rounded-md",
+            symbol === item.symbol && "bg-primary/15",
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => handleSymbolChange(item.symbol)}
+            className={cn(
+              "min-w-0 flex-1 rounded-md px-2 py-2 text-left transition-colors hover:bg-secondary/60 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+              symbol === item.symbol && "text-primary",
+            )}
+          >
+            <div className="truncate font-mono text-xs font-semibold text-foreground">
+              {item.symbol}
+            </div>
+            <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
+              {item.name ?? item.symbol}
+            </div>
+          </button>
+        </div>
+      ))}
+
+      {savedSymbols.length > 0 && (
+        <>
+          <p className="mt-1 border-t border-border/50 pt-2 text-xs font-medium text-muted-foreground">
+            Saved symbols
+          </p>
+          {savedSymbols.map((item) => (
+            <div
+              key={item.symbol}
+              className={cn(
+                "group flex items-center gap-1 rounded-md",
+                symbol === item.symbol && "bg-primary/15",
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => handleSymbolChange(item.symbol)}
+                className={cn(
+                  "min-w-0 flex-1 rounded-md px-2 py-2 text-left transition-colors hover:bg-secondary/60 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+                  symbol === item.symbol && "text-primary",
+                )}
+              >
+                <div className="truncate font-mono text-xs font-semibold text-foreground">
+                  {item.symbol}
+                </div>
+                <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                  {item.name ?? item.symbol}
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRemoveSymbol(item.symbol);
+                }}
+                className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
+                aria-label={`Remove ${item.symbol} from list`}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div className={cn("flex h-screen w-screen flex-col overflow-hidden bg-background")}>
-      {/* Blocking loading overlay for symbol/timeframe changes */}
       <ChartLoadingOverlay
         isLoading={isChartTransitioning}
         message={loadingMessage}
         subMessage="Please wait while we fetch the latest data"
       />
-      {/* Top Header */}
-      <header className="flex flex-shrink-0 items-center gap-2 border-b border-border/50 p-2">
-        {/* Logo */}
-        <div className="border-r border-border/50 pr-3">
-          <h1 className="text-xs font-bold tracking-tight">Atra Terminal</h1>
-        </div>
 
-        {/* Symbol panel toggle - right of Atra Terminal */}
-        <div className="border-r border-border/50 pr-1">
+      {/* ── Header ─────────────────────────────────────────────────── */}
+      {isCompact ? (
+        /* ── Mobile / Tablet: compact header ── */
+        <header className="flex flex-shrink-0 items-center gap-1 border-b border-border/50 p-2">
+          <div className="pr-2">
+            <h1 className="text-xs font-bold tracking-tight">Atra</h1>
+          </div>
+
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setIsSymbolPanelOpen((prev) => !prev)}
-            className="h-7 gap-1.5 px-2 text-xs"
+            className="h-8 gap-1 px-1.5 text-xs"
           >
             <LayoutList className="h-3.5 w-3.5 text-primary" />
-            <span>Symbol</span>
           </Button>
-        </div>
 
-        {/* Control Bar - Symbol, Timeframes, Indicators in one row */}
-        <ControlBar
-          symbol={symbol}
-          onSymbolChange={handleSymbolChange}
-          timeframe={timeframe}
-          onTimeframeChange={handleTimeframeChange}
-          activeIndicators={activeIndicators}
-          onIndicatorsChange={setActiveIndicators}
-          smaParams={smaParams}
-          onSmaParamsChange={setSmaParams}
-          showSRLines={showSRLines}
-          onShowSRLinesChange={setShowSRLines}
-          sensitivity={sensitivity}
-          onSensitivityChange={setSensitivity}
-          supportOffset={supportOffset}
-          onSupportOffsetChange={setSupportOffset}
-          resistanceOffset={resistanceOffset}
-          onResistanceOffsetChange={setResistanceOffset}
-          rsiParams={rsiParams}
-          onRsiParamsChange={setRsiParams}
-          macdParams={macdParams}
-          onMacdParamsChange={setMacdParams}
-          bollingerParams={bollingerParams}
-          onBollingerParamsChange={setBollingerParams}
-          emaParams={emaParams}
-          onEmaParamsChange={setEmaParams}
-          atrParams={atrParams}
-          onAtrParamsChange={setAtrParams}
-          donchianParams={donchianParams}
-          onDonchianParamsChange={setDonchianParams}
-          williamsParams={williamsParams}
-          onWilliamsParamsChange={setWilliamsParams}
-          strategyIndicators={strategyIndicators}
-          onStrategyIndicatorsChange={setStrategyIndicators}
-          chartType={chartType}
-          onChartTypeChange={setChartType}
-          onOpenStrategyLab={() => setIsLabOpen((prev) => !prev)}
-          onSaveSymbol={handleToggleSaveSymbol}
-          isSymbolSaved={savedSymbols.some((s) => s.symbol === symbol)}
-        />
+          <span className="font-mono text-xs font-semibold">{symbol}</span>
+          <span className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</span>
 
-        {/* AI Analysis button */}
-        <div className="border-l border-border/50 pl-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsAIPanelOpen((prev) => !prev)}
-            className="h-7 gap-1.5 px-2 text-xs"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span>AI</span>
-          </Button>
-        </div>
+          <div className="ml-auto flex items-center gap-0.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsAIPanelOpen((prev) => !prev)}
+              className={cn("h-8 w-8 p-0", isAIPanelOpen && "bg-primary/20 text-primary")}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsLabOpen((prev) => !prev)}
+              className={cn("h-8 w-8 p-0", isLabOpen && "bg-primary/20 text-primary")}
+            >
+              <Beaker className="h-3.5 w-3.5 -rotate-90" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              className="h-8 w-8 p-0"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+          </div>
+        </header>
+      ) : (
+        /* ── Desktop: full header ── */
+        <header className="flex flex-shrink-0 items-center gap-2 border-b border-border/50 p-2">
+          <div className="border-r border-border/50 pr-3">
+            <h1 className="text-xs font-bold tracking-tight">Atra Terminal</h1>
+          </div>
 
-        {/* Log out: save state then sign out */}
-        <div className="ml-auto flex items-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLogout}
-            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Log out</span>
-          </Button>
-        </div>
-      </header>
+          <div className="border-r border-border/50 pr-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsSymbolPanelOpen((prev) => !prev)}
+              className="h-7 gap-1.5 px-2 text-xs"
+            >
+              <LayoutList className="h-3.5 w-3.5 text-primary" />
+              <span>Symbol</span>
+            </Button>
+          </div>
 
-      {/* Main content area — three-column layout */}
+          <ControlBar {...controlBarSharedProps} layout="horizontal" />
+
+          <div className="border-l border-border/50 pl-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsAIPanelOpen((prev) => !prev)}
+              className="h-7 gap-1.5 px-2 text-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span>AI</span>
+            </Button>
+          </div>
+
+          <div className="ml-auto flex items-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Log out</span>
+            </Button>
+          </div>
+        </header>
+      )}
+
+      {/* ── Mobile menu sheet (controls + logout) ── */}
+      {isCompact && (
+        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+          <SheetContent side="right" className="flex w-80 flex-col p-0 sm:max-w-sm" hideClose>
+            <SheetHeader className="shrink-0 border-b border-border/50 px-4 py-3">
+              <SheetTitle className="text-sm font-medium">Menu</SheetTitle>
+            </SheetHeader>
+            <div className="flex-1 overflow-y-auto px-4 py-3">
+              <ControlBar {...controlBarSharedProps} layout="vertical" />
+            </div>
+            <div className="shrink-0 border-t border-border/50 p-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  handleLogout();
+                }}
+                className="h-10 w-full justify-start gap-2 px-3 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <LogOut className="h-4 w-4" />
+                Log out
+              </Button>
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+
+      {/* ── Main content ─────────────────────────────────────────── */}
       <div className="flex min-h-0 flex-1">
-        <div
-          className={cn(
-            "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
-            isAIPanelOpen ? "w-80" : "w-0",
-          )}
-        >
-          <AIChat
-            isOpen={isAIPanelOpen}
-            onOpenChange={setIsAIPanelOpen}
-            symbol={symbol}
-            timeframe={timeframe}
-            onApplyStrategy={handleAIApplyStrategy}
-          />
-        </div>
+        {/* AI panel — desktop: inline column; mobile/tablet: sheet overlay */}
+        {isCompact ? (
+          <Sheet open={isAIPanelOpen} onOpenChange={setIsAIPanelOpen}>
+            <SheetContent side="left" className="flex w-full flex-col p-0 sm:max-w-md" hideClose>
+              {aiChatElement}
+            </SheetContent>
+          </Sheet>
+        ) : (
+          <div
+            className={cn(
+              "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
+              isAIPanelOpen ? "w-80" : "w-0",
+            )}
+          >
+            {aiChatElement}
+          </div>
+        )}
+
         {/* Center column: Chart + Status Bar */}
-        <div className="flex min-w-[400px] flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col p-2 pb-0">
+        <div className={cn("flex flex-1 flex-col", !isCompact && "min-w-[400px]")}>
+          <div className="flex min-h-0 flex-1 flex-col p-1 pb-0 sm:p-2 sm:pb-0">
             <div className="glass-panel flex min-h-0 flex-1 flex-col overflow-y-auto rounded-b-none rounded-t-lg border-b-0">
-              {showError ? (
-                <div className="flex min-h-[500px] w-full items-center justify-center">
-                  <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-                    <div className="rounded-full bg-destructive/10 p-3">
-                      <AlertTriangle className="h-8 w-8 text-destructive" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <p className="text-sm font-medium text-foreground">
-                        Unable to load market data
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Could not fetch data for{" "}
-                        <span className="font-mono font-semibold">{symbol}</span>. The server may be
-                        unavailable or the symbol is not supported.
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleRetryFetch}
-                      className="gap-2"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      Retry
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <TradingChart
-                  data={candles}
-                  isLoading={showLoading}
-                  chartType={chartType}
-                  trades={backtestResult?.trades}
-                  swingLevels={showSRLines ? swingLevels : []}
-                  activeIndicators={activeIndicators}
-                  indicatorData={indicatorData}
-                  supportOffset={supportOffset}
-                  resistanceOffset={resistanceOffset}
-                  symbol={symbol}
-                  assetClass={assetClass}
-                  rsiParams={rsiParams}
-                  macdParams={macdParams}
-                  bollingerParams={bollingerParams}
-                  onLoadMoreData={loadMoreData}
-                  isLoadingMore={isLoadingMore}
-                  hasReachedEnd={hasReachedEnd}
-                  emaParams={emaParams}
-                  donchianParams={donchianParams}
-                  williamsParams={williamsParams}
-                  obvParams={obvParams}
-                  atrParams={atrParams}
-                  initialVisibleRange={chartVisibleRange ?? undefined}
-                  onVisibleRangeChange={setChartVisibleRange}
-                />
-              )}
+              {chartContent}
             </div>
           </div>
 
           {/* Status Bar */}
-          <footer className="flex h-6 flex-shrink-0 items-center justify-between border-t border-border/50 bg-card/50 px-4">
+          <footer className="flex h-6 flex-shrink-0 items-center justify-between border-t border-border/50 bg-card/50 px-2 sm:px-4">
             <div className="flex items-center gap-4 font-mono text-[10px] text-muted-foreground">
               {activeIndicators.length > 0 && (
                 <span>Indicators: {activeIndicators.join(", ").toUpperCase()}</span>
@@ -1176,149 +1409,47 @@ const Index = () => {
             </div>
           </footer>
         </div>
-        <div
-          className={cn(
-            "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
-            isLabOpen ? "w-[36rem]" : "w-0",
-          )}
-        >
-          <StrategyLab
-            symbol={symbol}
-            timeframe={timeframe}
-            sensitivity={sensitivity}
-            isOpen={isLabOpen}
+
+        {/* Strategy Lab — desktop: inline column; mobile/tablet: sheet overlay */}
+        {isCompact ? (
+          <Sheet
+            open={isLabOpen}
             onOpenChange={(open) => {
               if (open) track("strategy_lab_opened");
               setIsLabOpen(open);
             }}
-            onRunBacktest={handleRunBacktest}
-            onSyncAllIndicators={handleSyncAllIndicators}
-            result={backtestResult}
-            isLoading={multiBacktestMutation.isPending}
-            indicators={strategyIndicators}
-            onIndicatorsChange={setStrategyIndicators}
-            longRule={longRule}
-            onLongRuleChange={setLongRule}
-            shortRule={shortRule}
-            onShortRuleChange={setShortRule}
-            tradeLong={tradeLong}
-            onTradeLongChange={setTradeLong}
-            tradeShort={tradeShort}
-            onTradeShortChange={setTradeShort}
-            initialCapital={initialCapital}
-            onInitialCapitalChange={setInitialCapital}
-            lookbackBarsInput={lookbackBarsInput}
-            onLookbackBarsInputChange={setLookbackBarsInput}
-            tp={tp}
-            onTpChange={setTp}
-            sl={sl}
-            onSlChange={setSl}
-            oppositeSignal={oppositeSignal}
-            onOppositeSignalChange={setOppositeSignal}
-            maxHoldingCandles={maxHoldingCandles}
-            onMaxHoldingCandlesChange={setMaxHoldingCandles}
-            currentStep={strategyStep}
-            onCurrentStepChange={setStrategyStep}
-          />
-        </div>
+          >
+            <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-xl" hideClose>
+              {strategyLabElement}
+            </SheetContent>
+          </Sheet>
+        ) : (
+          <div
+            className={cn(
+              "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
+              isLabOpen ? "w-[36rem]" : "w-0",
+            )}
+          >
+            {strategyLabElement}
+          </div>
+        )}
       </div>
 
       {/* Symbol Panel (left-side sheet) */}
-      <Sheet open={isSymbolPanelOpen} onOpenChange={setIsSymbolPanelOpen} modal={false}>
+      <Sheet open={isSymbolPanelOpen} onOpenChange={setIsSymbolPanelOpen} modal={isCompact}>
         <SheetContent
           side="left"
-          className="flex w-44 w-full max-w-[11rem] flex-col border-r border-border/50 bg-background p-0"
-          overlayClassName="pointer-events-none"
-          onInteractOutside={(e) => e.preventDefault()}
+          className={cn(
+            "flex flex-col border-r border-border/50 bg-background p-0",
+            isCompact ? "w-64 sm:max-w-xs" : "w-44 max-w-[11rem]",
+          )}
+          overlayClassName={isCompact ? undefined : "pointer-events-none"}
+          onInteractOutside={isCompact ? undefined : (e) => e.preventDefault()}
         >
           <SheetHeader className="shrink-0 items-center gap-2 border-b border-border/50 px-3 py-2.5 pr-10 text-left">
             <SheetTitle className="text-sm font-medium">Symbols</SheetTitle>
           </SheetHeader>
-          <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full gap-1.5 text-xs"
-              onClick={handleAddCurrentSymbol}
-              disabled={savedSymbols.some((s) => s.symbol === symbol)}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Save current symbol
-            </Button>
-
-            {/* Section 1: Top stocks (S&P 500) - always visible */}
-            <p className="pt-1 text-xs font-medium text-muted-foreground">Top stocks (S&P 500)</p>
-            {SYMBOL_LIST.map((item) => (
-              <div
-                key={item.symbol}
-                className={cn(
-                  "group flex items-center gap-1 rounded-md",
-                  symbol === item.symbol && "bg-primary/15",
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSymbolChange(item.symbol)}
-                  className={cn(
-                    "min-w-0 flex-1 rounded-md px-2 py-2 text-left transition-colors hover:bg-secondary/60 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
-                    symbol === item.symbol && "text-primary",
-                  )}
-                >
-                  <div className="truncate font-mono text-xs font-semibold text-foreground">
-                    {item.symbol}
-                  </div>
-                  <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                    {item.name ?? item.symbol}
-                  </div>
-                </button>
-              </div>
-            ))}
-
-            {/* Section 2: Your saved symbols - with remove (X) */}
-            {savedSymbols.length > 0 && (
-              <>
-                <p className="mt-1 border-t border-border/50 pt-2 text-xs font-medium text-muted-foreground">
-                  Saved symbols
-                </p>
-                {savedSymbols.map((item) => (
-                  <div
-                    key={item.symbol}
-                    className={cn(
-                      "group flex items-center gap-1 rounded-md",
-                      symbol === item.symbol && "bg-primary/15",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSymbolChange(item.symbol)}
-                      className={cn(
-                        "min-w-0 flex-1 rounded-md px-2 py-2 text-left transition-colors hover:bg-secondary/60 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
-                        symbol === item.symbol && "text-primary",
-                      )}
-                    >
-                      <div className="truncate font-mono text-xs font-semibold text-foreground">
-                        {item.symbol}
-                      </div>
-                      <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                        {item.name ?? item.symbol}
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemoveSymbol(item.symbol);
-                      }}
-                      className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
-                      aria-label={`Remove ${item.symbol} from list`}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
+          {symbolPanelContent}
         </SheetContent>
       </Sheet>
     </div>

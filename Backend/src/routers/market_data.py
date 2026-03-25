@@ -34,6 +34,8 @@ def get_market_data(
             df = shared_data_provider.fetch_historical_data(symbol, timeframe, to_timestamp=to, limit=limit)
         else:
             df = shared_data_provider.get_data_stale_first(symbol, timeframe)
+            if df is not None and not df.empty and len(df) > limit:
+                df = df.tail(limit)
 
         if df is None or df.empty:
             normalized = DataProvider.normalize_symbol(symbol)
