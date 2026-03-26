@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { AtraLogo } from "@/components/AtraLogo";
 import * as Sentry from "@sentry/react";
 
 interface Props {
@@ -42,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <nav className="border-b border-border/60 bg-card/50 backdrop-blur-sm">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex h-16 items-center justify-between">
-                <span className="text-xl font-semibold tracking-tight text-foreground">ATRA</span>
+                <AtraLogo />
               </div>
             </div>
           </nav>

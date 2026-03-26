@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { AtraLogo } from "@/components/AtraLogo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -97,8 +98,8 @@ const VerifyEmail = () => {
       <nav className="border-b border-border/60 bg-card/50 backdrop-blur-sm">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
-            <Link to="/" className="text-xl font-semibold tracking-tight text-foreground">
-              ATRA
+            <Link to="/">
+              <AtraLogo />
             </Link>
           </div>
         </div>

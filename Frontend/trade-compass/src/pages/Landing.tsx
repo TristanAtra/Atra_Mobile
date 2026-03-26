@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { AtraLogo } from "@/components/AtraLogo";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { ArrowRight } from "lucide-react";
@@ -25,7 +26,7 @@ const Landing = () => {
       <nav className="sticky top-0 z-50 border-b border-border/60 bg-card/80 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
-            <span className="text-xl font-semibold tracking-tight text-foreground">ATRA</span>
+            <AtraLogo />
             <div className="flex items-center gap-3">
               <Button variant="ghost" onClick={handleLogin} className="text-sm">
                 Log in

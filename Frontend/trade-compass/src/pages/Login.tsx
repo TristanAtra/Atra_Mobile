@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
+import { AtraLogo } from "@/components/AtraLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,8 +96,8 @@ const Login = () => {
       <nav className="border-b border-border/60 bg-card/50 backdrop-blur-sm">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
-            <Link to="/" className="text-xl font-semibold tracking-tight text-foreground">
-              ATRA
+            <Link to="/">
+              <AtraLogo />
             </Link>
             <Button variant="ghost" asChild>
               <Link to="/signup">Sign up</Link>

@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/analytics";
 import { LayoutList, LogOut, Plus, X, AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
+import { AtraLogo } from "@/components/AtraLogo";
 import { TradingChart } from "@/components/trading/TradingChart";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { StrategyLab } from "@/components/trading/StrategyLab";
@@ -1318,7 +1319,7 @@ const Index = () => {
       {/* ── Desktop Header ─────────────────────────────────────────── */}
       <header className="flex flex-shrink-0 items-center gap-2 border-b border-border/50 p-2">
         <div className="border-r border-border/50 pr-3">
-          <h1 className="text-xs font-bold tracking-tight">Atra Terminal</h1>
+          <AtraLogo iconSize={22} textSize="text-sm" />
         </div>
 
         <div className="border-r border-border/50 pr-1">

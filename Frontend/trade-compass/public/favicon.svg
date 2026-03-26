@@ -1,13 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Atra">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1a6b5c"/>
-      <stop offset="100%" stop-color="#0d4a42"/>
+      <stop offset="0%" stop-color="#0e2321"/>
+      <stop offset="100%" stop-color="#071615"/>
     </linearGradient>
   </defs>
-  <rect width="32" height="32" rx="7" fill="url(#bg)"/>
-  <path
-    fill="#f4faf8"
-    d="M16 7.5 22.5 24h-3.1l-1.2-3.2h-4.4l-1.2 3.2H9.5L16 7.5zm-2.8 10.2h5.6L16 12.8l-2.8 4.9z"
-  />
+  <rect width="32" height="32" rx="6.4" fill="url(#bg)"/>
+  <!-- Rising chart line: flat-start, small dip, sharp rise to top-right -->
+  <polyline
+    points="3,23 8,25.5 13,22 26,6"
+    fill="none" stroke="#33c9a0" stroke-width="3"
+    stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Live indicator: white ring + teal center -->
+  <circle cx="26" cy="6" r="4.2" fill="#f4faf8"/>
+  <circle cx="26" cy="6" r="2.2" fill="#33c9a0"/>
 </svg>

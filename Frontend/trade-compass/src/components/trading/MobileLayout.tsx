@@ -13,6 +13,7 @@ import { TimeframePills } from "@/components/trading/TimeframePills";
 import { IndicatorToggleRow } from "@/components/trading/IndicatorToggleRow";
 import { MobileBottomPanel } from "@/components/trading/MobileBottomPanel";
 import { Button } from "@/components/ui/button";
+import { AtraLogo } from "@/components/AtraLogo";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn, getPriceDecimals } from "@/lib/utils";
 
@@ -166,7 +167,7 @@ export function MobileLayout({
       {/* ── Mobile Header ─────────────────────────────────────── */}
       <header className="flex flex-shrink-0 items-center gap-1.5 border-b border-border/50 px-2 py-1.5">
         <div className="pr-1">
-          <h1 className="text-xs font-bold tracking-tight">Atra</h1>
+          <AtraLogo iconSize={20} textSize="text-xs" />
         </div>
 
         <Button
