@@ -8,6 +8,8 @@ type AuthContextValue = {
   session: Session | null;
   loading: boolean;
   signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signInWithGoogle: () => Promise<{ error: Error | null }>;
+  signInWithGoogleIdToken: (token: string, nonce: string) => Promise<{ error: Error | null }>;
   signIn: (
     email: string,
     password: string,
@@ -73,6 +75,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const signInWithGoogle = useCallback(async (): Promise<{ error: Error | null }> => {
+    const redirectTo = `${window.location.origin}/app`;
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true,
+      },
+    });
+
+    if (error) {
+      return { error: new Error(error.message) };
+    }
+
+    if (!data.url) {
+      return {
+        error: new Error(
+          "Google sign-in did not return a redirect URL. Verify the Google provider is enabled in Supabase.",
+        ),
+      };
+    }
+
+    window.location.assign(data.url);
+    return { error: null };
+  }, []);
+
+  const signInWithGoogleIdToken = useCallback(
+    async (token: string, nonce: string): Promise<{ error: Error | null }> => {
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: "google",
+        token,
+        nonce,
+      });
+
+      return { error: error ? new Error(error.message) : null };
+    },
+    [],
+  );
+
   const verifyOtp = useCallback(
     async (email: string, token: string): Promise<{ error: Error | null }> => {
       const { error } = await supabase.auth.verifyOtp({
@@ -131,6 +172,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     loading,
     signUp,
+    signInWithGoogle,
+    signInWithGoogleIdToken,
     signIn,
     signOut,
     verifyOtp,

@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 const signUpSchema = z
   .object({
@@ -38,8 +40,9 @@ type SignUpFormValues = z.infer<typeof signUpSchema>;
 
 const SignUp = () => {
   const navigate = useNavigate();
-  const { signUp } = useAuth();
+  const { signUp, signInWithGoogle } = useAuth();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
@@ -62,8 +65,20 @@ const SignUp = () => {
     navigate("/verify-email", { replace: true, state: { email: values.email } });
   };
 
+  const onGoogleSignIn = async () => {
+    setSubmitError(null);
+    setIsGoogleSubmitting(true);
+    const { error } = await signInWithGoogle();
+
+    if (error) {
+      setSubmitError(error.message);
+      setIsGoogleSubmitting(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <GoogleOneTap />
       <nav className="border-b border-border/60 bg-card/50 backdrop-blur-sm">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
@@ -81,11 +96,27 @@ const SignUp = () => {
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>Create an account</CardTitle>
-            <CardDescription>Enter your email and password to sign up.</CardDescription>
+            <CardDescription>
+              Create your account with Google or with email and password.
+            </CardDescription>
           </CardHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <CardContent className="space-y-4 pt-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={onGoogleSignIn}
+                  disabled={form.formState.isSubmitting || isGoogleSubmitting}
+                >
+                  {isGoogleSubmitting ? "Redirecting to Google…" : "Continue with Google"}
+                </Button>
+                <div className="flex items-center gap-3">
+                  <Separator className="flex-1" />
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">or</span>
+                  <Separator className="flex-1" />
+                </div>
                 {submitError && (
                   <p className="text-sm font-medium text-destructive" role="alert">
                     {submitError}
@@ -147,7 +178,11 @@ const SignUp = () => {
                 />
               </CardContent>
               <CardFooter className="flex flex-col gap-4">
-                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={form.formState.isSubmitting || isGoogleSubmitting}
+                >
                   {form.formState.isSubmitting ? "Signing up…" : "Sign up"}
                 </Button>
                 <p className="text-center text-sm text-muted-foreground">
