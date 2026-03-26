@@ -331,6 +331,63 @@ class TestAIErrorLeakage:
                     assert ".env.local" not in body.get("detail", "")
                     assert body["detail"] == "AI service is not configured"
 
+    def test_ai_ask_off_topic_returns_polite_guidance(self) -> None:
+        from unittest.mock import patch as mock_patch
+
+        from fastapi.testclient import TestClient
+
+        from api import app
+
+        client = TestClient(app, raise_server_exceptions=False)
+
+        with mock_patch("src.routers.ai.settings") as mock_settings:
+            mock_settings.AI_ENABLED = True
+
+            with mock_patch("src.routers.ai.create_llm_client") as mock_create:
+                fake_llm = MagicMock()
+                fake_llm.chat.return_value = "NO"
+                mock_create.return_value = fake_llm
+
+                with mock_patch("src.middleware.auth._decode_jwt", return_value={"sub": "user-1"}):
+                    response = client.post(
+                        "/ai/ask",
+                        json={"symbol": "AAPL", "timeframe": "1d", "question": "Tell me a joke"},
+                        headers={"Authorization": "Bearer fake"},
+                    )
+
+                assert response.status_code == 400
+                detail = response.json().get("detail", "")
+                assert "I can only help with financial markets and trading topics" in detail
+
+    def test_ai_agent_off_topic_returns_polite_guidance(self) -> None:
+        from unittest.mock import patch as mock_patch
+
+        from fastapi.testclient import TestClient
+
+        from api import app
+
+        client = TestClient(app, raise_server_exceptions=False)
+
+        with mock_patch("src.routers.ai.settings") as mock_settings:
+            mock_settings.AI_ENABLED = True
+
+            with mock_patch("src.routers.ai.create_llm_client") as mock_create:
+                fake_llm = MagicMock()
+                fake_llm.chat.return_value = "NO"
+                mock_create.return_value = fake_llm
+
+                with mock_patch("src.middleware.auth._decode_jwt", return_value={"sub": "user-1"}):
+                    response = client.post(
+                        "/ai/agent",
+                        json={"symbol": "AAPL", "timeframe": "1d", "goal": "Who won the football game?"},
+                        headers={"Authorization": "Bearer fake"},
+                    )
+
+                assert response.status_code == 200
+                body = response.json()
+                assert "I can only help with financial markets and trading topics" in body.get("response", "")
+                assert body.get("iterations") == 0
+
 
 # ---------------------------------------------------------------------------
 # security headers — CSP present

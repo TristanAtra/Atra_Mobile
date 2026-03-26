@@ -139,7 +139,6 @@ class TestAgentAnalyzeAndBacktest:
 
         assert "62.5" in result.response
         assert result.symbol == "AAPL"
-        assert result.model == "gpt-4o-mini"
 
 
 # ---------------------------------------------------------------------------

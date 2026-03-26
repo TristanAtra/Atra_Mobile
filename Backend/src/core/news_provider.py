@@ -69,6 +69,7 @@ class NewsProvider:
             return cached[:limit]
 
         articles = self._fetch_from_polygon(symbol, api_key, limit, max_age_hours)
+        articles = self._interleave_sources(articles)
         self._write_cache(symbol, articles)
         return articles[:limit]
 
@@ -167,6 +168,39 @@ class NewsProvider:
     # ------------------------------------------------------------------
     # Parsing
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _interleave_sources(articles: list[NewsArticle]) -> list[NewsArticle]:
+        """Interleave articles by source to reduce single-publisher dominance."""
+        if len(articles) < 2:
+            return articles
+
+        source_order: list[str] = []
+        buckets: dict[str, list[NewsArticle]] = {}
+        for article in articles:
+            source = (article.source or "Unknown").strip() or "Unknown"
+            if source not in buckets:
+                buckets[source] = []
+                source_order.append(source)
+            buckets[source].append(article)
+
+        if len(source_order) < 2:
+            return articles
+
+        interleaved: list[NewsArticle] = []
+        idx = 0
+        while True:
+            added = False
+            for source in source_order:
+                source_articles = buckets[source]
+                if idx < len(source_articles):
+                    interleaved.append(source_articles[idx])
+                    added = True
+            if not added:
+                break
+            idx += 1
+
+        return interleaved
 
     @staticmethod
     def _parse_article(

@@ -198,7 +198,6 @@ def execute_agent(
         symbol=symbol,
         timeframe=timeframe,
         response=final_content,
-        model=model,
         tool_calls_made=tool_calls_made,
         backtest_results=backtest_results,
         iterations=iterations,

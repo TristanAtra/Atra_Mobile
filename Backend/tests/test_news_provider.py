@@ -109,7 +109,7 @@ class TestFetchNewsHappyPath:
         with patch("src.core.news_provider.requests.get", return_value=mock_resp):
             articles = provider.fetch_news("AAPL")
 
-        assert len(articles) == 3
+        assert len(articles) == 2
         assert all(isinstance(a, NewsArticle) for a in articles)
         assert articles[0].title == "Apple Beats Q3 Earnings"
         assert articles[0].sentiment == "positive"
@@ -124,9 +124,9 @@ class TestFetchNewsHappyPath:
         with patch("src.core.news_provider.requests.get", return_value=mock_resp):
             articles = provider.fetch_news("AAPL")
 
+        assert len(articles) == 2
         assert articles[0].sentiment == "positive"
         assert articles[1].sentiment == "neutral"
-        assert articles[2].sentiment == "negative"
 
     def test_respects_limit(self, provider: NewsProvider, mock_settings: MagicMock) -> None:
         mock_resp = MagicMock()
@@ -137,6 +137,58 @@ class TestFetchNewsHappyPath:
             articles = provider.fetch_news("AAPL", limit=2)
 
         assert len(articles) == 2
+
+    def test_interleaves_sources_to_improve_diversity(self, provider: NewsProvider, mock_settings: MagicMock) -> None:
+        skewed_response = {
+            "status": "OK",
+            "count": 4,
+            "results": [
+                {
+                    "title": "SourceA 1",
+                    "description": "d1",
+                    "published_utc": "2026-03-24T10:00:00Z",
+                    "article_url": "https://example.com/a1",
+                    "publisher": {"name": "SourceA"},
+                    "tickers": ["AAPL"],
+                    "insights": [],
+                },
+                {
+                    "title": "SourceA 2",
+                    "description": "d2",
+                    "published_utc": "2026-03-24T09:00:00Z",
+                    "article_url": "https://example.com/a2",
+                    "publisher": {"name": "SourceA"},
+                    "tickers": ["AAPL"],
+                    "insights": [],
+                },
+                {
+                    "title": "SourceA 3",
+                    "description": "d3",
+                    "published_utc": "2026-03-24T08:00:00Z",
+                    "article_url": "https://example.com/a3",
+                    "publisher": {"name": "SourceA"},
+                    "tickers": ["AAPL"],
+                    "insights": [],
+                },
+                {
+                    "title": "SourceB 1",
+                    "description": "d4",
+                    "published_utc": "2026-03-24T07:00:00Z",
+                    "article_url": "https://example.com/b1",
+                    "publisher": {"name": "SourceB"},
+                    "tickers": ["AAPL"],
+                    "insights": [],
+                },
+            ],
+        }
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = skewed_response
+
+        with patch("src.core.news_provider.requests.get", return_value=mock_resp):
+            articles = provider.fetch_news("AAPL", limit=4)
+
+        assert [a.source for a in articles] == ["SourceA", "SourceB", "SourceA", "SourceA"]
 
 
 # ---------------------------------------------------------------------------
@@ -389,3 +441,40 @@ class TestSentimentExtraction:
 
         assert articles[0].sentiment == "positive"
         assert articles[0].sentiment_reasoning == "Good for AAPL"
+
+
+class TestSourceDiversification:
+    def test_interleaves_same_source_articles(self, provider: NewsProvider) -> None:
+        articles = [
+            NewsArticle(
+                title="A1",
+                description="",
+                published_utc="2026-03-24T12:00:00Z",
+                source="SourceA",
+                url="https://example.com/a1",
+            ),
+            NewsArticle(
+                title="A2",
+                description="",
+                published_utc="2026-03-24T11:00:00Z",
+                source="SourceA",
+                url="https://example.com/a2",
+            ),
+            NewsArticle(
+                title="B1",
+                description="",
+                published_utc="2026-03-24T10:00:00Z",
+                source="SourceB",
+                url="https://example.com/b1",
+            ),
+            NewsArticle(
+                title="B2",
+                description="",
+                published_utc="2026-03-24T09:00:00Z",
+                source="SourceB",
+                url="https://example.com/b2",
+            ),
+        ]
+
+        reordered = provider._interleave_sources(articles)
+        assert [a.title for a in reordered] == ["A1", "B1", "A2", "B2"]

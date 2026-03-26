@@ -36,7 +36,6 @@ export interface AgentResponse {
   symbol: string;
   timeframe: string;
   response: string;
-  model: string;
   tool_calls_made: AgentToolCallInfo[];
   backtest_results: BacktestResultSummary[];
   iterations: number;
@@ -70,7 +69,6 @@ export interface ChatMessage {
   timestamp: number;
   toolCalls?: AgentToolCallInfo[];
   backtestResults?: BacktestResultSummary[];
-  model?: string;
   iterations?: number;
   isLoading?: boolean;
 }

@@ -191,6 +191,48 @@ class TestClassifyQuestion:
         mock_llm.chat.assert_called_once()
 
 
+class TestIsFinanceRelatedQuestion:
+    def test_keyword_short_circuit(self):
+        mock_llm = MagicMock(spec=LLMClient)
+
+        from src.core.ai.analyst import is_finance_related_question
+
+        assert is_finance_related_question("Analyze RSI for AAPL", mock_llm) is True
+        mock_llm.chat.assert_not_called()
+
+    def test_llm_fallback_for_ambiguous_question(self):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "YES"
+
+        from src.core.ai.analyst import is_finance_related_question
+
+        assert is_finance_related_question("How should I interpret this setup?", mock_llm) is True
+        mock_llm.chat.assert_called_once()
+
+
+class TestFinanceScopeHelpers:
+    """Tests for shared finance-domain scope helpers."""
+
+    def test_keyword_gate_accepts_finance_without_llm(self):
+        from src.core.ai.analyst import is_finance_related_question
+
+        assert is_finance_related_question("Run a backtest for AAPL RSI strategy", None) is True
+
+    def test_keyword_gate_rejects_non_finance_without_llm(self):
+        from src.core.ai.analyst import is_finance_related_question
+
+        assert is_finance_related_question("Tell me a joke", None) is False
+
+    def test_ambiguous_uses_llm_fallback(self):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "YES"
+
+        from src.core.ai.analyst import is_finance_related_question
+
+        assert is_finance_related_question("which ai are you", mock_llm) is True
+        mock_llm.chat.assert_called_once()
+
+
 # ───────────────────── ask_chart_question ─────────────────────
 
 
@@ -199,7 +241,7 @@ class TestAskChartQuestion:
 
     def test_returns_answer(self, ohlcv_df):
         mock_llm = MagicMock(spec=LLMClient)
-        mock_llm.chat.side_effect = ["YES", "RSI is at 55, neutral."]
+        mock_llm.chat.return_value = "RSI is at 55, neutral."
 
         with patch("src.core.ai.analyst.shared_data_provider") as mock_provider:
             mock_provider.get_data_stale_first.return_value = ohlcv_df
@@ -209,10 +251,10 @@ class TestAskChartQuestion:
             result = ask_chart_question("AAPL", "1d", "What is the RSI?", mock_llm)
 
         assert result == "RSI is at 55, neutral."
-        assert mock_llm.chat.call_count == 2
+        assert mock_llm.chat.call_count == 1
         mock_provider.get_data_stale_first.assert_called_once_with("AAPL", "1d")
 
-        _, answer_call = mock_llm.chat.call_args_list
+        answer_call = mock_llm.chat.call_args_list[0]
         system_prompt, user_prompt = answer_call[0]
         assert "technical analyst assistant" in system_prompt
         assert "User Question: What is the RSI?" in user_prompt
@@ -223,7 +265,7 @@ class TestAskChartQuestion:
 
         from src.core.ai.analyst import QuestionRejectedError, ask_chart_question
 
-        with pytest.raises(QuestionRejectedError, match="financial markets or trading"):
+        with pytest.raises(QuestionRejectedError, match="I can only help with financial markets and trading topics"):
             ask_chart_question("AAPL", "1d", "What is the weather?", mock_llm)
 
         mock_llm.chat.assert_called_once()
@@ -272,6 +314,7 @@ class TestContextBuilderNewsSection:
         assert "Apple Beats Q3 Earnings" in result
         assert "Fed Holds Rates Steady" in result
         assert "Benzinga" in result
+        assert "URL: https://example.com/1" in result
         assert "positive" in result
         assert "neutral" in result
 

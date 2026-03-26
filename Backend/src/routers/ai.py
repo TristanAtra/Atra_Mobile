@@ -10,7 +10,14 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from config import settings
-from src.core.ai.analyst import QuestionRejectedError, analyze_chart, ask_chart_question, run_agent
+from src.core.ai.analyst import (
+    QuestionRejectedError,
+    analyze_chart,
+    ask_chart_question,
+    is_finance_related_question,
+    out_of_scope_message,
+    run_agent,
+)
 from src.core.ai.llm_client import create_llm_client
 from src.models.ai_schemas import AgentRequest, AgentResponse
 
@@ -28,7 +35,6 @@ class AnalyzeChartResponse(BaseModel):
     symbol: str
     timeframe: str
     analysis: str
-    model: str
 
 
 @router.post("/ai/analyze", response_model=AnalyzeChartResponse)
@@ -65,7 +71,6 @@ def ai_analyze_chart(request: AnalyzeChartRequest) -> AnalyzeChartResponse:
         symbol=request.symbol,
         timeframe=request.timeframe,
         analysis=analysis,
-        model=settings.AI_MODEL,
     )
 
 
@@ -80,7 +85,6 @@ class AskChartResponse(BaseModel):
     timeframe: str
     question: str
     answer: str
-    model: str
 
 
 @router.post("/ai/ask", response_model=AskChartResponse)
@@ -100,7 +104,7 @@ def ai_ask_chart(request: AskChartRequest) -> AskChartResponse:
     try:
         answer = ask_chart_question(request.symbol, request.timeframe, request.question, llm)
     except QuestionRejectedError as exc:
-        raise HTTPException(status_code=400, detail="Question rejected by content filter") from exc
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValueError as exc:
         logger.warning("AI ask ValueError: %s", exc)
         raise HTTPException(status_code=404, detail="No data found for the requested symbol") from exc
@@ -120,7 +124,6 @@ def ai_ask_chart(request: AskChartRequest) -> AskChartResponse:
         timeframe=request.timeframe,
         question=request.question,
         answer=answer,
-        model=settings.AI_MODEL,
     )
 
 
@@ -131,6 +134,35 @@ def ai_agent(request: AgentRequest) -> AgentResponse:
         raise HTTPException(
             status_code=503,
             detail="AI analysis is not enabled on this server",
+        )
+
+    try:
+        llm = create_llm_client()
+    except ValueError as exc:
+        logger.error("Failed to create LLM client for scope check: %s", exc)
+        raise HTTPException(status_code=503, detail="AI service is not configured") from exc
+
+    try:
+        in_scope = is_finance_related_question(request.goal, llm)
+    except (
+        openai.APIConnectionError,
+        openai.RateLimitError,
+        openai.APIError,
+    ) as exc:
+        logger.error("LLM API error during agent scope classification: %s", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="AI service temporarily unavailable",
+        ) from exc
+
+    if not in_scope:
+        return AgentResponse(
+            symbol=request.symbol,
+            timeframe=request.timeframe,
+            response=out_of_scope_message(),
+            tool_calls_made=[],
+            backtest_results=[],
+            iterations=0,
         )
 
     try:

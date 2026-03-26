@@ -11,7 +11,6 @@ export interface AIAnalysisResponse {
   symbol: string;
   timeframe: string;
   analysis: string;
-  model: string;
 }
 
 async function runAIAnalysis(params: AIAnalysisRequest): Promise<AIAnalysisResponse> {
@@ -32,7 +31,7 @@ async function runAIAnalysis(params: AIAnalysisRequest): Promise<AIAnalysisRespo
 
   const result: AIAnalysisResponse = await response.json();
   logger.log("=== AI ANALYSIS RESULT ===");
-  logger.log("Model:", result.model, "Length:", result.analysis.length);
+  logger.log("Length:", result.analysis.length);
   return result;
 }
 
@@ -53,7 +52,6 @@ export interface AskChartResponse {
   timeframe: string;
   question: string;
   answer: string;
-  model: string;
 }
 
 async function askChart(params: AskChartRequest): Promise<AskChartResponse> {
@@ -74,7 +72,7 @@ async function askChart(params: AskChartRequest): Promise<AskChartResponse> {
 
   const result: AskChartResponse = await response.json();
   logger.log("=== AI ASK RESULT ===");
-  logger.log("Model:", result.model, "Length:", result.answer.length);
+  logger.log("Length:", result.answer.length);
   return result;
 }
 

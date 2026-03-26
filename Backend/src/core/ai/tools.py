@@ -291,6 +291,7 @@ def tool_get_news(symbol: str, limit: int = 5) -> dict[str, Any]:
             "title": article.title,
             "source": article.source,
             "published_utc": article.published_utc,
+            "url": article.url,
         }
         if article.sentiment:
             entry["sentiment"] = article.sentiment

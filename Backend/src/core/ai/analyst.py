@@ -24,6 +24,44 @@ from src.models.ai_schemas import AgentResponse
 
 logger = logging.getLogger(__name__)
 
+_FINANCE_KEYWORDS = frozenset(
+    {
+        "stock",
+        "stocks",
+        "market",
+        "markets",
+        "trading",
+        "trade",
+        "chart",
+        "price",
+        "prices",
+        "trend",
+        "support",
+        "resistance",
+        "rsi",
+        "macd",
+        "ema",
+        "sma",
+        "bollinger",
+        "atr",
+        "backtest",
+        "strategy",
+        "forex",
+        "crypto",
+        "equity",
+        "etf",
+        "option",
+        "options",
+        "volatility",
+        "volume",
+        "sentiment",
+        "earnings",
+        "ticker",
+        "portfolio",
+        "risk",
+    }
+)
+
 
 def classify_question(question: str, llm: LLMClient) -> bool:
     """Return True if the question is related to finance/trading.
@@ -32,6 +70,39 @@ def classify_question(question: str, llm: LLMClient) -> bool:
     """
     response = llm.chat(CLASSIFICATION_PROMPT, question)
     return response.strip().upper().startswith("YES")
+
+
+def _contains_finance_keyword(question: str) -> bool:
+    tokens = {token.strip(".,!?;:()[]{}\"'") for token in question.lower().split()}
+    return any(token in _FINANCE_KEYWORDS for token in tokens)
+
+
+def is_finance_related_question(question: str, llm: LLMClient | None = None) -> bool:
+    """Return True when a question is in finance/trading domain.
+
+    Uses a lightweight keyword pass first for speed. If ambiguous and *llm* is
+    provided, falls back to LLM classification.
+    """
+    normalized = question.strip()
+    if not normalized:
+        return False
+    if _contains_finance_keyword(normalized):
+        return True
+    if llm is None:
+        return False
+    return classify_question(normalized, llm)
+
+
+def out_of_scope_message() -> str:
+    """Polite guidance when the question is outside finance/trading scope."""
+    return (
+        "Sorry — I can only help with financial markets and trading topics.\n\n"
+        "Please try a question like:\n"
+        "- What is the trend for AAPL on the 1d chart?\n"
+        "- What are the nearest support and resistance levels?\n"
+        "- Summarize recent AAPL news with source links.\n"
+        "- Compare RSI vs MA crossover backtest results."
+    )
 
 
 class QuestionRejectedError(ValueError):
@@ -45,8 +116,8 @@ def ask_chart_question(symbol: str, timeframe: str, question: str, llm: LLMClien
         QuestionRejectedError: if the question is not finance/trading related.
         ValueError: if no market data is available for the symbol/timeframe.
     """
-    if not classify_question(question, llm):
-        raise QuestionRejectedError("Please ask a question related to financial markets or trading.")
+    if not is_finance_related_question(question, llm):
+        raise QuestionRejectedError(out_of_scope_message())
 
     df = shared_data_provider.get_data_stale_first(symbol, timeframe)
 

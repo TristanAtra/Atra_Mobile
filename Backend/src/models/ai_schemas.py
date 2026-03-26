@@ -95,7 +95,6 @@ class AgentResponse(BaseModel):
     symbol: str
     timeframe: str
     response: str
-    model: str
     tool_calls_made: list[AgentToolCallInfo] = Field(default_factory=list)
     backtest_results: list[BacktestResultSummary] = Field(default_factory=list)
     iterations: int = 0

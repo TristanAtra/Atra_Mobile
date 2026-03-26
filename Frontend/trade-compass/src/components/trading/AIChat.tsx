@@ -333,19 +333,6 @@ function MessageBubble({
           </ReactMarkdown>
         </div>
       )}
-
-      {/* Model + iterations tag */}
-      {message.model && (
-        <div className="flex items-center gap-1 text-[9px] text-muted-foreground/50">
-          <Sparkles className="h-2 w-2" />
-          <span>
-            {message.model}
-            {message.iterations != null &&
-              message.iterations > 0 &&
-              ` · ${message.iterations} steps`}
-          </span>
-        </div>
-      )}
     </div>
   );
 }

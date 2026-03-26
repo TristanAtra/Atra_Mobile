@@ -350,6 +350,8 @@ def _news_section(articles: list[NewsArticle]) -> str:
         ago = _time_ago(article.published_utc, now)
         source_info = f"({article.source}, {ago})" if ago else f"({article.source})"
         lines.append(f'[{i}] "{article.title}" {source_info}')
+        if article.url:
+            lines.append(f"    URL: {article.url}")
 
         if article.sentiment:
             reasoning = f" — {article.sentiment_reasoning}" if article.sentiment_reasoning else ""

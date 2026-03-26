@@ -174,7 +174,9 @@ Rules:
 - This is educational analysis, not financial advice.
 - Never tell the user to buy, sell, or hold.
 - Never use words like 'recommend', 'should', or 'guaranteed'.
-- If the question cannot be answered from the provided data, say so honestly.\
+- If the question cannot be answered from the provided data, say so honestly.
+- If you reference a news item, include a clickable Markdown source link when a URL is available \
+  (example: [Benzinga](https://...)).\
 """
 
 QA_V2 = """\
@@ -195,7 +197,9 @@ Rules:
 - Only reference data that is provided — never fabricate values.
 - If the data does not contain enough information to answer, say so explicitly.
 - This is educational analysis, not financial advice.
-- Never use words like 'recommend', 'should', 'guaranteed', or 'will'.\
+- Never use words like 'recommend', 'should', 'guaranteed', or 'will'.
+- If you reference a news item, include a clickable Markdown source link when a URL is available \
+  (example: [Reuters](https://...)).\
 """
 
 # ──────────────────────────────────────────────────────────────────────
@@ -337,6 +341,8 @@ Rules:
 - When recent news articles are available in the market context, incorporate \
 their sentiment and key developments into your analysis. Note any alignment \
 or conflict between news sentiment and technical signals.
+- When citing news, include the publisher and a clickable Markdown link to the original source \
+  when a URL is available (example: [Reuters](https://...)).
 - Never tell the user to buy, sell, or hold specific positions.
 - When suggesting strategies, explain WHY the market conditions favor that approach.\
 """

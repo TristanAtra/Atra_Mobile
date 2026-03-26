@@ -303,12 +303,8 @@ export function AIAnalysisPanel({
                     );
                   })}
 
-                {/* Model tag */}
-                <div className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[9px] text-muted-foreground/60">
-                  <Sparkles className="h-2.5 w-2.5" />
-                  <span>
-                    Powered by {result.model} — {result.symbol} {result.timeframe.toUpperCase()}
-                  </span>
+                <div className="pb-2 pt-1 text-center text-[9px] text-muted-foreground/60">
+                  {result.symbol} {result.timeframe.toUpperCase()}
                 </div>
               </div>
             )}

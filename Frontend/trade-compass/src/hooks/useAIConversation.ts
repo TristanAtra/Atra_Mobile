@@ -38,8 +38,6 @@ async function callAgent(
   const result: AgentResponse = await response.json();
   logger.log("=== AI AGENT RESULT ===");
   logger.log(
-    "Model:",
-    result.model,
     "Iterations:",
     result.iterations,
     "Tools:",
@@ -116,7 +114,6 @@ export function useAIConversation(symbol: string, timeframe: string): UseAIConve
           timestamp: Date.now(),
           toolCalls: result.tool_calls_made.length > 0 ? result.tool_calls_made : undefined,
           backtestResults: result.backtest_results.length > 0 ? result.backtest_results : undefined,
-          model: result.model,
           iterations: result.iterations,
         };
 
