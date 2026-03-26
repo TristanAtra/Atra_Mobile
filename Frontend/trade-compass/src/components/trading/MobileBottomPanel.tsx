@@ -1,5 +1,5 @@
-import { useRef, useEffect, useCallback } from "react";
-import { Sparkles, Beaker } from "lucide-react";
+import { useCallback } from "react";
+import { Sparkles, Beaker, Maximize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import type { ReactNode } from "react";
@@ -11,6 +11,8 @@ interface MobileBottomPanelProps {
   onTabChange: (tab: PanelTab | null) => void;
   aiChatElement: ReactNode;
   strategyLabElement: ReactNode;
+  isExpanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
 }
 
 export function MobileBottomPanel({
@@ -18,48 +20,29 @@ export function MobileBottomPanel({
   onTabChange,
   aiChatElement,
   strategyLabElement,
+  isExpanded,
+  onExpandedChange,
 }: MobileBottomPanelProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const isUserScrolling = useRef(false);
-
   const handleTabClick = useCallback(
     (tab: PanelTab) => {
       if (activeTab === tab) {
         onTabChange(null);
+        onExpandedChange(false);
       } else {
         onTabChange(tab);
       }
     },
-    [activeTab, onTabChange],
+    [activeTab, onTabChange, onExpandedChange],
   );
-
-  useEffect(() => {
-    if (!scrollRef.current || activeTab === null) return;
-    const idx = activeTab === "ai" ? 0 : 1;
-    const container = scrollRef.current;
-    isUserScrolling.current = false;
-    container.scrollTo({ left: idx * container.offsetWidth, behavior: "smooth" });
-  }, [activeTab]);
-
-  const handleScroll = useCallback(() => {
-    if (!scrollRef.current || activeTab === null) return;
-    const container = scrollRef.current;
-    const scrollLeft = container.scrollLeft;
-    const width = container.offsetWidth;
-    if (width === 0) return;
-
-    const idx = Math.round(scrollLeft / width);
-    const newTab: PanelTab = idx === 0 ? "ai" : "lab";
-    if (newTab !== activeTab) {
-      isUserScrolling.current = true;
-      onTabChange(newTab);
-    }
-  }, [activeTab, onTabChange]);
 
   const isOpen = activeTab !== null;
 
+  const panelClasses = isExpanded
+    ? "fixed inset-0 z-50 flex flex-col bg-background"
+    : "flex shrink-0 flex-col";
+
   return (
-    <div className="flex shrink-0 flex-col">
+    <div className={panelClasses}>
       {/* ── Tab bar (min 44px height for touch targets) ── */}
       <div className="flex shrink-0 border-t border-border/50 bg-card/50">
         <button
@@ -88,20 +71,25 @@ export function MobileBottomPanel({
           <Beaker className="h-3.5 w-3.5 -rotate-90" />
           Strategy Lab
         </button>
+
+        {/* Expand / collapse button */}
+        {isOpen && (
+          <button
+            type="button"
+            onClick={() => onExpandedChange(!isExpanded)}
+            className="flex min-h-[44px] w-11 items-center justify-center text-muted-foreground transition-colors active:text-foreground"
+            aria-label={isExpanded ? "Minimize panel" : "Expand panel"}
+          >
+            {isExpanded ? <X className="h-4 w-4" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+        )}
       </div>
 
-      {/* ── Panel content (swipeable) ── */}
+      {/* ── Panel content (conditional render, no swipe carousel) ── */}
       {isOpen && (
-        <div
-          ref={scrollRef}
-          onScroll={handleScroll}
-          className="scrollbar-thin flex h-[45vh] shrink-0 snap-x snap-mandatory overflow-x-auto overflow-y-hidden"
-          style={{ scrollSnapType: "x mandatory" }}
-        >
-          <div className="h-full w-full shrink-0 snap-center overflow-y-auto">{aiChatElement}</div>
-          <div className="h-full w-full shrink-0 snap-center overflow-y-auto">
-            {strategyLabElement}
-          </div>
+        <div className={cn("overflow-y-auto", isExpanded ? "flex-1" : "h-[45vh] shrink-0")}>
+          {activeTab === "ai" && <div className="h-full">{aiChatElement}</div>}
+          {activeTab === "lab" && <div className="h-full">{strategyLabElement}</div>}
         </div>
       )}
     </div>

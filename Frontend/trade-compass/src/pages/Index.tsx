@@ -41,6 +41,7 @@ import type {
 import type { AIStrategyConfig } from "@/types/ai";
 import type { SavedSymbol, UserAppStatePayload } from "@/types/userAppState";
 import { MobileLayout } from "@/components/trading/MobileLayout";
+import { MobileLineChart } from "@/components/trading/MobileLineChart";
 import { cn, fillNullOhlcWithNeighborMean } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -1146,6 +1147,37 @@ const Index = () => {
     </>
   );
 
+  const mobileChartContent = (
+    <>
+      {showError ? (
+        <div className="flex min-h-[200px] w-full items-center justify-center">
+          <div className="flex max-w-sm flex-col items-center gap-4 text-center">
+            <div className="rounded-full bg-destructive/10 p-3">
+              <AlertTriangle className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium text-foreground">Unable to load market data</p>
+              <p className="text-xs text-muted-foreground">
+                Could not fetch data for <span className="font-mono font-semibold">{symbol}</span>.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleRetryFetch} className="gap-2">
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <MobileLineChart
+          data={candles}
+          isLoading={showLoading}
+          symbol={symbol}
+          assetClass={assetClass}
+        />
+      )}
+    </>
+  );
+
   const symbolPanelContent = (
     <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2">
       <Button
@@ -1266,6 +1298,7 @@ const Index = () => {
           onLogout={handleLogout}
           controlBarProps={controlBarSharedProps}
           chartContent={chartContent}
+          mobileChartContent={mobileChartContent}
           aiChatElement={aiChatElement}
           strategyLabElement={strategyLabElement}
           symbolPanelContent={symbolPanelContent}

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 import {
   LayoutList,
   LogOut,
@@ -41,6 +41,8 @@ interface MobileLayoutProps {
   aiChatElement: ReactNode;
   strategyLabElement: ReactNode;
   symbolPanelContent: ReactNode;
+  /** Simplified line chart for portrait mode (pass a line-chart-only version) */
+  mobileChartContent?: ReactNode;
 }
 
 export function MobileLayout({
@@ -63,9 +65,11 @@ export function MobileLayout({
   aiChatElement,
   strategyLabElement,
   symbolPanelContent,
+  mobileChartContent,
 }: MobileLayoutProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [isPanelExpanded, setIsPanelExpanded] = useState(false);
 
   const activeTab: PanelTab | null = isAIPanelOpen ? "ai" : isLabOpen ? "lab" : null;
 
@@ -82,10 +86,44 @@ export function MobileLayout({
       if (!prev) {
         onAIPanelOpenChange(false);
         onLabOpenChange(false);
+        setIsPanelExpanded(false);
       }
       return !prev;
     });
   }, [onAIPanelOpenChange, onLabOpenChange]);
+
+  // Lock orientation to landscape when in fullscreen chart mode
+  useEffect(() => {
+    if (!isFullScreen) return;
+
+    const lockOrientation = async () => {
+      try {
+        if (screen.orientation && "lock" in screen.orientation) {
+          await (screen.orientation as ScreenOrientation).lock("landscape");
+        }
+      } catch {
+        // Orientation lock not supported or not allowed
+      }
+    };
+    lockOrientation();
+
+    return () => {
+      try {
+        if (screen.orientation && "unlock" in screen.orientation) {
+          screen.orientation.unlock();
+        }
+      } catch {
+        // Ignore unlock failures
+      }
+    };
+  }, [isFullScreen]);
+
+  // Close expanded panel when tab is closed
+  useEffect(() => {
+    if (activeTab === null) {
+      setIsPanelExpanded(false);
+    }
+  }, [activeTab]);
 
   const priceInfo = useMemo(() => {
     if (candles.length === 0) return null;
@@ -106,7 +144,7 @@ export function MobileLayout({
   if (isFullScreen) {
     return (
       <>
-        {/* Full-screen: chart fills entire viewport */}
+        {/* Full-screen landscape: full chart fills entire viewport */}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col">{chartContent}</div>
 
@@ -222,17 +260,34 @@ export function MobileLayout({
       {/* ── Timeframe pills ── */}
       <TimeframePills timeframe={timeframe} onTimeframeChange={onTimeframeChange} />
 
-      {/* ── Main content: chart fills remaining space, panel below ── */}
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col p-1 pb-0">
-          <div className="glass-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-none rounded-t-lg border-b-0">
-            {chartContent}
+      {/* ── Main content: simplified chart fills remaining space, panel below ── */}
+      {!isPanelExpanded && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div
+            className="relative flex min-h-0 flex-1 flex-col p-1 pb-0"
+            onClick={handleToggleFullScreen}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") handleToggleFullScreen();
+            }}
+          >
+            <div className="glass-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-none rounded-t-lg border-b-0">
+              {mobileChartContent ?? chartContent}
+            </div>
+            {/* Tap-to-expand hint */}
+            <div className="pointer-events-none absolute bottom-1 left-1/2 z-10 -translate-x-1/2">
+              <div className="flex items-center gap-1 rounded-full bg-card/70 px-2.5 py-1 text-[9px] text-muted-foreground backdrop-blur-sm">
+                <Maximize2 className="h-2.5 w-2.5" />
+                Tap for full chart
+              </div>
+            </div>
           </div>
-        </div>
 
-        {/* Indicator quick-toggle row */}
-        <IndicatorToggleRow activeIndicators={activeIndicators} onToggle={onIndicatorToggle} />
-      </div>
+          {/* Indicator quick-toggle row */}
+          <IndicatorToggleRow activeIndicators={activeIndicators} onToggle={onIndicatorToggle} />
+        </div>
+      )}
 
       {/* ── Bottom panel: AI Chat / Strategy Lab tabs ── */}
       <MobileBottomPanel
@@ -240,6 +295,8 @@ export function MobileLayout({
         onTabChange={handleTabChange}
         aiChatElement={aiChatElement}
         strategyLabElement={strategyLabElement}
+        isExpanded={isPanelExpanded}
+        onExpandedChange={setIsPanelExpanded}
       />
 
       <Sheet open={isSymbolPanelOpen} onOpenChange={onSymbolPanelOpenChange} modal>

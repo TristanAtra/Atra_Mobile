@@ -20,14 +20,17 @@ interface IndicatorToggleRowProps {
 
 export function IndicatorToggleRow({ activeIndicators, onToggle }: IndicatorToggleRowProps) {
   return (
-    <div className="scrollbar-thin flex shrink-0 items-center gap-1.5 overflow-x-auto px-2 py-1.5">
+    <div className="scrollbar-thin relative z-10 flex shrink-0 items-center gap-1.5 overflow-x-auto px-2 py-1.5">
       {INDICATOR_OPTIONS.map((ind) => {
         const isActive = activeIndicators.includes(ind.value);
         return (
           <button
             key={ind.value}
             type="button"
-            onClick={() => onToggle(ind.value)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle(ind.value);
+            }}
             className={cn(
               "shrink-0 rounded-full px-3 py-1.5 font-mono text-[10px] font-medium transition-colors",
               isActive
