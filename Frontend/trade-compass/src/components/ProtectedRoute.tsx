@@ -20,6 +20,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
+    if (loading) {
+      return;
+    }
     if (!user?.id) {
       setCheckingAuth(false);
       setAuthorized(false);
@@ -38,7 +41,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         const { data, error } = await supabase
           .from("allowed_emails")
           .select("email")
-          .eq("email", email)
+          .eq("email", email.toLowerCase())
           .maybeSingle();
         if (cancelled) return;
         setAuthorized(!error && data != null);
@@ -52,9 +55,9 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id, loading]);
 
-  if (loading) {
+  if (loading || checkingAuth) {
     return loadingSpinner;
   }
 
@@ -62,13 +65,8 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <Navigate to="/login" replace />;
   }
 
-  // Redirect unconfirmed users to the email verification page
   if (!user.email_confirmed_at) {
     return <Navigate to="/verify-email" replace state={{ email: user.email }} />;
-  }
-
-  if (checkingAuth) {
-    return loadingSpinner;
   }
 
   if (!authorized) {
