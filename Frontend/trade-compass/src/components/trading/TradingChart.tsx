@@ -72,6 +72,8 @@ interface TradingChartProps {
   onVisibleRangeChange?: (range: { from: number; to: number }) => void;
   /** When true, uses shorter min heights for mobile/tablet viewports */
   compact?: boolean;
+  /** Additional CSS classes for the root container */
+  className?: string;
 }
 
 // Indicator colors
@@ -210,6 +212,7 @@ export function TradingChart({
   initialVisibleRange,
   onVisibleRangeChange,
   compact = false,
+  className,
 }: TradingChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -2222,7 +2225,7 @@ export function TradingChart({
   }, [trades, indicatorData.ema, activeIndicators]);
 
   return (
-    <div ref={containerRef} className="relative flex w-full flex-col">
+    <div ref={containerRef} className={cn("relative flex w-full flex-1 flex-col", className)}>
       {/* Initial loading overlay — keeps chart container in the DOM so lightweight-charts
           canvas is never destroyed and the chart creation effect doesn't need to re-run. */}
       {isLoading && (
@@ -2236,7 +2239,7 @@ export function TradingChart({
       {/* Main Price Chart */}
       <div
         id="main-chart"
-        className={cn("relative flex-1 flex-shrink-0", compact ? "min-h-[280px]" : "min-h-[500px]")}
+        className={cn("relative flex-1 flex-shrink-0", compact ? "min-h-[200px]" : "min-h-[500px]")}
       >
         {/* Lazy Loading Indicator - left, just below OHLC */}
         {isLoadingMore && (

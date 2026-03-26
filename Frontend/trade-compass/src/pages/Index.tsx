@@ -1,17 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/analytics";
-import {
-  LayoutList,
-  LogOut,
-  Plus,
-  X,
-  AlertTriangle,
-  RefreshCw,
-  Sparkles,
-  Menu,
-  Beaker,
-} from "lucide-react";
+import { LayoutList, LogOut, Plus, X, AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
 import { TradingChart } from "@/components/trading/TradingChart";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { StrategyLab } from "@/components/trading/StrategyLab";
@@ -50,6 +40,7 @@ import type {
 } from "@/types/trading";
 import type { AIStrategyConfig } from "@/types/ai";
 import type { SavedSymbol, UserAppStatePayload } from "@/types/userAppState";
+import { MobileLayout } from "@/components/trading/MobileLayout";
 import { cn, fillNullOhlcWithNeighborMean } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -92,7 +83,6 @@ const Index = () => {
   const [symbol, setSymbol] = useState("AAPL");
   const [timeframe, setTimeframe] = useState("1h");
   const assetClass = useMemo(() => detectAssetClass(symbol), [symbol]);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeIndicators, setActiveIndicators] = useState<IndicatorType[]>([]);
   const [isLabOpen, setIsLabOpen] = useState(false);
   const [isSymbolPanelOpen, setIsSymbolPanelOpen] = useState(false);
@@ -1242,6 +1232,48 @@ const Index = () => {
     </div>
   );
 
+  if (isCompact) {
+    return (
+      <div className={cn("flex h-screen w-screen flex-col overflow-hidden bg-background")}>
+        <ChartLoadingOverlay
+          isLoading={isChartTransitioning}
+          message={loadingMessage}
+          subMessage="Please wait while we fetch the latest data"
+        />
+        <MobileLayout
+          symbol={symbol}
+          timeframe={timeframe}
+          onTimeframeChange={handleTimeframeChange}
+          candles={candles}
+          assetClass={assetClass}
+          activeIndicators={activeIndicators}
+          onIndicatorToggle={(indicator) => {
+            if (activeIndicators.includes(indicator)) {
+              setActiveIndicators(activeIndicators.filter((i) => i !== indicator));
+            } else {
+              setActiveIndicators([...activeIndicators, indicator]);
+            }
+          }}
+          isLabOpen={isLabOpen}
+          onLabOpenChange={(open) => {
+            if (open) track("strategy_lab_opened");
+            setIsLabOpen(open);
+          }}
+          isAIPanelOpen={isAIPanelOpen}
+          onAIPanelOpenChange={setIsAIPanelOpen}
+          isSymbolPanelOpen={isSymbolPanelOpen}
+          onSymbolPanelOpenChange={setIsSymbolPanelOpen}
+          onLogout={handleLogout}
+          controlBarProps={controlBarSharedProps}
+          chartContent={chartContent}
+          aiChatElement={aiChatElement}
+          strategyLabElement={strategyLabElement}
+          symbolPanelContent={symbolPanelContent}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex h-screen w-screen flex-col overflow-hidden bg-background")}>
       <ChartLoadingOverlay
@@ -1250,158 +1282,73 @@ const Index = () => {
         subMessage="Please wait while we fetch the latest data"
       />
 
-      {/* ── Header ─────────────────────────────────────────────────── */}
-      {isCompact ? (
-        /* ── Mobile / Tablet: compact header ── */
-        <header className="flex flex-shrink-0 items-center gap-1 border-b border-border/50 p-2">
-          <div className="pr-2">
-            <h1 className="text-xs font-bold tracking-tight">Atra</h1>
-          </div>
+      {/* ── Desktop Header ─────────────────────────────────────────── */}
+      <header className="flex flex-shrink-0 items-center gap-2 border-b border-border/50 p-2">
+        <div className="border-r border-border/50 pr-3">
+          <h1 className="text-xs font-bold tracking-tight">Atra Terminal</h1>
+        </div>
 
+        <div className="border-r border-border/50 pr-1">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setIsSymbolPanelOpen((prev) => !prev)}
-            className="h-8 gap-1 px-1.5 text-xs"
+            className="h-7 gap-1.5 px-2 text-xs"
           >
             <LayoutList className="h-3.5 w-3.5 text-primary" />
+            <span>Symbol</span>
           </Button>
+        </div>
 
-          <span className="font-mono text-xs font-semibold">{symbol}</span>
-          <span className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</span>
+        <ControlBar {...controlBarSharedProps} layout="horizontal" />
 
-          <div className="ml-auto flex items-center gap-0.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsAIPanelOpen((prev) => !prev)}
-              className={cn("h-8 w-8 p-0", isAIPanelOpen && "bg-primary/20 text-primary")}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsLabOpen((prev) => !prev)}
-              className={cn("h-8 w-8 p-0", isLabOpen && "bg-primary/20 text-primary")}
-            >
-              <Beaker className="h-3.5 w-3.5 -rotate-90" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              className="h-8 w-8 p-0"
-            >
-              <Menu className="h-4 w-4" />
-            </Button>
-          </div>
-        </header>
-      ) : (
-        /* ── Desktop: full header ── */
-        <header className="flex flex-shrink-0 items-center gap-2 border-b border-border/50 p-2">
-          <div className="border-r border-border/50 pr-3">
-            <h1 className="text-xs font-bold tracking-tight">Atra Terminal</h1>
-          </div>
-
-          <div className="border-r border-border/50 pr-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsSymbolPanelOpen((prev) => !prev)}
-              className="h-7 gap-1.5 px-2 text-xs"
-            >
-              <LayoutList className="h-3.5 w-3.5 text-primary" />
-              <span>Symbol</span>
-            </Button>
-          </div>
-
-          <ControlBar {...controlBarSharedProps} layout="horizontal" />
-
-          <div className="border-l border-border/50 pl-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsAIPanelOpen((prev) => !prev)}
-              className="h-7 gap-1.5 px-2 text-xs"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span>AI</span>
-            </Button>
-          </div>
-
-          <div className="ml-auto flex items-center">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleLogout}
-              className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Log out</span>
-            </Button>
-          </div>
-        </header>
-      )}
-
-      {/* ── Mobile menu sheet (controls + logout) ── */}
-      {isCompact && (
-        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-          <SheetContent side="right" className="flex w-80 flex-col p-0 sm:max-w-sm" hideClose>
-            <SheetHeader className="shrink-0 border-b border-border/50 px-4 py-3">
-              <SheetTitle className="text-sm font-medium">Menu</SheetTitle>
-            </SheetHeader>
-            <div className="flex-1 overflow-y-auto px-4 py-3">
-              <ControlBar {...controlBarSharedProps} layout="vertical" />
-            </div>
-            <div className="shrink-0 border-t border-border/50 p-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  handleLogout();
-                }}
-                className="h-10 w-full justify-start gap-2 px-3 text-xs text-muted-foreground hover:text-foreground"
-              >
-                <LogOut className="h-4 w-4" />
-                Log out
-              </Button>
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
-
-      {/* ── Main content ─────────────────────────────────────────── */}
-      <div className="flex min-h-0 flex-1">
-        {/* AI panel — desktop: inline column; mobile/tablet: sheet overlay */}
-        {isCompact ? (
-          <Sheet open={isAIPanelOpen} onOpenChange={setIsAIPanelOpen}>
-            <SheetContent side="left" className="flex w-full flex-col p-0 sm:max-w-md" hideClose>
-              {aiChatElement}
-            </SheetContent>
-          </Sheet>
-        ) : (
-          <div
-            className={cn(
-              "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
-              isAIPanelOpen ? "w-80" : "w-0",
-            )}
+        <div className="border-l border-border/50 pl-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsAIPanelOpen((prev) => !prev)}
+            className="h-7 gap-1.5 px-2 text-xs"
           >
-            {aiChatElement}
-          </div>
-        )}
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+            <span>AI</span>
+          </Button>
+        </div>
+
+        <div className="ml-auto flex items-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleLogout}
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Log out</span>
+          </Button>
+        </div>
+      </header>
+
+      {/* ── Desktop Main content ─────────────────────────────────── */}
+      <div className="flex min-h-0 flex-1">
+        {/* AI panel — inline column */}
+        <div
+          className={cn(
+            "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
+            isAIPanelOpen ? "w-80" : "w-0",
+          )}
+        >
+          {aiChatElement}
+        </div>
 
         {/* Center column: Chart + Status Bar */}
-        <div className={cn("flex flex-1 flex-col", !isCompact && "min-w-[400px]")}>
-          <div className="flex min-h-0 flex-1 flex-col p-1 pb-0 sm:p-2 sm:pb-0">
+        <div className="flex min-w-[400px] flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col p-2 pb-0">
             <div className="glass-panel flex min-h-0 flex-1 flex-col overflow-y-auto rounded-b-none rounded-t-lg border-b-0">
               {chartContent}
             </div>
           </div>
 
           {/* Status Bar */}
-          <footer className="flex h-6 flex-shrink-0 items-center justify-between border-t border-border/50 bg-card/50 px-2 sm:px-4">
+          <footer className="flex h-6 flex-shrink-0 items-center justify-between border-t border-border/50 bg-card/50 px-4">
             <div className="flex items-center gap-4 font-mono text-[10px] text-muted-foreground">
               {activeIndicators.length > 0 && (
                 <span>Indicators: {activeIndicators.join(", ").toUpperCase()}</span>
@@ -1410,41 +1357,24 @@ const Index = () => {
           </footer>
         </div>
 
-        {/* Strategy Lab — desktop: inline column; mobile/tablet: sheet overlay */}
-        {isCompact ? (
-          <Sheet
-            open={isLabOpen}
-            onOpenChange={(open) => {
-              if (open) track("strategy_lab_opened");
-              setIsLabOpen(open);
-            }}
-          >
-            <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-xl" hideClose>
-              {strategyLabElement}
-            </SheetContent>
-          </Sheet>
-        ) : (
-          <div
-            className={cn(
-              "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
-              isLabOpen ? "w-[36rem]" : "w-0",
-            )}
-          >
-            {strategyLabElement}
-          </div>
-        )}
+        {/* Strategy Lab — inline column */}
+        <div
+          className={cn(
+            "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
+            isLabOpen ? "w-[36rem]" : "w-0",
+          )}
+        >
+          {strategyLabElement}
+        </div>
       </div>
 
       {/* Symbol Panel (left-side sheet) */}
-      <Sheet open={isSymbolPanelOpen} onOpenChange={setIsSymbolPanelOpen} modal={isCompact}>
+      <Sheet open={isSymbolPanelOpen} onOpenChange={setIsSymbolPanelOpen} modal={false}>
         <SheetContent
           side="left"
-          className={cn(
-            "flex flex-col border-r border-border/50 bg-background p-0",
-            isCompact ? "w-64 sm:max-w-xs" : "w-44 max-w-[11rem]",
-          )}
-          overlayClassName={isCompact ? undefined : "pointer-events-none"}
-          onInteractOutside={isCompact ? undefined : (e) => e.preventDefault()}
+          className="flex w-44 max-w-[11rem] flex-col border-r border-border/50 bg-background p-0"
+          overlayClassName="pointer-events-none"
+          onInteractOutside={(e) => e.preventDefault()}
         >
           <SheetHeader className="shrink-0 items-center gap-2 border-b border-border/50 px-3 py-2.5 pr-10 text-left">
             <SheetTitle className="text-sm font-medium">Symbols</SheetTitle>
