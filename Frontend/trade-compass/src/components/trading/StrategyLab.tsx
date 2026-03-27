@@ -683,9 +683,13 @@ export function StrategyLab({
           {currentStep === 2 && (
             <div className="space-y-6">
               <div className="space-y-4">
-                <p className="text-xs text-muted-foreground">
-                  Define when to enter. Add at least one condition per selected direction.
-                </p>
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-bold tracking-tight">Entry Rule</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Set the logic for entering a trade. Add at least one condition per selected
+                    direction.
+                  </p>
+                </div>
                 <div
                   className={cn(
                     "grid gap-4",
@@ -723,10 +727,13 @@ export function StrategyLab({
                 </div>
               </div>
               <div className="space-y-4">
-                <p className="text-xs text-muted-foreground">
-                  Define when to exit (TP, SL, indicator exit, or time limit). At least one is
-                  recommended.
-                </p>
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-bold tracking-tight">Exit Rule</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Set the logic for closing your positions. You can use take profit, stop loss,
+                    indicator exit, or a time limit — at least one method is recommended.
+                  </p>
+                </div>
                 <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
                   <ExitRuleBuilder
                     tp={tp}

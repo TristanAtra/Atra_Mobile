@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Plus, X, ArrowRight } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -226,11 +226,7 @@ function ConditionSelect({ condition, availableSignals, onChange }: ConditionSel
             key={`${sig.indicatorId}:${sig.condition}`}
             value={`${sig.indicatorId}:${sig.condition}`}
           >
-            <span className="flex items-center gap-1.5">
-              <span className="text-muted-foreground">{sig.indicatorLabel}</span>
-              <ArrowRight className="h-2.5 w-2.5 text-muted-foreground" />
-              <span>{sig.conditionLabel}</span>
-            </span>
+            {sig.conditionLabel}
           </SelectItem>
         ))}
       </SelectContent>
@@ -296,8 +292,6 @@ export function ExitRuleBuilder({
 
   return (
     <div className="space-y-3">
-      <Label className="text-xs font-medium uppercase tracking-wider">Exit Rules</Label>
-
       {/* Take Profit */}
       <div className="space-y-2">
         <label className="flex cursor-pointer items-center gap-2">
