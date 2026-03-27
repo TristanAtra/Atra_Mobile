@@ -366,19 +366,21 @@ export function ExitRuleBuilder({
             onChange={() => onOppositeSignalChange(!oppositeSignal)}
             className="rounded border-border"
           />
-          <span className="text-xs">Exit on Opposite Signal</span>
+          <span className="text-xs">Exit on indicator signal</span>
         </label>
 
         {oppositeSignal && (oppositeSignalDescLong || oppositeSignalDescShort) && (
           <div className="space-y-0.5 pl-4">
             {oppositeSignalDescLong && (
               <div className="text-[10px] text-muted-foreground">
-                Long exit: <span className="text-foreground/80">{oppositeSignalDescLong}</span>
+                Close long when:{" "}
+                <span className="text-foreground/80">{oppositeSignalDescLong}</span>
               </div>
             )}
             {oppositeSignalDescShort && (
               <div className="text-[10px] text-muted-foreground">
-                Short exit: <span className="text-foreground/80">{oppositeSignalDescShort}</span>
+                Close short when:{" "}
+                <span className="text-foreground/80">{oppositeSignalDescShort}</span>
               </div>
             )}
           </div>

@@ -187,6 +187,57 @@ class TestToolRunMultiIndicatorBacktest:
 
         assert "error" in result
 
+    def test_returns_generic_error_on_pydantic_validation(self):
+        """Invalid params fail fast with a generic message (no raw validation dump to the LLM)."""
+        result = tool_run_multi_indicator_backtest(
+            symbol="AAPL",
+            timeframe="1d",
+            asset_class="stock",
+            initial_capital=10000.0,
+            indicators=[
+                {"id": "bad", "type": "not_a_real_type", "label": "X", "params": {}},
+            ],
+            entry_rules={
+                "long": {"conditions": [{"id": "c1", "indicatorId": "bad", "condition": "ma_cross_up"}], "logic": "AND"},
+                "short": {"conditions": [], "logic": "AND"},
+            },
+            exit_rules={"tp": 2.0, "sl": 1.0},
+        )
+
+        assert result.get("error") == "Invalid multi-indicator backtest parameters."
+
+    def test_signal_exit_long_passes_validation_and_calls_backtest(self, mock_backtest_result):
+        with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
+            result = tool_run_multi_indicator_backtest(
+                symbol="AAPL",
+                timeframe="1d",
+                asset_class="stock",
+                initial_capital=10000.0,
+                indicators=[
+                    {"id": "ma-1", "type": "ma", "label": "SMA", "params": {"fast_period": 20, "slow_period": 50}},
+                ],
+                entry_rules={
+                    "long": {
+                        "conditions": [{"id": "c1", "indicatorId": "ma-1", "condition": "ma_cross_up"}],
+                        "logic": "AND",
+                    },
+                    "short": {"conditions": [], "logic": "AND"},
+                },
+                exit_rules={
+                    "tp": None,
+                    "sl": None,
+                    "opposite_signal": True,
+                    "signal_exit_long": {
+                        "conditions": [{"id": "x1", "indicatorId": "ma-1", "condition": "ma_cross_down"}],
+                        "logic": "OR",
+                    },
+                },
+            )
+
+        assert "error" not in result
+        call_data = mock_fn.call_args[0][0]
+        assert call_data["exit_rules"]["signal_exit_long"]["conditions"][0]["condition"] == "ma_cross_down"
+
     def test_exit_rules_optional_with_defaults(self, mock_backtest_result):
         """exit_rules can be omitted and sensible defaults are applied."""
         with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:

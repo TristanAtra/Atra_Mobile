@@ -40,6 +40,7 @@ import type {
   TradeRule,
 } from "@/types/trading";
 import type { AIStrategyConfig } from "@/types/ai";
+import { deriveExitStateFromAIExitRules } from "@/utils/aiStrategyMapping";
 import type { SavedSymbol, UserAppStatePayload } from "@/types/userAppState";
 import { MobileLayout } from "@/components/trading/MobileLayout";
 import { MobileLineChart } from "@/components/trading/MobileLineChart";
@@ -132,6 +133,8 @@ const Index = () => {
   const createEmptyRule = (): TradeRule => ({ conditions: [], logic: "AND" });
   const [longRule, setLongRule] = useState<TradeRule>(createEmptyRule());
   const [shortRule, setShortRule] = useState<TradeRule>(createEmptyRule());
+  const [longExitRule, setLongExitRule] = useState<TradeRule>(createEmptyRule());
+  const [shortExitRule, setShortExitRule] = useState<TradeRule>(createEmptyRule());
   const [tradeLong, setTradeLong] = useState(true);
   const [tradeShort, setTradeShort] = useState(false);
   const [initialCapital, setInitialCapital] = useState(10000);
@@ -326,6 +329,8 @@ const Index = () => {
       // Strategy Lab settings
       if (p.longRule != null) setLongRule(p.longRule);
       if (p.shortRule != null) setShortRule(p.shortRule);
+      if (p.longExitRule != null) setLongExitRule(p.longExitRule);
+      if (p.shortExitRule != null) setShortExitRule(p.shortExitRule);
       if (p.tradeLong != null) setTradeLong(p.tradeLong);
       if (p.tradeShort != null) setTradeShort(p.tradeShort);
       if (p.initialCapital != null) setInitialCapital(p.initialCapital);
@@ -360,6 +365,8 @@ const Index = () => {
       chartVisibleRange: chartVisibleRange ?? undefined,
       longRule,
       shortRule,
+      longExitRule,
+      shortExitRule,
       tradeLong,
       tradeShort,
       initialCapital,
@@ -386,6 +393,8 @@ const Index = () => {
     chartVisibleRange,
     longRule,
     shortRule,
+    longExitRule,
+    shortExitRule,
     tradeLong,
     tradeShort,
     initialCapital,
@@ -541,6 +550,8 @@ const Index = () => {
       showSRLines,
       longRule,
       shortRule,
+      longExitRule,
+      shortExitRule,
       tradeLong,
       tradeShort,
       initialCapital,
@@ -568,6 +579,8 @@ const Index = () => {
     showSRLines,
     longRule,
     shortRule,
+    longExitRule,
+    shortExitRule,
     tradeLong,
     tradeShort,
     initialCapital,
@@ -977,9 +990,15 @@ const Index = () => {
       }
 
       if (config.exitRules) {
-        setTp(config.exitRules.tp);
-        setSl(config.exitRules.sl);
-        setOppositeSignal(config.exitRules.opposite_signal);
+        const derived = deriveExitStateFromAIExitRules(config.exitRules, createEmptyRule);
+        setTp(derived.tp);
+        setSl(derived.sl);
+        setOppositeSignal(derived.oppositeSignal);
+        if (derived.maxHoldingCandles !== undefined) {
+          setMaxHoldingCandles(derived.maxHoldingCandles);
+        }
+        setLongExitRule(derived.longExitRule);
+        setShortExitRule(derived.shortExitRule);
       }
 
       setStrategyStep(3);
@@ -1091,6 +1110,10 @@ const Index = () => {
       onLongRuleChange={setLongRule}
       shortRule={shortRule}
       onShortRuleChange={setShortRule}
+      longExitRule={longExitRule}
+      onLongExitRuleChange={setLongExitRule}
+      shortExitRule={shortExitRule}
+      onShortExitRuleChange={setShortExitRule}
       tradeLong={tradeLong}
       onTradeLongChange={setTradeLong}
       tradeShort={tradeShort}

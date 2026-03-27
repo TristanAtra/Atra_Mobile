@@ -324,6 +324,20 @@ export const INDICATOR_INFO: Record<MultiIndicatorType, { label: string; descrip
   obv: { label: "OBV", description: "On-Balance Volume (cumulative volume indicator)" },
 };
 
+/** Mirrors Backend ExitRules / MultiIndicatorBacktestParams.exit_rules. */
+export interface MultiIndicatorExitRules {
+  tp: number | null;
+  sl: number | null;
+  opposite_signal: boolean;
+  max_holding_candles?: number;
+  /** Optional: same shape as entry rules; applies to both long and short trades if set. */
+  signal_exit?: TradeRule | null;
+  /** Optional: indicator exit for LONG positions (Strategy Lab will send when user-defined). */
+  signal_exit_long?: TradeRule | null;
+  /** Optional: indicator exit for SHORT positions (Strategy Lab will send when user-defined). */
+  signal_exit_short?: TradeRule | null;
+}
+
 // Multi-indicator backtest params (new format for backend)
 export interface MultiIndicatorBacktestParams {
   symbol: string;
@@ -338,13 +352,7 @@ export interface MultiIndicatorBacktestParams {
     long: TradeRule;
     short: TradeRule;
   };
-  // Exit rules
-  exit_rules: {
-    tp: number | null;
-    sl: number | null;
-    opposite_signal: boolean;
-    max_holding_candles?: number;
-  };
+  exit_rules: MultiIndicatorExitRules;
   // Limit backtest to last N bars (default on backend: 1000).
   lookback_bars?: number;
 }

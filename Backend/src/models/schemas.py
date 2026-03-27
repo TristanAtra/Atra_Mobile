@@ -30,8 +30,10 @@ class BacktestRequest(BaseModel):
 
 
 class IndicatorConfig(BaseModel):
+    """Aligned with Strategy Lab indicator types."""
+
     id: str
-    type: Literal["ma", "rsi", "sr", "macd", "boll"]
+    type: Literal["ma", "ema", "rsi", "sr", "macd", "boll", "atr", "donchian", "williams", "obv"]
     label: str
     params: dict[str, Any]
 
@@ -53,6 +55,17 @@ class EntryRules(BaseModel):
 
 
 class ExitRules(BaseModel):
+    """
+    Exit rules for multi-indicator backtests.
+
+    Indicator-based exits use the same TradeRule shape as entry_rules (conditions + logic).
+
+    Precedence when opposite_signal is True (see run_multi_indicator_backtest):
+    - If signal_exit_long / signal_exit_short (or signal_exit for both) are provided,
+      those rules drive indicator exits; auto-flip-from-entry is not applied.
+    - If they are omitted, entry rules are flipped to opposites (legacy behavior).
+    """
+
     tp: float | None = None
     sl: float | None = None
     opposite_signal: bool | None = False

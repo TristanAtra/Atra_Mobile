@@ -353,6 +353,11 @@ def _flip_rule_conditions(rule: dict[str, Any] | None) -> dict[str, Any] | None:
     return {"conditions": flipped, "logic": rule.get("logic", "OR")}
 
 
+def _rule_has_conditions(rule: dict[str, Any] | None) -> bool:
+    """True if rule is a non-empty TradeRule dict (at least one condition)."""
+    return bool(rule and rule.get("conditions"))
+
+
 def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
     """
     Handle new multi-indicator backtest format.
@@ -409,7 +414,7 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
 
     # Extract exit rule parameters:
     # - If tp/sl/max_holding_candles are null/missing => DISABLED (no hidden defaults)
-    # - opposite_signal: bool — auto-derive exit from opposite entry conditions
+    # - opposite_signal: when True, flip entry conditions to opposites unless signal_exit* is set
     opposite_signal = exit_rules.get("opposite_signal", False)
 
     tp_value = exit_rules.get("tp", None)
@@ -503,10 +508,14 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
     # Single engine: used for entry signal generation, S/R level lookups, and signal-exit evaluation
     engine = MultiIndicatorEngine(df, indicators)
 
-    # Opposite signal exit: flip same-direction entry conditions to their opposites
+    # Opposite signal exit: flip entry-side rules unless the client sent explicit indicator exits
     if opposite_signal:
-        signal_exit_long = _flip_rule_conditions(entry_rules.get("long", None))
-        signal_exit_short = _flip_rule_conditions(entry_rules.get("short", None))
+        explicit_long = _rule_has_conditions(signal_exit_long) or _rule_has_conditions(signal_exit_rule)
+        explicit_short = _rule_has_conditions(signal_exit_short) or _rule_has_conditions(signal_exit_rule)
+        if not explicit_long:
+            signal_exit_long = _flip_rule_conditions(entry_rules.get("long", None))
+        if not explicit_short:
+            signal_exit_short = _flip_rule_conditions(entry_rules.get("short", None))
 
     has_any_signal_exit = any([signal_exit_rule, signal_exit_long, signal_exit_short])
 

@@ -15,12 +15,8 @@ import type {
   BacktestResultSummary,
   ChatMessage,
 } from "@/types/ai";
-import type {
-  BacktestResult,
-  IndicatorConfig,
-  MultiIndicatorType,
-  TradeRule,
-} from "@/types/trading";
+import type { BacktestResult, IndicatorConfig, MultiIndicatorType } from "@/types/trading";
+import { mapToolCallToRules } from "@/utils/aiStrategyMapping";
 
 interface AIChatProps {
   isOpen: boolean;
@@ -135,36 +131,6 @@ function mapToolCallToIndicators(toolCall: AgentToolCallInfo): IndicatorConfig[]
   }
 
   return [];
-}
-
-function mapToolCallToRules(toolCall: AgentToolCallInfo): {
-  entryRules?: AIStrategyConfig["entryRules"];
-  exitRules?: AIStrategyConfig["exitRules"];
-} {
-  if (toolCall.tool_name !== "run_multi_indicator_backtest") return {};
-  const args = toolCall.arguments;
-
-  const entry = args.entry_rules as Record<string, unknown> | undefined;
-  const exit = args.exit_rules as Record<string, unknown> | undefined;
-
-  let entryRules: AIStrategyConfig["entryRules"] | undefined;
-  if (entry && typeof entry === "object") {
-    entryRules = {
-      long: (entry.long as TradeRule) ?? { conditions: [], logic: "AND" },
-      short: (entry.short as TradeRule) ?? { conditions: [], logic: "AND" },
-    };
-  }
-
-  let exitRules: AIStrategyConfig["exitRules"] | undefined;
-  if (exit && typeof exit === "object") {
-    exitRules = {
-      tp: (exit.tp as number) ?? null,
-      sl: (exit.sl as number) ?? null,
-      opposite_signal: (exit.opposite_signal as boolean) ?? false,
-    };
-  }
-
-  return { entryRules, exitRules };
 }
 
 function buildBacktestResult(summary: BacktestResultSummary): BacktestResult {

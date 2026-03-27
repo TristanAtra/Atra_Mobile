@@ -53,6 +53,11 @@ export interface AIStrategyConfig {
     tp: number | null;
     sl: number | null;
     opposite_signal: boolean;
+    max_holding_candles?: number;
+    /** Same shape as backend exit_rules; optional indicator exits from AI tool calls. */
+    signal_exit?: TradeRule | null;
+    signal_exit_long?: TradeRule | null;
+    signal_exit_short?: TradeRule | null;
   };
 }
 

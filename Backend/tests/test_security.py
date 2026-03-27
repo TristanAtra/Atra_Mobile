@@ -283,6 +283,34 @@ class TestBacktestInputValidation:
                 exit_rules={},
             )
 
+    def test_multi_indicator_accepts_strategy_lab_indicator_types(self) -> None:
+        """Pydantic allows all indicator types used by Strategy Lab (frontend parity)."""
+        from src.models.schemas import MultiIndicatorBacktestParams
+
+        m = MultiIndicatorBacktestParams(
+            symbol="AAPL",
+            timeframe="1d",
+            asset_class="stock",
+            initial_capital=10000.0,
+            indicators=[
+                {"id": "e1", "type": "ema", "label": "EMA", "params": {"fast_period": 12, "slow_period": 26}},
+                {"id": "d1", "type": "donchian", "label": "DC", "params": {"dc_period": 20}},
+            ],
+            entry_rules={
+                "long": {"conditions": [{"id": "c1", "indicatorId": "e1", "condition": "ema_cross_up"}], "logic": "AND"},
+                "short": {"conditions": [], "logic": "AND"},
+            },
+            exit_rules={
+                "opposite_signal": True,
+                "signal_exit_long": {
+                    "conditions": [{"id": "x1", "indicatorId": "e1", "condition": "ema_cross_down"}],
+                    "logic": "OR",
+                },
+            },
+        )
+        assert m.indicators[0].type == "ema"
+        assert m.exit_rules.signal_exit_long is not None
+
     def test_backtest_request_rejects_negative_balance(self) -> None:
         from pydantic import ValidationError
 

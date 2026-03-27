@@ -14,10 +14,12 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from pydantic import ValidationError
+
 from src.core.ai.context_builder import prepare_market_context
 from src.core.backtest_service import run_legacy_backtest, run_multi_indicator_backtest
 from src.core.dependencies import shared_data_provider, shared_news_provider
-from src.models.schemas import BacktestRequest
+from src.models.schemas import BacktestRequest, MultiIndicatorBacktestParams
 
 logger = logging.getLogger(__name__)
 
@@ -171,7 +173,8 @@ def tool_run_multi_indicator_backtest(
             "exit_rules": exit_rules,
             "lookback_bars": lookback_bars,
         }
-        result = run_multi_indicator_backtest(req_data)
+        validated = MultiIndicatorBacktestParams(**req_data)
+        result = run_multi_indicator_backtest(validated.model_dump())
         return {
             "total_trades": result.total_trades,
             "win_rate": result.win_rate,
@@ -182,6 +185,9 @@ def tool_run_multi_indicator_backtest(
             "trade_count_by_status": _count_by_status(result.trades),
             "_trades": [t.model_dump() for t in result.trades],
         }
+    except ValidationError as exc:
+        logger.warning("tool_run_multi_indicator_backtest validation failed: %s", exc)
+        return {"error": "Invalid multi-indicator backtest parameters."}
     except Exception as exc:
         logger.warning("tool_run_multi_indicator_backtest failed: %s", exc)
         return {"error": str(exc)}
@@ -254,19 +260,39 @@ def tool_list_strategies() -> dict[str, Any]:
         ],
         "multi_indicator": {
             "description": "Combine multiple indicators with AND/OR logic for entry/exit.",
-            "available_indicator_types": ["ma", "rsi", "sr", "macd", "boll"],
+            "available_indicator_types": [
+                "ma",
+                "ema",
+                "rsi",
+                "sr",
+                "macd",
+                "boll",
+                "atr",
+                "donchian",
+                "williams",
+                "obv",
+            ],
             "available_conditions": {
                 "ma": ["ma_cross_up", "ma_cross_down"],
                 "ema": ["ema_cross_up", "ema_cross_down"],
                 "rsi": ["rsi_oversold", "rsi_overbought"],
                 "macd": ["macd_cross_up", "macd_cross_down"],
                 "boll": ["boll_touch_lower", "boll_touch_upper"],
-                "sr": ["sr_breakout_up", "sr_breakout_down"],
-                "donchian": ["donchian_breakout_up", "donchian_breakout_down"],
+                "sr": ["sr_breakout_up", "sr_breakout_down", "sr_bounce_up", "sr_bounce_down"],
+                "donchian": [
+                    "donchian_breakout_up",
+                    "donchian_breakout_down",
+                    "donchian_touch_upper",
+                    "donchian_touch_lower",
+                ],
                 "williams": ["williams_oversold", "williams_overbought"],
                 "obv": ["obv_rising", "obv_falling"],
                 "atr": ["atr_rising", "atr_falling"],
             },
+            "exit_signal_note": (
+                "Optional exit_rules.signal_exit_long / signal_exit_short override auto-flip when "
+                "opposite_signal is true; omit for default opposite-of-entry exits."
+            ),
         },
     }
 
@@ -333,6 +359,61 @@ def tool_compare_results(
 # ---------------------------------------------------------------------------
 # OpenAI function-calling schemas
 # ---------------------------------------------------------------------------
+
+# Valid signal conditions for multi-indicator tool schemas (aligned with multi_indicator engine).
+_MI_SIGNAL_CONDITIONS: list[str] = [
+    "ma_cross_up",
+    "ma_cross_down",
+    "ema_cross_up",
+    "ema_cross_down",
+    "atr_rising",
+    "atr_falling",
+    "rsi_oversold",
+    "rsi_overbought",
+    "sr_breakout_up",
+    "sr_breakout_down",
+    "sr_bounce_up",
+    "sr_bounce_down",
+    "macd_cross_up",
+    "macd_cross_down",
+    "boll_touch_lower",
+    "boll_touch_upper",
+    "donchian_breakout_up",
+    "donchian_breakout_down",
+    "donchian_touch_upper",
+    "donchian_touch_lower",
+    "williams_oversold",
+    "williams_overbought",
+    "obv_rising",
+    "obv_falling",
+]
+
+
+def _trade_rule_object_schema() -> dict[str, Any]:
+    """JSON-schema fragment for TradeRule (entry/exit indicator conditions)."""
+    return {
+        "type": "object",
+        "properties": {
+            "conditions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "indicatorId": {"type": "string"},
+                        "condition": {
+                            "type": "string",
+                            "enum": _MI_SIGNAL_CONDITIONS,
+                            "description": "Signal condition; must match indicator type.",
+                        },
+                    },
+                    "required": ["id", "indicatorId", "condition"],
+                },
+            },
+            "logic": {"type": "string", "enum": ["AND", "OR"]},
+        },
+    }
+
 
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
@@ -431,92 +512,8 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "entry_rules": {
                         "type": "object",
                         "properties": {
-                            "long": {
-                                "type": "object",
-                                "properties": {
-                                    "conditions": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {"type": "string"},
-                                                "indicatorId": {"type": "string"},
-                                                "condition": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "ma_cross_up",
-                                                        "ma_cross_down",
-                                                        "ema_cross_up",
-                                                        "ema_cross_down",
-                                                        "rsi_oversold",
-                                                        "rsi_overbought",
-                                                        "macd_cross_up",
-                                                        "macd_cross_down",
-                                                        "boll_touch_lower",
-                                                        "boll_touch_upper",
-                                                        "sr_breakout_up",
-                                                        "sr_breakout_down",
-                                                        "donchian_breakout_up",
-                                                        "donchian_breakout_down",
-                                                        "williams_oversold",
-                                                        "williams_overbought",
-                                                        "obv_rising",
-                                                        "obv_falling",
-                                                        "atr_rising",
-                                                        "atr_falling",
-                                                    ],
-                                                    "description": "Signal condition. Use list_strategies to see valid conditions per indicator type.",
-                                                },
-                                            },
-                                            "required": ["id", "indicatorId", "condition"],
-                                        },
-                                    },
-                                    "logic": {"type": "string", "enum": ["AND", "OR"]},
-                                },
-                            },
-                            "short": {
-                                "type": "object",
-                                "properties": {
-                                    "conditions": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {"type": "string"},
-                                                "indicatorId": {"type": "string"},
-                                                "condition": {
-                                                    "type": "string",
-                                                    "enum": [
-                                                        "ma_cross_up",
-                                                        "ma_cross_down",
-                                                        "ema_cross_up",
-                                                        "ema_cross_down",
-                                                        "rsi_oversold",
-                                                        "rsi_overbought",
-                                                        "macd_cross_up",
-                                                        "macd_cross_down",
-                                                        "boll_touch_lower",
-                                                        "boll_touch_upper",
-                                                        "sr_breakout_up",
-                                                        "sr_breakout_down",
-                                                        "donchian_breakout_up",
-                                                        "donchian_breakout_down",
-                                                        "williams_oversold",
-                                                        "williams_overbought",
-                                                        "obv_rising",
-                                                        "obv_falling",
-                                                        "atr_rising",
-                                                        "atr_falling",
-                                                    ],
-                                                    "description": "Signal condition. Use list_strategies to see valid conditions per indicator type.",
-                                                },
-                                            },
-                                            "required": ["id", "indicatorId", "condition"],
-                                        },
-                                    },
-                                    "logic": {"type": "string", "enum": ["AND", "OR"]},
-                                },
-                            },
+                            "long": _trade_rule_object_schema(),
+                            "short": _trade_rule_object_schema(),
                         },
                     },
                     "exit_rules": {
@@ -524,8 +521,24 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                         "properties": {
                             "tp": {"type": "number", "description": "Take profit percentage"},
                             "sl": {"type": "number", "description": "Stop loss percentage"},
-                            "opposite_signal": {"type": "boolean", "default": False},
+                            "opposite_signal": {
+                                "type": "boolean",
+                                "default": False,
+                                "description": "Exit on indicator signal (auto opposite-of-entry unless signal_exit_* set).",
+                            },
                             "max_holding_candles": {"type": "integer"},
+                            "signal_exit": {
+                                **_trade_rule_object_schema(),
+                                "description": "Optional: same indicator exit rule for both long and short trades.",
+                            },
+                            "signal_exit_long": {
+                                **_trade_rule_object_schema(),
+                                "description": "Optional: exit LONG positions when this rule matches (overrides auto-flip for longs).",
+                            },
+                            "signal_exit_short": {
+                                **_trade_rule_object_schema(),
+                                "description": "Optional: exit SHORT positions when this rule matches (overrides auto-flip for shorts).",
+                            },
                         },
                     },
                     "lookback_bars": {"type": "integer", "default": 500, "description": "Number of bars to backtest"},

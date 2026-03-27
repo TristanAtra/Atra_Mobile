@@ -35,6 +35,9 @@ export interface UserAppStatePayload {
   // ── Strategy Lab settings (persisted so they survive tab switch / refresh) ──
   longRule?: TradeRule;
   shortRule?: TradeRule;
+  /** Custom indicator exits when "Exit on Opposite Signal" is enabled (optional; empty = flipped entry). */
+  longExitRule?: TradeRule;
+  shortExitRule?: TradeRule;
   tradeLong?: boolean;
   tradeShort?: boolean;
   initialCapital?: number;

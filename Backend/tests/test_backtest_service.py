@@ -11,7 +11,12 @@ import pandas as pd
 import pytest
 from fastapi import HTTPException
 
-from src.core.backtest_service import _flip_rule_conditions, run_legacy_backtest, run_multi_indicator_backtest
+from src.core.backtest_service import (
+    _flip_rule_conditions,
+    _rule_has_conditions,
+    run_legacy_backtest,
+    run_multi_indicator_backtest,
+)
 from src.models.schemas import BacktestRequest, BacktestResult
 
 # ───────────────────── Helpers ─────────────────────
@@ -105,6 +110,17 @@ class TestFlipRuleConditions:
         rule = {"conditions": [{"id": "c1", "condition": "rsi_oversold"}]}
         result = _flip_rule_conditions(rule)
         assert result["logic"] == "OR"
+
+
+class TestRuleHasConditions:
+    def test_nonempty(self):
+        assert _rule_has_conditions({"conditions": [{"id": "c1", "condition": "x"}], "logic": "OR"})
+
+    def test_empty_list(self):
+        assert not _rule_has_conditions({"conditions": [], "logic": "OR"})
+
+    def test_none(self):
+        assert not _rule_has_conditions(None)
 
 
 # ───────────────────── run_legacy_backtest ─────────────────────
@@ -387,6 +403,48 @@ class TestRunMultiIndicatorBacktest:
             result = run_multi_indicator_backtest(base_request)
 
         assert isinstance(result, BacktestResult)
+
+    def test_opposite_signal_skips_flip_when_signal_exit_provided(self, df, base_request):
+        """Explicit signal_exit applies to both sides; do not overwrite with flipped entry rules."""
+        base_request["exit_rules"] = {
+            "tp": None,
+            "sl": None,
+            "opposite_signal": True,
+            "signal_exit": {
+                "conditions": [{"id": "c1", "indicatorId": "sma1", "condition": "ma_cross_down"}],
+                "logic": "OR",
+            },
+        }
+        with (
+            patch("src.core.backtest_service.shared_data_provider") as mock_dp,
+            patch("src.core.backtest_service._flip_rule_conditions") as mock_flip,
+        ):
+            mock_dp.fetch_data.return_value = df
+            mock_dp.fetch_historical_data.return_value = None
+            run_multi_indicator_backtest(base_request)
+
+        mock_flip.assert_not_called()
+
+    def test_opposite_signal_flips_only_missing_side_when_partial_explicit(self, df, base_request):
+        """Explicit signal_exit_long only: flip short entry for the short exit side."""
+        base_request["exit_rules"] = {
+            "tp": None,
+            "sl": None,
+            "opposite_signal": True,
+            "signal_exit_long": {
+                "conditions": [{"id": "c1", "indicatorId": "sma1", "condition": "ma_cross_down"}],
+                "logic": "OR",
+            },
+        }
+        with (
+            patch("src.core.backtest_service.shared_data_provider") as mock_dp,
+            patch("src.core.backtest_service._flip_rule_conditions") as mock_flip,
+        ):
+            mock_dp.fetch_data.return_value = df
+            mock_dp.fetch_historical_data.return_value = None
+            run_multi_indicator_backtest(base_request)
+
+        mock_flip.assert_called_once_with(base_request["entry_rules"]["short"])
 
     def test_max_holding_candles(self, df, base_request):
         base_request["exit_rules"] = {"tp": 2.0, "sl": 1.0, "max_holding_candles": 10}
