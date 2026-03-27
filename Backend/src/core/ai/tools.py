@@ -290,8 +290,8 @@ def tool_list_strategies() -> dict[str, Any]:
                 "atr": ["atr_rising", "atr_falling"],
             },
             "exit_signal_note": (
-                "Optional exit_rules.signal_exit_long / signal_exit_short override auto-flip when "
-                "opposite_signal is true; omit for default opposite-of-entry exits."
+                "When opposite_signal is true, set signal_exit and/or signal_exit_long / "
+                "signal_exit_short with at least one condition each (no automatic exits from entry rules)."
             ),
         },
     }
@@ -524,20 +524,26 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                             "opposite_signal": {
                                 "type": "boolean",
                                 "default": False,
-                                "description": "Exit on indicator signal (auto opposite-of-entry unless signal_exit_* set).",
+                                "description": (
+                                    "Exit on indicator signal; requires signal_exit and/or "
+                                    "signal_exit_long / signal_exit_short with conditions."
+                                ),
                             },
                             "max_holding_candles": {"type": "integer"},
                             "signal_exit": {
                                 **_trade_rule_object_schema(),
-                                "description": "Optional: same indicator exit rule for both long and short trades.",
+                                "description": (
+                                    "Optional: same indicator exit rule for both long and short trades "
+                                    "(used when opposite_signal is true, alone or with per-side rules)."
+                                ),
                             },
                             "signal_exit_long": {
                                 **_trade_rule_object_schema(),
-                                "description": "Optional: exit LONG positions when this rule matches (overrides auto-flip for longs).",
+                                "description": "Optional: exit LONG positions when this rule matches.",
                             },
                             "signal_exit_short": {
                                 **_trade_rule_object_schema(),
-                                "description": "Optional: exit SHORT positions when this rule matches (overrides auto-flip for shorts).",
+                                "description": "Optional: exit SHORT positions when this rule matches.",
                             },
                         },
                     },

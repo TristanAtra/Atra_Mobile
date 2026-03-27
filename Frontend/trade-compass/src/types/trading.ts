@@ -330,11 +330,11 @@ export interface MultiIndicatorExitRules {
   sl: number | null;
   opposite_signal: boolean;
   max_holding_candles?: number;
-  /** Optional: same shape as entry rules; applies to both long and short trades if set. */
+  /** Optional: same shape as entry rules; shared exit rule for both sides when set. */
   signal_exit?: TradeRule | null;
-  /** Optional: indicator exit for LONG positions (Strategy Lab will send when user-defined). */
+  /** Optional: indicator exit for LONG positions. */
   signal_exit_long?: TradeRule | null;
-  /** Optional: indicator exit for SHORT positions (Strategy Lab will send when user-defined). */
+  /** Optional: indicator exit for SHORT positions. */
   signal_exit_short?: TradeRule | null;
 }
 

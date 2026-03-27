@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -248,8 +248,8 @@ interface ExitRuleBuilderProps {
   onOppositeSignalChange: (val: boolean) => void;
   maxHoldingCandles?: number;
   onMaxHoldingChange: (val: number | undefined) => void;
-  oppositeSignalDescLong?: string;
-  oppositeSignalDescShort?: string;
+  /** Shown indented below "Exit on indicator signal" when that option is enabled (e.g. Close long/short builders). */
+  indicatorExitSlot?: ReactNode;
 }
 
 export function ExitRuleBuilder({
@@ -261,8 +261,7 @@ export function ExitRuleBuilder({
   onOppositeSignalChange,
   maxHoldingCandles,
   onMaxHoldingChange,
-  oppositeSignalDescLong,
-  oppositeSignalDescShort,
+  indicatorExitSlot,
 }: ExitRuleBuilderProps) {
   const [enableTp, setEnableTp] = useState(tp !== null);
   const [enableSl, setEnableSl] = useState(sl !== null);
@@ -369,22 +368,9 @@ export function ExitRuleBuilder({
           <span className="text-xs">Exit on indicator signal</span>
         </label>
 
-        {oppositeSignal && (oppositeSignalDescLong || oppositeSignalDescShort) && (
-          <div className="space-y-0.5 pl-4">
-            {oppositeSignalDescLong && (
-              <div className="text-[10px] text-muted-foreground">
-                Close long when:{" "}
-                <span className="text-foreground/80">{oppositeSignalDescLong}</span>
-              </div>
-            )}
-            {oppositeSignalDescShort && (
-              <div className="text-[10px] text-muted-foreground">
-                Close short when:{" "}
-                <span className="text-foreground/80">{oppositeSignalDescShort}</span>
-              </div>
-            )}
-          </div>
-        )}
+        {oppositeSignal && indicatorExitSlot ? (
+          <div className="space-y-3 pl-4 pt-1">{indicatorExitSlot}</div>
+        ) : null}
       </div>
 
       {/* Time limit toggle */}

@@ -11,8 +11,6 @@ import {
   type IndicatorConfig,
   type TradeRule,
   type MultiIndicatorBacktestParams,
-  INDICATOR_SIGNALS,
-  OPPOSITE_CONDITION,
 } from "@/types/trading";
 import { cn } from "@/lib/utils";
 import { logger } from "@/lib/logger";
@@ -38,7 +36,7 @@ interface StrategyLabProps {
   onLongRuleChange: Dispatch<SetStateAction<TradeRule>>;
   shortRule: TradeRule;
   onShortRuleChange: Dispatch<SetStateAction<TradeRule>>;
-  /** When "Exit on Opposite Signal" is on: optional custom exit rules (else backend flips entry). */
+  /** When "Exit on indicator signal" is on: per-side exit conditions (see Strategy Lab step 3). */
   longExitRule: TradeRule;
   onLongExitRuleChange: Dispatch<SetStateAction<TradeRule>>;
   shortExitRule: TradeRule;
@@ -347,63 +345,6 @@ export function StrategyLab({
   const assetClass = useMemo(() => detectAssetClass(symbol), [symbol]);
   const assetLabel = assetClass === "forex" ? "Forex" : assetClass === "stock" ? "Stock" : "Crypto";
 
-  // Helper: human-readable condition list for a rule (used for custom exit summary).
-  const describeRuleLabels = useCallback(
-    (rule: TradeRule): string | undefined => {
-      if (!rule.conditions.length) return undefined;
-      const labels: string[] = [];
-      for (const c of rule.conditions) {
-        const ind = indicators.find((i) => i.id === c.indicatorId);
-        const sigs = ind ? INDICATOR_SIGNALS[ind.type as keyof typeof INDICATOR_SIGNALS] || [] : [];
-        const sig = sigs.find((s) => s.value === c.condition);
-        labels.push(sig ? sig.label : c.condition);
-      }
-      return labels.length > 0 ? labels.join(` ${rule.logic} `) : undefined;
-    },
-    [indicators],
-  );
-
-  // When "Exit on Opposite Signal" is on: show custom exit summary, or auto-flip-from-entry preview.
-  const oppositeSignalDescs = useMemo(() => {
-    const describeOppositeFromEntry = (entryRule: TradeRule): string | undefined => {
-      if (!entryRule.conditions.length) return undefined;
-      const labels: string[] = [];
-      for (const c of entryRule.conditions) {
-        const flipped = OPPOSITE_CONDITION[c.condition];
-        if (!flipped) continue;
-        const ind = indicators.find((i) => i.id === c.indicatorId);
-        const sigs = ind ? INDICATOR_SIGNALS[ind.type as keyof typeof INDICATOR_SIGNALS] || [] : [];
-        const sig = sigs.find((s) => s.value === flipped);
-        labels.push(sig ? sig.label : flipped);
-      }
-      return labels.length > 0 ? labels.join(` ${entryRule.logic} `) : undefined;
-    };
-    if (!oppositeSignal) {
-      return {
-        longExit: undefined as string | undefined,
-        shortExit: undefined as string | undefined,
-      };
-    }
-    return {
-      longExit:
-        longExitRule.conditions.length > 0
-          ? describeRuleLabels(longExitRule)
-          : describeOppositeFromEntry(longRule),
-      shortExit:
-        shortExitRule.conditions.length > 0
-          ? describeRuleLabels(shortExitRule)
-          : describeOppositeFromEntry(shortRule),
-    };
-  }, [
-    oppositeSignal,
-    longRule,
-    shortRule,
-    longExitRule,
-    shortExitRule,
-    indicators,
-    describeRuleLabels,
-  ]);
-
   const isStepComplete = useCallback(
     (step: 1 | 2 | 3): boolean => {
       switch (step) {
@@ -509,13 +450,26 @@ export function StrategyLab({
       return;
     }
 
+    if (oppositeSignal) {
+      const longMissingExit = tradeLong && longExitRule.conditions.length === 0;
+      const shortMissingExit = tradeShort && shortExitRule.conditions.length === 0;
+      if (longMissingExit || shortMissingExit) {
+        toast.warning("Add indicator exit conditions", {
+          description:
+            "Exit on indicator signal is on. Add at least one exit condition for each enabled direction (Close long / Close short).",
+        });
+        return;
+      }
+    }
+
     // Warn if no exit rules defined
     const hasAnyExit =
       tp !== null || sl !== null || oppositeSignal || maxHoldingCandles !== undefined;
 
     if (!hasAnyExit) {
       toast.warning("No exit rules defined", {
-        description: "Trades may never close. Consider adding TP/SL or opposite signal exit.",
+        description:
+          "Trades may never close. Consider adding TP/SL, indicator exit, or a time limit.",
       });
     }
 
@@ -788,53 +742,45 @@ export function StrategyLab({
                   onOppositeSignalChange={setOppositeSignal}
                   maxHoldingCandles={maxHoldingCandles}
                   onMaxHoldingChange={setMaxHoldingCandles}
-                  oppositeSignalDescLong={oppositeSignalDescs.longExit}
-                  oppositeSignalDescShort={oppositeSignalDescs.shortExit}
+                  indicatorExitSlot={
+                    <div
+                      className={cn(
+                        "grid gap-4",
+                        tradeLong && tradeShort ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
+                      )}
+                    >
+                      {tradeLong && (
+                        <div className="rounded-lg border border-border/30 bg-background/40 p-3">
+                          <RuleBuilder
+                            label="Close long"
+                            labelColor="bearish"
+                            rule={longExitRule}
+                            indicators={indicators}
+                            filterDirection="short"
+                            onChange={setLongExitRule}
+                            addConditionLabel="Add exit condition"
+                            emptySlot={null}
+                          />
+                        </div>
+                      )}
+                      {tradeShort && (
+                        <div className="rounded-lg border border-border/30 bg-background/40 p-3">
+                          <RuleBuilder
+                            label="Close short"
+                            labelColor="bullish"
+                            rule={shortExitRule}
+                            indicators={indicators}
+                            filterDirection="long"
+                            onChange={setShortExitRule}
+                            addConditionLabel="Add exit condition"
+                            emptySlot={null}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  }
                 />
               </div>
-              {oppositeSignal && (
-                <div className="space-y-3">
-                  <p className="text-xs text-muted-foreground">
-                    Indicator exit (optional): choose signals explicitly. Leave empty to use the
-                    automatic opposite of your entry conditions for that side.
-                  </p>
-                  <div
-                    className={cn(
-                      "grid gap-4",
-                      tradeLong && tradeShort ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
-                    )}
-                  >
-                    {tradeLong && (
-                      <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
-                        <RuleBuilder
-                          label="Close long"
-                          labelColor="bearish"
-                          rule={longExitRule}
-                          indicators={indicators}
-                          filterDirection="short"
-                          onChange={setLongExitRule}
-                          addConditionLabel="Add exit condition"
-                          emptySlot={null}
-                        />
-                      </div>
-                    )}
-                    {tradeShort && (
-                      <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
-                        <RuleBuilder
-                          label="Close short"
-                          labelColor="bullish"
-                          rule={shortExitRule}
-                          indicators={indicators}
-                          filterDirection="long"
-                          onChange={setShortExitRule}
-                          addConditionLabel="Add exit condition"
-                          emptySlot={null}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           )}
 

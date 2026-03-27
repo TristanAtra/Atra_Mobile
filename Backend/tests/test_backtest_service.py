@@ -396,7 +396,16 @@ class TestRunMultiIndicatorBacktest:
         assert isinstance(result, BacktestResult)
 
     def test_opposite_signal_exit(self, df, base_request):
-        base_request["exit_rules"] = {"tp": 2.0, "sl": 1.0, "opposite_signal": True}
+        """opposite_signal requires explicit signal_exit (or per-side) rules."""
+        base_request["exit_rules"] = {
+            "tp": 2.0,
+            "sl": 1.0,
+            "opposite_signal": True,
+            "signal_exit": {
+                "conditions": [{"id": "c1", "indicatorId": "sma1", "condition": "ma_cross_down"}],
+                "logic": "OR",
+            },
+        }
         with patch("src.core.backtest_service.shared_data_provider") as mock_dp:
             mock_dp.fetch_data.return_value = df
             mock_dp.fetch_historical_data.return_value = None
@@ -404,8 +413,16 @@ class TestRunMultiIndicatorBacktest:
 
         assert isinstance(result, BacktestResult)
 
-    def test_opposite_signal_skips_flip_when_signal_exit_provided(self, df, base_request):
-        """Explicit signal_exit applies to both sides; do not overwrite with flipped entry rules."""
+    def test_opposite_signal_without_signal_rules_raises_400(self, df, base_request):
+        base_request["exit_rules"] = {"tp": 2.0, "sl": 1.0, "opposite_signal": True}
+        with patch("src.core.backtest_service.shared_data_provider") as mock_dp:
+            mock_dp.fetch_data.return_value = df
+            with pytest.raises(HTTPException) as exc_info:
+                run_multi_indicator_backtest(base_request)
+            assert exc_info.value.status_code == 400
+
+    def test_opposite_signal_with_signal_exit_runs(self, df, base_request):
+        """Explicit signal_exit applies to both sides when no per-side overrides."""
         base_request["exit_rules"] = {
             "tp": None,
             "sl": None,
@@ -415,18 +432,15 @@ class TestRunMultiIndicatorBacktest:
                 "logic": "OR",
             },
         }
-        with (
-            patch("src.core.backtest_service.shared_data_provider") as mock_dp,
-            patch("src.core.backtest_service._flip_rule_conditions") as mock_flip,
-        ):
+        with patch("src.core.backtest_service.shared_data_provider") as mock_dp:
             mock_dp.fetch_data.return_value = df
             mock_dp.fetch_historical_data.return_value = None
-            run_multi_indicator_backtest(base_request)
+            result = run_multi_indicator_backtest(base_request)
 
-        mock_flip.assert_not_called()
+        assert isinstance(result, BacktestResult)
 
-    def test_opposite_signal_flips_only_missing_side_when_partial_explicit(self, df, base_request):
-        """Explicit signal_exit_long only: flip short entry for the short exit side."""
+    def test_opposite_signal_with_signal_exit_long_only_runs(self, df, base_request):
+        """Per-side signal_exit_long satisfies opposite_signal without signal_exit_short."""
         base_request["exit_rules"] = {
             "tp": None,
             "sl": None,
@@ -436,15 +450,12 @@ class TestRunMultiIndicatorBacktest:
                 "logic": "OR",
             },
         }
-        with (
-            patch("src.core.backtest_service.shared_data_provider") as mock_dp,
-            patch("src.core.backtest_service._flip_rule_conditions") as mock_flip,
-        ):
+        with patch("src.core.backtest_service.shared_data_provider") as mock_dp:
             mock_dp.fetch_data.return_value = df
             mock_dp.fetch_historical_data.return_value = None
-            run_multi_indicator_backtest(base_request)
+            result = run_multi_indicator_backtest(base_request)
 
-        mock_flip.assert_called_once_with(base_request["entry_rules"]["short"])
+        assert isinstance(result, BacktestResult)
 
     def test_max_holding_candles(self, df, base_request):
         base_request["exit_rules"] = {"tp": 2.0, "sl": 1.0, "max_holding_candles": 10}

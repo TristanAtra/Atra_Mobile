@@ -277,7 +277,17 @@ class TestToolRunMultiIndicatorBacktest:
                 entry_rules={
                     "long": {"conditions": [], "logic": "AND"},
                     "short": {"conditions": [], "logic": "AND"},
-                    "exit_rules": {"tp": 3.0, "sl": 1.5, "opposite_signal": True},
+                    "exit_rules": {
+                        "tp": 3.0,
+                        "sl": 1.5,
+                        "opposite_signal": True,
+                        "signal_exit": {
+                            "conditions": [
+                                {"id": "x1", "indicatorId": "ma-1", "condition": "ma_cross_down"},
+                            ],
+                            "logic": "OR",
+                        },
+                    },
                 },
             )
 

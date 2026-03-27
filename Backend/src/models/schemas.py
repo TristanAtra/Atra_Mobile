@@ -60,10 +60,8 @@ class ExitRules(BaseModel):
 
     Indicator-based exits use the same TradeRule shape as entry_rules (conditions + logic).
 
-    Precedence when opposite_signal is True (see run_multi_indicator_backtest):
-    - If signal_exit_long / signal_exit_short (or signal_exit for both) are provided,
-      those rules drive indicator exits; auto-flip-from-entry is not applied.
-    - If they are omitted, entry rules are flipped to opposites (legacy behavior).
+    When opposite_signal is True, indicator exits must be provided explicitly via
+    signal_exit and/or signal_exit_long / signal_exit_short (at least one non-empty rule).
     """
 
     tp: float | None = None

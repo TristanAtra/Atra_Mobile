@@ -414,9 +414,7 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
 
     # Extract exit rule parameters:
     # - If tp/sl/max_holding_candles are null/missing => DISABLED (no hidden defaults)
-    # - opposite_signal: when True, flip entry conditions to opposites unless signal_exit* is set
-    opposite_signal = exit_rules.get("opposite_signal", False)
-
+    # - opposite_signal: when True, indicator exits come only from signal_exit / signal_exit_long / signal_exit_short
     tp_value = exit_rules.get("tp", None)
     tp_pct = (float(tp_value) / 100.0) if tp_value is not None else None
 
@@ -426,6 +424,19 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
     signal_exit_rule = exit_rules.get("signal_exit", None)
     signal_exit_long = exit_rules.get("signal_exit_long", None)
     signal_exit_short = exit_rules.get("signal_exit_short", None)
+
+    if exit_rules.get("opposite_signal", False) and not (
+        _rule_has_conditions(signal_exit_rule)
+        or _rule_has_conditions(signal_exit_long)
+        or _rule_has_conditions(signal_exit_short)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "opposite_signal requires at least one of signal_exit, signal_exit_long, or "
+                "signal_exit_short with at least one condition"
+            ),
+        )
 
     max_holding_candles_value = exit_rules.get("max_holding_candles", None)
     max_holding_candles = int(max_holding_candles_value) if max_holding_candles_value is not None else None
@@ -507,15 +518,6 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
 
     # Single engine: used for entry signal generation, S/R level lookups, and signal-exit evaluation
     engine = MultiIndicatorEngine(df, indicators)
-
-    # Opposite signal exit: flip entry-side rules unless the client sent explicit indicator exits
-    if opposite_signal:
-        explicit_long = _rule_has_conditions(signal_exit_long) or _rule_has_conditions(signal_exit_rule)
-        explicit_short = _rule_has_conditions(signal_exit_short) or _rule_has_conditions(signal_exit_rule)
-        if not explicit_long:
-            signal_exit_long = _flip_rule_conditions(entry_rules.get("long", None))
-        if not explicit_short:
-            signal_exit_short = _flip_rule_conditions(entry_rules.get("short", None))
 
     has_any_signal_exit = any([signal_exit_rule, signal_exit_long, signal_exit_short])
 
