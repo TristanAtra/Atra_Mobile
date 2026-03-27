@@ -143,7 +143,7 @@ const Index = () => {
   const [sl, setSl] = useState<number | null>(null);
   const [oppositeSignal, setOppositeSignal] = useState(false);
   const [maxHoldingCandles, setMaxHoldingCandles] = useState<number | undefined>(undefined);
-  const [strategyStep, setStrategyStep] = useState<1 | 2 | 3>(1);
+  const [strategyStep, setStrategyStep] = useState<1 | 2>(1);
 
   // User's saved symbols for the symbol panel (persisted in user_app_state)
   const [savedSymbols, setSavedSymbols] = useState<SavedSymbol[]>([]);
@@ -339,7 +339,10 @@ const Index = () => {
       if (p.sl !== undefined) setSl(p.sl);
       if (p.oppositeSignal != null) setOppositeSignal(p.oppositeSignal);
       if (p.maxHoldingCandles !== undefined) setMaxHoldingCandles(p.maxHoldingCandles);
-      if (p.strategyStep != null) setStrategyStep(p.strategyStep);
+      if (p.strategyStep != null) {
+        // Persisted "3" was the old exit-only step; entry and exit now share step 2.
+        setStrategyStep(p.strategyStep === 3 ? 2 : p.strategyStep);
+      }
     }
     // Mark hydration complete (even if no payload — defaults are fine)
     // Batched with state setters above so the first query fires with the correct symbol.

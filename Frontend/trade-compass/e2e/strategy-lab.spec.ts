@@ -31,8 +31,8 @@ test.describe("Strategy Lab", () => {
       timeout: 10_000,
     });
 
-    // Step indicator shows "Step 1 of 3"
-    await expect(lab.getByText("Step 1 of 3")).toBeVisible();
+    // Step indicator shows "Step 1 of 2"
+    await expect(lab.getByText("Step 1 of 2")).toBeVisible();
 
     // Capital, Direction, and Indicators sections are visible
     await expect(lab.getByText("Capital (USD)")).toBeVisible();

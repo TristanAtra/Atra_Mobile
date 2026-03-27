@@ -46,5 +46,6 @@ export interface UserAppStatePayload {
   sl?: number | null;
   oppositeSignal?: boolean;
   maxHoldingCandles?: number;
+  /** 1 = setup, 2 = entry + exit. Legacy `3` is normalized to `2` on load. */
   strategyStep?: 1 | 2 | 3;
 }

@@ -6,7 +6,7 @@ import { login, getTestCredentials } from "./helpers/auth";
  *
  * Handles three hydration hazards:
  *  1. Hydration may close the dialog (restoring isOpen=false).
- *  2. Hydration may restore a later step (currentStep > 1).
+ *  2. Hydration may restore step 2 (entry + exit).
  *  3. Hydration may restore indicator chips that need clearing.
  *
  * Indicator chips are only rendered on Step 1, so we must navigate
@@ -28,7 +28,7 @@ async function resetToCleanStep1(page: Page): Promise<void> {
   // Navigate back to Step 1 if hydration restored a later step.
   // Use isVisible() (non-throwing, instant) before isEnabled() (waits for element).
   let safety = 5;
-  while (!(await lab.getByText("Step 1 of 3").isVisible()) && safety > 0) {
+  while (!(await lab.getByText("Step 1 of 2").isVisible()) && safety > 0) {
     const back = lab.getByRole("button", { name: "Back" });
     if ((await back.isVisible()) && (await back.isEnabled())) {
       await back.click();
@@ -90,14 +90,14 @@ test.describe.serial("Backtest", () => {
     // Wait for hydration, navigate to Step 1, and clear persisted indicators
     await resetToCleanStep1(page);
 
-    await expect(page.getByText("Step 1 of 3")).toBeVisible();
+    await expect(page.getByText("Step 1 of 2")).toBeVisible();
   });
 
   test("runs a backtest with SMA indicator and shows results", async ({ page }) => {
     const lab = page.getByRole("dialog", { name: "Strategy Lab" });
 
     // Verify we're on Step 1 and the dialog is ready
-    await expect(lab.getByText("Step 1 of 3")).toBeVisible();
+    await expect(lab.getByText("Step 1 of 2")).toBeVisible();
 
     const longCheckbox = lab.getByText("Buy (Long)").locator("..");
     await expect(longCheckbox.locator("input[type=checkbox]")).toBeChecked();
@@ -109,14 +109,11 @@ test.describe.serial("Backtest", () => {
     await expect(lab.getByText("SMA").first()).toBeVisible();
 
     await lab.getByRole("button", { name: "Next" }).click();
-    await expect(lab.getByText("Step 2 of 3")).toBeVisible();
+    await expect(lab.getByText("Step 2 of 2")).toBeVisible();
 
     // Add entry condition
     await lab.getByRole("button", { name: "Add Buy Condition" }).click();
     await expect(lab.getByText("MA Cross Up", { exact: false })).toBeVisible();
-
-    await lab.getByRole("button", { name: "Next" }).click();
-    await expect(lab.getByText("Step 3 of 3")).toBeVisible();
 
     // Run Backtest
     await lab.getByRole("button", { name: "Run Backtest" }).click();
@@ -134,7 +131,7 @@ test.describe.serial("Backtest", () => {
     const lab = page.getByRole("dialog", { name: "Strategy Lab" });
 
     // Verify we're on Step 1 and "Add" button is ready after clearing
-    await expect(lab.getByText("Step 1 of 3")).toBeVisible();
+    await expect(lab.getByText("Step 1 of 2")).toBeVisible();
     await expect(lab.getByRole("button", { name: "Add" })).toBeVisible();
 
     await lab.getByRole("button", { name: "Add" }).click();
@@ -142,7 +139,6 @@ test.describe.serial("Backtest", () => {
 
     await lab.getByRole("button", { name: "Next" }).click();
     await lab.getByRole("button", { name: "Add Buy Condition" }).click();
-    await lab.getByRole("button", { name: "Next" }).click();
     await lab.getByRole("button", { name: "Run Backtest" }).click();
 
     await expect(lab.getByText("Backtest results")).toBeVisible({ timeout: 30_000 });

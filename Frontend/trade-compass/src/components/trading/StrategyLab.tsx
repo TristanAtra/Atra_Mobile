@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
-import { Play, Loader2, TrendingUp, TrendingDown, Beaker, X } from "lucide-react";
+import { Play, Loader2, Beaker, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,7 +36,7 @@ interface StrategyLabProps {
   onLongRuleChange: Dispatch<SetStateAction<TradeRule>>;
   shortRule: TradeRule;
   onShortRuleChange: Dispatch<SetStateAction<TradeRule>>;
-  /** When "Exit on indicator signal" is on: per-side exit conditions (see Strategy Lab step 3). */
+  /** When "Exit on indicator signal" is on: per-side exit conditions (Strategy Lab step 2). */
   longExitRule: TradeRule;
   onLongExitRuleChange: Dispatch<SetStateAction<TradeRule>>;
   shortExitRule: TradeRule;
@@ -57,8 +57,8 @@ interface StrategyLabProps {
   onOppositeSignalChange: Dispatch<SetStateAction<boolean>>;
   maxHoldingCandles: number | undefined;
   onMaxHoldingCandlesChange: Dispatch<SetStateAction<number | undefined>>;
-  currentStep: 1 | 2 | 3;
-  onCurrentStepChange: Dispatch<SetStateAction<1 | 2 | 3>>;
+  currentStep: 1 | 2;
+  onCurrentStepChange: Dispatch<SetStateAction<1 | 2>>;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -346,7 +346,7 @@ export function StrategyLab({
   const assetLabel = assetClass === "forex" ? "Forex" : assetClass === "stock" ? "Stock" : "Crypto";
 
   const isStepComplete = useCallback(
-    (step: 1 | 2 | 3): boolean => {
+    (step: 1 | 2): boolean => {
       switch (step) {
         case 1: {
           const n = parseInt(lookbackBarsInput, 10);
@@ -360,8 +360,6 @@ export function StrategyLab({
           const shortOk = !tradeShort || shortRule.conditions.length >= 1;
           return longOk && shortOk;
         }
-        case 3:
-          return true; // Exit optional; Run enabled when step 3 and steps 1–2 complete
         default:
           return false;
       }
@@ -562,7 +560,7 @@ export function StrategyLab({
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Step indicator */}
         <div className="shrink-0 border-b border-border/50 px-4 py-2">
-          <p className="text-xs font-medium text-muted-foreground">Step {currentStep} of 3</p>
+          <p className="text-xs font-medium text-muted-foreground">Step {currentStep} of 2</p>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
@@ -681,105 +679,103 @@ export function StrategyLab({
             </div>
           )}
 
-          {/* Step 2: Entry conditions */}
+          {/* Step 2: Entry + exit conditions */}
           {currentStep === 2 && (
-            <div className="space-y-4">
-              <p className="text-xs text-muted-foreground">
-                Define when to enter a position. Add at least one condition per selected direction.
-              </p>
-              <div
-                className={cn(
-                  "grid gap-4",
-                  tradeLong && tradeShort ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
-                )}
-              >
-                {tradeLong && (
-                  <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
-                    <RuleBuilder
-                      label="Buy"
-                      labelColor="bullish"
-                      rule={longRule}
-                      indicators={indicators}
-                      filterDirection="long"
-                      onChange={setLongRule}
-                      addConditionLabel="Add Buy Condition"
-                      emptySlot={null}
-                    />
-                  </div>
-                )}
-                {tradeShort && (
-                  <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
-                    <RuleBuilder
-                      label="Sell"
-                      labelColor="bearish"
-                      rule={shortRule}
-                      indicators={indicators}
-                      filterDirection="short"
-                      onChange={setShortRule}
-                      addConditionLabel="Add Sell Condition"
-                      emptySlot={null}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Exit conditions + Run */}
-          {currentStep === 3 && (
-            <div className="space-y-4">
-              <p className="text-xs text-muted-foreground">
-                Define when to exit (TP, SL, indicator exit, or time limit). At least one is
-                recommended.
-              </p>
-              <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
-                <ExitRuleBuilder
-                  tp={tp}
-                  sl={sl}
-                  oppositeSignal={oppositeSignal}
-                  onTpChange={setTp}
-                  onSlChange={setSl}
-                  onOppositeSignalChange={setOppositeSignal}
-                  maxHoldingCandles={maxHoldingCandles}
-                  onMaxHoldingChange={setMaxHoldingCandles}
-                  indicatorExitSlot={
-                    <div
-                      className={cn(
-                        "grid gap-4",
-                        tradeLong && tradeShort ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
-                      )}
-                    >
-                      {tradeLong && (
-                        <div className="rounded-lg border border-border/30 bg-background/40 p-3">
-                          <RuleBuilder
-                            label="Close long"
-                            labelColor="bearish"
-                            rule={longExitRule}
-                            indicators={indicators}
-                            filterDirection="short"
-                            onChange={setLongExitRule}
-                            addConditionLabel="Add exit condition"
-                            emptySlot={null}
-                          />
-                        </div>
-                      )}
-                      {tradeShort && (
-                        <div className="rounded-lg border border-border/30 bg-background/40 p-3">
-                          <RuleBuilder
-                            label="Close short"
-                            labelColor="bullish"
-                            rule={shortExitRule}
-                            indicators={indicators}
-                            filterDirection="long"
-                            onChange={setShortExitRule}
-                            addConditionLabel="Add exit condition"
-                            emptySlot={null}
-                          />
-                        </div>
-                      )}
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <p className="text-xs text-muted-foreground">
+                  Define when to enter. Add at least one condition per selected direction.
+                </p>
+                <div
+                  className={cn(
+                    "grid gap-4",
+                    tradeLong && tradeShort ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
+                  )}
+                >
+                  {tradeLong && (
+                    <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
+                      <RuleBuilder
+                        label="Buy"
+                        labelColor="bullish"
+                        rule={longRule}
+                        indicators={indicators}
+                        filterDirection="long"
+                        onChange={setLongRule}
+                        addConditionLabel="Add Buy Condition"
+                        emptySlot={null}
+                      />
                     </div>
-                  }
-                />
+                  )}
+                  {tradeShort && (
+                    <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
+                      <RuleBuilder
+                        label="Sell"
+                        labelColor="bearish"
+                        rule={shortRule}
+                        indicators={indicators}
+                        filterDirection="short"
+                        onChange={setShortRule}
+                        addConditionLabel="Add Sell Condition"
+                        emptySlot={null}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-4">
+                <p className="text-xs text-muted-foreground">
+                  Define when to exit (TP, SL, indicator exit, or time limit). At least one is
+                  recommended.
+                </p>
+                <div className="rounded-lg border border-border/30 bg-secondary/20 p-3">
+                  <ExitRuleBuilder
+                    tp={tp}
+                    sl={sl}
+                    oppositeSignal={oppositeSignal}
+                    onTpChange={setTp}
+                    onSlChange={setSl}
+                    onOppositeSignalChange={setOppositeSignal}
+                    maxHoldingCandles={maxHoldingCandles}
+                    onMaxHoldingChange={setMaxHoldingCandles}
+                    indicatorExitSlot={
+                      <div
+                        className={cn(
+                          "grid gap-4",
+                          tradeLong && tradeShort ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1",
+                        )}
+                      >
+                        {tradeLong && (
+                          <div className="rounded-lg border border-border/30 bg-background/40 p-3">
+                            <RuleBuilder
+                              label="Close long"
+                              labelColor="bearish"
+                              rule={longExitRule}
+                              indicators={indicators}
+                              filterDirection="short"
+                              onChange={setLongExitRule}
+                              addConditionLabel="Add exit condition"
+                              emptySlot={null}
+                            />
+                          </div>
+                        )}
+                        {tradeShort && (
+                          <div className="rounded-lg border border-border/30 bg-background/40 p-3">
+                            <RuleBuilder
+                              label="Close short"
+                              labelColor="bullish"
+                              rule={shortExitRule}
+                              indicators={indicators}
+                              filterDirection="long"
+                              onChange={setShortExitRule}
+                              addConditionLabel="Add exit condition"
+                              emptySlot={null}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    }
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -800,12 +796,12 @@ export function StrategyLab({
             size="sm"
             className="text-xs"
             disabled={currentStep === 1}
-            onClick={() => setCurrentStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s))}
+            onClick={() => setCurrentStep((s) => (s > 1 ? ((s - 1) as 1 | 2) : s))}
           >
             Back
           </Button>
           <div className="flex items-center gap-2">
-            {currentStep < 3 && (
+            {currentStep < 2 && (
               <Button
                 type="button"
                 size="sm"
@@ -814,8 +810,7 @@ export function StrategyLab({
                 onClick={() => {
                   if (!isStepComplete(currentStep)) return;
                   if (currentStep === 1) toast.success("Setup complete");
-                  if (currentStep === 2) toast.success("Entry rules set");
-                  setCurrentStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s));
+                  setCurrentStep((s) => (s < 2 ? ((s + 1) as 1 | 2) : s));
                 }}
               >
                 Next
