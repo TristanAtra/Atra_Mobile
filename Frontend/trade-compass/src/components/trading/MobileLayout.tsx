@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useEffect } from "react";
+import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import {
   LayoutList,
   LogOut,
@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { TimeframePills } from "@/components/trading/TimeframePills";
-import { IndicatorToggleRow } from "@/components/trading/IndicatorToggleRow";
 import { MobileBottomPanel } from "@/components/trading/MobileBottomPanel";
 import { Button } from "@/components/ui/button";
 import { AtraLogo } from "@/components/AtraLogo";
@@ -18,7 +17,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { cn, getPriceDecimals } from "@/lib/utils";
 
 import type { ReactNode } from "react";
-import type { Candle, AssetClass, IndicatorType } from "@/types/trading";
+import type { Candle, AssetClass } from "@/types/trading";
 
 type PanelTab = "ai" | "lab";
 
@@ -28,8 +27,6 @@ interface MobileLayoutProps {
   onTimeframeChange: (tf: string) => void;
   candles: Candle[];
   assetClass: AssetClass;
-  activeIndicators: IndicatorType[];
-  onIndicatorToggle: (indicator: IndicatorType) => void;
   isLabOpen: boolean;
   onLabOpenChange: (open: boolean) => void;
   isAIPanelOpen: boolean;
@@ -52,8 +49,6 @@ export function MobileLayout({
   onTimeframeChange,
   candles,
   assetClass,
-  activeIndicators,
-  onIndicatorToggle,
   isLabOpen,
   onLabOpenChange,
   isAIPanelOpen,
@@ -72,6 +67,11 @@ export function MobileLayout({
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isPanelExpanded, setIsPanelExpanded] = useState(false);
 
+  // Keep a ref so the fullscreenchange listener always sees fresh state
+  // without needing to be re-registered on every render.
+  const isFullScreenRef = useRef(isFullScreen);
+  isFullScreenRef.current = isFullScreen;
+
   const activeTab: PanelTab | null = isAIPanelOpen ? "ai" : isLabOpen ? "lab" : null;
 
   const handleTabChange = useCallback(
@@ -82,42 +82,52 @@ export function MobileLayout({
     [onAIPanelOpenChange, onLabOpenChange],
   );
 
-  const handleToggleFullScreen = useCallback(() => {
-    setIsFullScreen((prev) => {
-      if (!prev) {
-        onAIPanelOpenChange(false);
-        onLabOpenChange(false);
-        setIsPanelExpanded(false);
+  const handleEnterFullScreen = useCallback(async () => {
+    onAIPanelOpenChange(false);
+    onLabOpenChange(false);
+    setIsPanelExpanded(false);
+    setIsFullScreen(true);
+    try {
+      // Native fullscreen is required before orientation lock will be granted.
+      await document.documentElement.requestFullscreen();
+      if (screen.orientation && "lock" in screen.orientation) {
+        await (screen.orientation as ScreenOrientation).lock("landscape");
       }
-      return !prev;
-    });
+    } catch {
+      // Browser fullscreen or orientation lock not supported — in-app view still works.
+    }
   }, [onAIPanelOpenChange, onLabOpenChange]);
 
-  // Lock orientation to landscape when in fullscreen chart mode
+  const handleExitFullScreen = useCallback(async () => {
+    setIsFullScreen(false);
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore failures (e.g. already exited)
+    }
+  }, []);
+
+  const handleToggleFullScreen = useCallback(() => {
+    if (isFullScreenRef.current) {
+      void handleExitFullScreen();
+    } else {
+      void handleEnterFullScreen();
+    }
+  }, [handleEnterFullScreen, handleExitFullScreen]);
+
+  // Sync React state when the browser exits fullscreen externally
+  // (e.g. Escape key on desktop, Android back button).
   useEffect(() => {
-    if (!isFullScreen) return;
-
-    const lockOrientation = async () => {
-      try {
-        if (screen.orientation && "lock" in screen.orientation) {
-          await (screen.orientation as ScreenOrientation).lock("landscape");
-        }
-      } catch {
-        // Orientation lock not supported or not allowed
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement && isFullScreenRef.current) {
+        setIsFullScreen(false);
       }
     };
-    lockOrientation();
-
-    return () => {
-      try {
-        if (screen.orientation && "unlock" in screen.orientation) {
-          screen.orientation.unlock();
-        }
-      } catch {
-        // Ignore unlock failures
-      }
-    };
-  }, [isFullScreen]);
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
 
   // Close expanded panel when tab is closed
   useEffect(() => {
@@ -284,14 +294,6 @@ export function MobileLayout({
               </div>
             </div>
           </div>
-
-          {/* Indicator quick-toggle row */}
-          <IndicatorToggleRow
-            label="Overlays"
-            hint="Preview is price only. Full chart shows candles and overlays. Synced with Strategy Lab."
-            activeIndicators={activeIndicators}
-            onToggle={onIndicatorToggle}
-          />
         </div>
       )}
 

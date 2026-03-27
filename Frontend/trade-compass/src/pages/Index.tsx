@@ -1311,12 +1311,6 @@ const Index = () => {
           onTimeframeChange={handleTimeframeChange}
           candles={candles}
           assetClass={assetClass}
-          activeIndicators={activeIndicators}
-          onIndicatorToggle={(indicator) => {
-            handleChartIndicatorsChange((prev) =>
-              prev.includes(indicator) ? prev.filter((i) => i !== indicator) : [...prev, indicator],
-            );
-          }}
           isLabOpen={isLabOpen}
           onLabOpenChange={(open) => {
             if (open) track("strategy_lab_opened");

@@ -13,6 +13,7 @@ import { Loader2 } from "lucide-react";
 import { cn, getPriceDecimals } from "@/lib/utils";
 
 const NY_OFFSET_SECONDS = -5 * 60 * 60;
+const LINE_COLOR = "#3b82f6";
 
 function toLineData(candles: Candle[]): LineData[] {
   return candles.map((c) => ({
@@ -46,16 +47,9 @@ export function MobileLineChart({ data, isLoading, assetClass, className }: Mobi
     return getPriceDecimals(data, data.length > 0 ? data[0].close : undefined, assetClass);
   }, [data, assetClass]);
 
-  const isPositive = useMemo(() => {
-    if (data.length < 2) return true;
-    return data[data.length - 1].close >= data[0].close;
-  }, [data]);
-
   const priceDecimalsRef = useRef(priceDecimals);
-  const isPositiveRef = useRef(isPositive);
   const dataRef = useRef(data);
   priceDecimalsRef.current = priceDecimals;
-  isPositiveRef.current = isPositive;
   dataRef.current = data;
 
   useEffect(() => {
@@ -88,8 +82,6 @@ export function MobileLineChart({ data, isLoading, assetClass, className }: Mobi
       if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
 
       const pd = priceDecimalsRef.current;
-      const pos = isPositiveRef.current;
-      const lineColor = pos ? "#22c55e" : "#ef4444";
 
       const chart = createChart(container, {
         width: container.clientWidth,
@@ -125,7 +117,7 @@ export function MobileLineChart({ data, isLoading, assetClass, className }: Mobi
       });
 
       const series = chart.addLineSeries({
-        color: lineColor,
+        color: LINE_COLOR,
         lineWidth: 2 as LineWidth,
         priceLineVisible: false,
         lastValueVisible: true,
@@ -166,20 +158,18 @@ export function MobileLineChart({ data, isLoading, assetClass, className }: Mobi
     };
   }, [mounted, applyChartSize]);
 
-  // Line color and price format without recreating the chart.
+  // Price format update without recreating the chart.
   useEffect(() => {
     const series = seriesRef.current;
     if (!series) return;
-    const lineColor = isPositive ? "#22c55e" : "#ef4444";
     series.applyOptions({
-      color: lineColor,
       priceFormat: {
         type: "custom",
         formatter: (price: number) => price.toFixed(priceDecimals),
         minMove: priceDecimals >= 4 ? 0.0001 : 0.01,
       },
     });
-  }, [isPositive, priceDecimals]);
+  }, [priceDecimals]);
 
   // Push OHLC data and refit time + price scales.
   useEffect(() => {
