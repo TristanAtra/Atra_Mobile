@@ -43,6 +43,7 @@ import type { AIStrategyConfig } from "@/types/ai";
 import type { SavedSymbol, UserAppStatePayload } from "@/types/userAppState";
 import { MobileLayout } from "@/components/trading/MobileLayout";
 import { MobileLineChart } from "@/components/trading/MobileLineChart";
+import { syncStrategyIndicatorsWithChart } from "@/lib/chartIndicatorSync";
 import { cn, fillNullOhlcWithNeighborMean } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -999,13 +1000,44 @@ const Index = () => {
     [handleSyncAllIndicators, symbol, timeframe],
   );
 
+  const handleChartIndicatorsChange = useCallback(
+    (next: IndicatorType[] | ((prev: IndicatorType[]) => IndicatorType[])) => {
+      setActiveIndicators((prev) => {
+        const resolved = typeof next === "function" ? next(prev) : next;
+        setStrategyIndicators((labPrev) =>
+          syncStrategyIndicatorsWithChart(labPrev, resolved, {
+            rsiParams,
+            macdParams,
+            bollingerParams,
+            emaParams,
+            smaParams,
+            atrParams,
+            donchianParams,
+            williamsParams,
+          }),
+        );
+        return resolved;
+      });
+    },
+    [
+      rsiParams,
+      macdParams,
+      bollingerParams,
+      emaParams,
+      smaParams,
+      atrParams,
+      donchianParams,
+      williamsParams,
+    ],
+  );
+
   const controlBarSharedProps = {
     symbol,
     onSymbolChange: handleSymbolChange,
     timeframe,
     onTimeframeChange: handleTimeframeChange,
     activeIndicators,
-    onIndicatorsChange: setActiveIndicators,
+    onIndicatorsChange: handleChartIndicatorsChange,
     smaParams,
     onSmaParamsChange: setSmaParams,
     showSRLines,
@@ -1281,11 +1313,9 @@ const Index = () => {
           assetClass={assetClass}
           activeIndicators={activeIndicators}
           onIndicatorToggle={(indicator) => {
-            if (activeIndicators.includes(indicator)) {
-              setActiveIndicators(activeIndicators.filter((i) => i !== indicator));
-            } else {
-              setActiveIndicators([...activeIndicators, indicator]);
-            }
+            handleChartIndicatorsChange((prev) =>
+              prev.includes(indicator) ? prev.filter((i) => i !== indicator) : [...prev, indicator],
+            );
           }}
           isLabOpen={isLabOpen}
           onLabOpenChange={(open) => {

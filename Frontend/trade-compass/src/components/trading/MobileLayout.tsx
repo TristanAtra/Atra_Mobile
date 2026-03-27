@@ -286,7 +286,12 @@ export function MobileLayout({
           </div>
 
           {/* Indicator quick-toggle row */}
-          <IndicatorToggleRow activeIndicators={activeIndicators} onToggle={onIndicatorToggle} />
+          <IndicatorToggleRow
+            label="Overlays"
+            hint="Preview is price only. Full chart shows candles and overlays. Synced with Strategy Lab."
+            activeIndicators={activeIndicators}
+            onToggle={onIndicatorToggle}
+          />
         </div>
       )}
 

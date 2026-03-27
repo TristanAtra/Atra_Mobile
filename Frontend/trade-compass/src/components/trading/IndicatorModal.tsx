@@ -132,95 +132,17 @@ export function IndicatorModal({
     setFavorites((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
   };
 
-  // Get default params for indicator type
-  const getDefaultParams = (type: MultiIndicatorType): IndicatorConfig["params"] => {
-    switch (type) {
-      case "rsi":
-        return {
-          rsi_period: rsiParams.period,
-          overbought: rsiParams.overbought,
-          oversold: rsiParams.oversold,
-        };
-      case "macd":
-        return {
-          fast_ema: macdParams.fast,
-          slow_ema: macdParams.slow,
-          signal_period: macdParams.signal,
-        };
-      case "boll":
-        return { bb_period: bollingerParams.period, bb_std: bollingerParams.std };
-      case "ma":
-        return { fast_period: smaParams.fast, slow_period: smaParams.slow };
-      case "ema":
-        return { fast_period: emaParams.fast, slow_period: emaParams.slow };
-      case "atr":
-        return { atr_period: 14 };
-      case "sr":
-        return { sensitivity: 0.5, style: "breakout" };
-      default:
-        return {};
-    }
-  };
-
-  // Get label for indicator type
-  const getIndicatorLabel = (type: MultiIndicatorType): string => {
-    const labels: Record<MultiIndicatorType, string> = {
-      rsi: "RSI",
-      macd: "MACD",
-      boll: "Bollinger Bands",
-      ma: "SMA",
-      ema: "EMA",
-      atr: "ATR",
-      sr: "Support/Resistance",
-    };
-    return labels[type] || type;
-  };
-
-  // Add indicator to Strategy Lab
-  const addToStrategyLab = (type: MultiIndicatorType) => {
-    const newConfig: IndicatorConfig = {
-      id: `${type}-${Date.now()}`,
-      type,
-      label: getIndicatorLabel(type),
-      params: getDefaultParams(type),
-    };
-    onStrategyIndicatorsChange([...strategyIndicators, newConfig]);
-  };
-
-  // Remove indicator from Strategy Lab
-  const removeFromStrategyLab = (type: MultiIndicatorType) => {
-    onStrategyIndicatorsChange(strategyIndicators.filter((ind) => ind.type !== type));
-  };
-
-  // Handle indicator click - toggle on/off
+  // Chart toggle updates Strategy Lab via parent's onToggleIndicator (Index handleChartIndicatorsChange).
   const handleIndicatorClick = (indicator: IndicatorDefinition) => {
     const isActive = isIndicatorActive(indicator);
 
     if (indicator.type === "ma") {
-      if (isActive) {
-        onToggleIndicator("sma", false);
-        removeFromStrategyLab("ma");
-      } else {
-        onToggleIndicator("sma", true);
-        addToStrategyLab("ma");
-      }
+      onToggleIndicator("sma", !isActive);
     } else if (indicator.type === "boll") {
-      if (isActive) {
-        onToggleIndicator("bollinger", false);
-        removeFromStrategyLab("boll");
-      } else {
-        onToggleIndicator("bollinger", true);
-        addToStrategyLab("boll");
-      }
+      onToggleIndicator("bollinger", !isActive);
     } else {
       const chartType = indicator.type as IndicatorType;
-      if (isActive) {
-        onToggleIndicator(chartType, false);
-        removeFromStrategyLab(indicator.type);
-      } else {
-        onToggleIndicator(chartType, true);
-        addToStrategyLab(indicator.type);
-      }
+      onToggleIndicator(chartType, !isActive);
     }
   };
 
