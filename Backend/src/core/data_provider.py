@@ -121,7 +121,7 @@ class DataProvider:
         return symbol.replace(":", "_").replace("/", "_").upper()
 
     def _timeframe_file_key(self, timeframe_str: str) -> str:
-        """Canonical file key for timeframe: one of 1m, 5m, 15m, 1h, 4h, 1d, 1w (matches backfill)."""
+        """Canonical file key for timeframe: 1m, 5m, 15m, 30m, 1h, 4h, 1d, 1w (matches backfill)."""
         mult, span = self._parse_timeframe(timeframe_str)
         if span == "minute":
             req = f"{mult}m"
@@ -131,7 +131,7 @@ class DataProvider:
             req = f"{mult}d"
         else:
             req = f"{mult}w"
-        canonical = ("1m", "5m", "15m", "1h", "4h", "1d", "1w")
+        canonical = ("1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w")
         return req if req in canonical else "1h"
 
     def _refresh_historical_tail(self, normalized_symbol: str, timeframe_str: str) -> None:
@@ -691,7 +691,7 @@ class DataProvider:
         """
         Parse timeframe string into a numeric (multiplier, timespan) tuple for internal math.
 
-        Supported by app: 1m, 5m, 15m, 1h, 4h, 1d, 1w (plus loose variants like '15 min', '1 hour').
+        Supported by app: 1m, 5m, 15m, 30m, 1h, 4h, 1d, 1w (plus loose variants like '15 min', '1 hour').
         Returns:
             (multiplier:int, timespan:str) where timespan in {'minute','hour','day','week'}
         """
@@ -747,10 +747,10 @@ class DataProvider:
     def _get_max_lookback_days(self, timeframe_str: str) -> int:
         """
         Return max lookback days for a timeframe to keep payloads manageable.
-        1m=10, 5m=30, 15m=60, rest (1h, 4h, 1d, 1w)=120.
+        1m=10, 5m=30, 15m=60, 30m=90, rest (1h, 4h, 1d, 1w)=120.
         """
         tf_key = self._tf_key(timeframe_str)
-        limits = {"1m": 10, "5m": 30, "15m": 60}
+        limits = {"1m": 10, "5m": 30, "15m": 60, "30m": 90}
         return limits.get(tf_key, 120)
 
     @staticmethod

@@ -2,7 +2,7 @@
 Backfill historical OHLCV data from Polygon.io into the configured store (file or Supabase).
 Uses HISTORICAL_STORE_BACKEND: "file" -> historical_data/*.parquet, "supabase" -> ohlcv_bars table.
 Supports multiple symbols in one run: for each symbol, fetches all timeframes then moves to the next.
-Timeframes: 1m, 5m, 15m, 1h, 4h, 1d, 1w.
+Timeframes: 1m, 5m, 15m, 30m, 1h, 4h, 1d, 1w.
 
 Run from Backend directory (set HISTORICAL_STORE_BACKEND=supabase to backfill into Supabase):
   python scripts/backfill_historical.py
@@ -68,7 +68,7 @@ SYMBOLS = [
     "PFE",
     "COIN",
 ]
-TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1d", "1w"]
+TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"]
 DAYS = getattr(settings, "HISTORICAL_LOOKBACK_DAYS", 365)
 # Polygon returns up to 50k bars per request; chunk 1m into 120-day windows to stay safe
 CHUNK_DAYS_1M = 120

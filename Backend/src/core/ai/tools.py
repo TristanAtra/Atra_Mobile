@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from src.core.ai.context_builder import prepare_market_context
 from src.core.backtest_service import run_legacy_backtest, run_multi_indicator_backtest
 from src.core.dependencies import shared_data_provider, shared_news_provider
+from src.core.validation import VALID_TIMEFRAMES
 from src.models.schemas import BacktestRequest, MultiIndicatorBacktestParams
 
 logger = logging.getLogger(__name__)
@@ -29,7 +30,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-_VALID_TIMEFRAMES = frozenset({"1h", "4h", "1d", "1w"})
+_VALID_TIMEFRAMES = VALID_TIMEFRAMES
 _VALID_STRATEGIES = frozenset({"ma_cross", "breakout", "rsi", "macd"})
 _VALID_ASSET_CLASSES = frozenset({"forex", "stock", "crypto"})
 

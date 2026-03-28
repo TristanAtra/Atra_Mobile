@@ -14,7 +14,7 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 TABLE_NAME = "ohlcv_bars"
-CANONICAL_TIMEFRAMES = ("1m", "5m", "15m", "1h", "4h", "1d", "1w")
+CANONICAL_TIMEFRAMES = ("1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w")
 OHLCV_COLUMNS = ["open", "high", "low", "close", "volume"]
 # Max bars for initial chart load (read). Kept small because the frontend lazy-loads older bars on scroll.
 INITIAL_LOAD_LIMIT = 1000

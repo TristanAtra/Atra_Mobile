@@ -401,21 +401,20 @@ export interface Indicator {
   color?: string;
 }
 
-// Timeframe Options (full list; use TIMEFRAMES_VISIBLE for UI — 1m/5m/15m can be re-enabled when stable)
+// Timeframe Options (full list; use TIMEFRAMES_VISIBLE for UI — 1m hidden until stable)
 export const TIMEFRAMES = [
   { value: "1m", label: "1m" },
   { value: "5m", label: "5m" },
   { value: "15m", label: "15m" },
+  { value: "30m", label: "30m" },
   { value: "1h", label: "1H" },
   { value: "4h", label: "4H" },
   { value: "1d", label: "1D" },
   { value: "1w", label: "1W" },
 ] as const;
 
-/** Timeframes shown in the UI. Excludes 1m, 5m, 15m until stable. To re-enable: filter only "1m" or include 5m/15m. */
-export const TIMEFRAMES_VISIBLE = TIMEFRAMES.filter(
-  (tf) => tf.value !== "1m" && tf.value !== "5m" && tf.value !== "15m",
-);
+/** Timeframes shown in the main chart UI. Excludes 1m until stable. */
+export const TIMEFRAMES_VISIBLE = TIMEFRAMES.filter((tf) => tf.value !== "1m");
 
 // Indicators available for strategy lab (synced with chart)
 export const STRATEGY_INDICATORS: { value: StrategyType; label: string }[] = [

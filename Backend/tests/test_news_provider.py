@@ -6,6 +6,7 @@ All HTTP calls are mocked — no real API calls are made.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -13,6 +14,12 @@ import requests
 
 from src.core.news_provider import _CACHE_TTL_SECONDS, NewsProvider
 from src.models.news_schemas import NewsArticle
+
+
+def _recent_utc_iso(hours_ago: float = 1.0) -> str:
+    """ISO timestamp within NEWS_MAX_AGE_HOURS (fixtures must stay fresh vs. wall clock)."""
+    return (datetime.now(UTC) - timedelta(hours=hours_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -26,7 +33,7 @@ POLYGON_NEWS_RESPONSE = {
             "id": "abc123",
             "title": "Apple Beats Q3 Earnings",
             "description": "Strong revenue growth and services expansion.",
-            "published_utc": "2026-03-24T10:00:00Z",
+            "published_utc": _recent_utc_iso(1),
             "article_url": "https://example.com/apple-q3",
             "publisher": {"name": "Benzinga", "homepage_url": "https://benzinga.com"},
             "tickers": ["AAPL"],
@@ -43,7 +50,7 @@ POLYGON_NEWS_RESPONSE = {
             "id": "def456",
             "title": "Fed Holds Rates Steady",
             "description": "Central bank maintains current rates.",
-            "published_utc": "2026-03-23T14:00:00Z",
+            "published_utc": _recent_utc_iso(2),
             "article_url": "https://example.com/fed-rates",
             "publisher": {"name": "Reuters"},
             "tickers": ["AAPL", "MSFT"],
@@ -60,7 +67,7 @@ POLYGON_NEWS_RESPONSE = {
             "id": "ghi789",
             "title": "iPhone Sales Slow in China",
             "description": "Declining market share in key region.",
-            "published_utc": "2026-03-22T08:00:00Z",
+            "published_utc": _recent_utc_iso(80),
             "article_url": "https://example.com/iphone-china",
             "publisher": {"name": "CNBC"},
             "tickers": ["AAPL"],
@@ -146,7 +153,7 @@ class TestFetchNewsHappyPath:
                 {
                     "title": "SourceA 1",
                     "description": "d1",
-                    "published_utc": "2026-03-24T10:00:00Z",
+                    "published_utc": _recent_utc_iso(1),
                     "article_url": "https://example.com/a1",
                     "publisher": {"name": "SourceA"},
                     "tickers": ["AAPL"],
@@ -155,7 +162,7 @@ class TestFetchNewsHappyPath:
                 {
                     "title": "SourceA 2",
                     "description": "d2",
-                    "published_utc": "2026-03-24T09:00:00Z",
+                    "published_utc": _recent_utc_iso(2),
                     "article_url": "https://example.com/a2",
                     "publisher": {"name": "SourceA"},
                     "tickers": ["AAPL"],
@@ -164,7 +171,7 @@ class TestFetchNewsHappyPath:
                 {
                     "title": "SourceA 3",
                     "description": "d3",
-                    "published_utc": "2026-03-24T08:00:00Z",
+                    "published_utc": _recent_utc_iso(3),
                     "article_url": "https://example.com/a3",
                     "publisher": {"name": "SourceA"},
                     "tickers": ["AAPL"],
@@ -173,7 +180,7 @@ class TestFetchNewsHappyPath:
                 {
                     "title": "SourceB 1",
                     "description": "d4",
-                    "published_utc": "2026-03-24T07:00:00Z",
+                    "published_utc": _recent_utc_iso(4),
                     "article_url": "https://example.com/b1",
                     "publisher": {"name": "SourceB"},
                     "tickers": ["AAPL"],
@@ -396,7 +403,7 @@ class TestSentimentExtraction:
                 {
                     "title": "Generic News",
                     "description": "No insights.",
-                    "published_utc": "2026-03-24T10:00:00Z",
+                    "published_utc": _recent_utc_iso(1),
                     "article_url": "https://example.com/generic",
                     "publisher": {"name": "Source"},
                     "tickers": ["AAPL"],
@@ -421,7 +428,7 @@ class TestSentimentExtraction:
                 {
                     "title": "Multi-ticker Article",
                     "description": "Discusses both AAPL and MSFT.",
-                    "published_utc": "2026-03-24T10:00:00Z",
+                    "published_utc": _recent_utc_iso(1),
                     "article_url": "https://example.com/multi",
                     "publisher": {"name": "Source"},
                     "tickers": ["AAPL", "MSFT"],

@@ -63,7 +63,7 @@ class TestValidateSymbol:
 
 
 class TestValidateTimeframe:
-    @pytest.mark.parametrize("tf", ["1m", "5m", "15m", "1h", "4h", "1d", "1w"])
+    @pytest.mark.parametrize("tf", ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"])
     def test_valid_timeframes(self, tf: str) -> None:
         assert validate_timeframe(tf) == tf
 

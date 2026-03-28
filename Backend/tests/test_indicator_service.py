@@ -50,6 +50,12 @@ class TestTimeframeSeconds:
     def test_five_minutes(self):
         assert timeframe_seconds("5m") == 300
 
+    def test_fifteen_minutes(self):
+        assert timeframe_seconds("15m") == 900
+
+    def test_thirty_minutes(self):
+        assert timeframe_seconds("30m") == 1800
+
     def test_hour(self):
         assert timeframe_seconds("1h") == 3600
 

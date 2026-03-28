@@ -60,7 +60,7 @@ def main() -> None:
         symbol = symbol_dir.name  # e.g. AAPL.US (safe form used as folder name)
         for path in sorted(symbol_dir.glob("*.parquet")):
             timeframe = path.stem  # e.g. 1h, 1d
-            if timeframe not in ("1m", "5m", "15m", "1h", "4h", "1d", "1w"):
+            if timeframe not in ("1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"):
                 log.debug("Skipping %s (non-canonical timeframe)", path)
                 continue
             try:

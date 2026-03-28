@@ -9,7 +9,7 @@ code path (file store, cache, data provider, routers).
 import re
 from pathlib import Path
 
-VALID_TIMEFRAMES = frozenset({"1m", "5m", "15m", "1h", "4h", "1d", "1w"})
+VALID_TIMEFRAMES = frozenset({"1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"})
 
 # Symbols may contain A-Z, 0-9, colon (C:USDJPY, X:BTCUSD), dot (BRK.B),
 # and hyphen (BRK-B legacy form that DataProvider normalises).
@@ -37,8 +37,8 @@ def validate_symbol(symbol: str) -> str:
 def validate_timeframe(timeframe: str) -> str:
     """Return the canonical timeframe or raise ``ValueError``.
 
-    Only accepts the seven canonical forms used by the data layer
-    (``1m``, ``5m``, ``15m``, ``1h``, ``4h``, ``1d``, ``1w``).
+    Only accepts the canonical forms used by the data layer
+    (``1m``, ``5m``, ``15m``, ``30m``, ``1h``, ``4h``, ``1d``, ``1w``).
     """
     timeframe = timeframe.strip().lower()
     if timeframe not in VALID_TIMEFRAMES:

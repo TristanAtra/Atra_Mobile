@@ -260,10 +260,12 @@ class TestInputValidation:
     def test_validate_timeframe_valid(self):
         assert _validate_timeframe("1d") == "1d"
         assert _validate_timeframe("1H") == "1h"
+        assert _validate_timeframe("5m") == "5m"
+        assert _validate_timeframe("30m") == "30m"
 
     def test_validate_timeframe_invalid(self):
         with pytest.raises(ValueError, match="Invalid timeframe"):
-            _validate_timeframe("5m")
+            _validate_timeframe("2h")
 
     def test_run_backtest_invalid_strategy(self):
         result = tool_run_backtest(symbol="AAPL", timeframe="1d", strategy="invalid_strat")
@@ -271,7 +273,7 @@ class TestInputValidation:
         assert "Invalid strategy" in result["error"]
 
     def test_run_backtest_invalid_timeframe(self):
-        result = tool_run_backtest(symbol="AAPL", timeframe="5m", strategy="rsi")
+        result = tool_run_backtest(symbol="AAPL", timeframe="2h", strategy="rsi")
         assert "error" in result
         assert "Invalid timeframe" in result["error"]
 
