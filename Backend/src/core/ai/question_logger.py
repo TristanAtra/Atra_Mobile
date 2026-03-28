@@ -61,6 +61,10 @@ def log_ai_question(
         inserted = result.data
         if inserted and isinstance(inserted, list) and len(inserted) > 0:
             return inserted[0].get("id")
+        logger.warning(
+            "ai_question_log insert returned no data (check RLS policies) for endpoint=%s",
+            endpoint,
+        )
         return None
     except Exception as exc:
         logger.warning(

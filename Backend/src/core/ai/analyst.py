@@ -65,6 +65,28 @@ _FINANCE_KEYWORDS = frozenset(
         "ticker",
         "portfolio",
         "risk",
+        # Introductory/company questions about the current symbol are finance-related
+        "company",
+        "companies",
+        "business",
+        "sector",
+        "industry",
+        "revenue",
+        "profit",
+        "share",
+        "shares",
+        "dividend",
+        "dividends",
+        "valuation",
+        "invest",
+        "investing",
+        "investment",
+        "analyst",
+        "analysts",
+        "forecast",
+        "guidance",
+        "introduce",
+        "overview",
     }
 )
 

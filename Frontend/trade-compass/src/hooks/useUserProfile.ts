@@ -66,6 +66,9 @@ export function useUserProfile(): UseUserProfileReturn {
       queryClient.setQueryData(PROFILE_QUERY_KEY, data);
       logger.log("User profile saved successfully");
     },
+    onError: (err) => {
+      logger.warn("Failed to save user profile:", err);
+    },
   });
 
   return {

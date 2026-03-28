@@ -48,17 +48,16 @@ def get_user_profile(request: Request) -> UserProfileResponse:
             client.table("user_trading_profile")
             .select("*")
             .eq("user_id", user_id)
-            .maybeSingle()
             .execute()
         )
     except Exception as exc:
         logger.exception("Failed to fetch user profile for %s: %s", user_id, exc)
         raise HTTPException(status_code=500, detail="Failed to fetch profile") from exc
 
-    if result.data is None:
+    if not result.data:
         raise HTTPException(status_code=404, detail="Profile not found")
 
-    row = result.data
+    row = result.data[0]
     return UserProfileResponse(
         user_id=row["user_id"],
         experience_level=row.get("experience_level"),

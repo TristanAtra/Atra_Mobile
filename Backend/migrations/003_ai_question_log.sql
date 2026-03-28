@@ -1,5 +1,9 @@
 -- Migration 003: AI question logging and feedback
 -- Tracks every AI interaction with optional thumbs up/down rating.
+--
+-- Backend uses SUPABASE_SERVICE_ROLE_KEY which bypasses RLS.
+-- If using anon key, add: ALTER TABLE ai_question_log ENABLE ROW LEVEL SECURITY;
+-- and create appropriate policies.
 
 CREATE TABLE IF NOT EXISTS ai_question_log (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

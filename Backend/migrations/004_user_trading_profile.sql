@@ -1,6 +1,9 @@
--- Migration: 003_user_trading_profile
+-- Migration: 004_user_trading_profile
 -- User trading profile for personalizing AI responses.
--- NOTE: If Phase 2 (question logging) also uses 003, rename one to 004 at merge time.
+--
+-- Backend uses SUPABASE_SERVICE_ROLE_KEY which bypasses RLS.
+-- If using anon key, add: ALTER TABLE user_trading_profile ENABLE ROW LEVEL SECURITY;
+-- and create appropriate policies.
 
 CREATE TABLE user_trading_profile (
   user_id uuid PRIMARY KEY,

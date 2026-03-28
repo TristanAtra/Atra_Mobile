@@ -2,7 +2,6 @@ import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/analytics";
 import {
-  FileText,
   LayoutList,
   LogOut,
   Plus,
@@ -17,7 +16,6 @@ import { TradingChart } from "@/components/trading/TradingChart";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { StrategyLab } from "@/components/trading/StrategyLab";
 import { AIChat } from "@/components/trading/AIChat";
-import { FullAnalysisPanel } from "@/components/trading/FullAnalysisPanel";
 import { OnboardingModal } from "@/components/trading/OnboardingModal";
 import { ChartLoadingOverlay } from "@/components/ui/chart-loading-overlay";
 import { Button } from "@/components/ui/button";
@@ -60,6 +58,7 @@ import { MobileLayout } from "@/components/trading/MobileLayout";
 import { MobileLineChart } from "@/components/trading/MobileLineChart";
 import { syncStrategyIndicatorsWithChart } from "@/lib/chartIndicatorSync";
 import { cn, fillNullOhlcWithNeighborMean } from "@/lib/utils";
+import { logger } from "@/lib/logger";
 import { toast } from "sonner";
 
 // Symbol list for left panel (Phase 2: extend with more symbols later)
@@ -106,7 +105,6 @@ const Index = () => {
   const [isSymbolPanelOpen, setIsSymbolPanelOpen] = useState(false);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [isAIPanelOpen, setIsAIPanelOpen] = useState(false);
-  const [isFullAnalysisPanelOpen, setIsFullAnalysisPanelOpen] = useState(false);
   const fullAnalysisMutation = useFullAnalysis();
 
   // Chart loading overlay state - blocks UI during symbol/timeframe changes
@@ -569,8 +567,12 @@ const Index = () => {
 
   const handleOnboardingComplete = useCallback(
     async (profile: import("@/types/userProfile").UserProfile) => {
+      try {
+        await saveProfile(profile);
+      } catch (err) {
+        logger.warn("Failed to save profile on onboarding complete:", err);
+      }
       setIsOnboardingOpen(false);
-      await saveProfile(profile).catch(() => {});
       await saveAppState({ ...stateToSaveRef.current, onboarding_dismissed: true }).catch(() => {});
     },
     [saveProfile, saveAppState],
@@ -578,10 +580,14 @@ const Index = () => {
 
   const handleOnboardingSkip = useCallback(
     async (profile: import("@/types/userProfile").UserProfile) => {
-      setIsOnboardingOpen(false);
       if (Object.keys(profile).length > 0) {
-        await saveProfile(profile).catch(() => {});
+        try {
+          await saveProfile(profile);
+        } catch (err) {
+          logger.warn("Failed to save profile on onboarding skip:", err);
+        }
       }
+      setIsOnboardingOpen(false);
       await saveAppState({ ...stateToSaveRef.current, onboarding_dismissed: true }).catch(() => {});
     },
     [saveProfile, saveAppState],
@@ -1195,6 +1201,15 @@ const Index = () => {
       timeframe={timeframe}
       onApplyStrategy={handleAIApplyStrategy}
       userProfile={userProfile}
+      onRunFullAnalysis={() =>
+        fullAnalysisMutation.mutate({
+          symbol,
+          timeframe,
+          user_profile: userProfile ?? undefined,
+        })
+      }
+      fullAnalysisResult={fullAnalysisMutation.data ?? null}
+      isFullAnalysisLoading={fullAnalysisMutation.isPending}
     />
   );
 
@@ -1454,20 +1469,6 @@ const Index = () => {
           </Button>
         </div>
 
-        <div className="border-l border-border/50 pl-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setIsFullAnalysisPanelOpen((prev) => !prev);
-            }}
-            className="h-7 gap-1.5 px-2 text-xs"
-          >
-            <FileText className="h-3.5 w-3.5 text-primary" />
-            <span>Full Analysis</span>
-          </Button>
-        </div>
-
         <div className="ml-auto flex items-center gap-1">
           <Button
             variant="ghost"
@@ -1493,31 +1494,6 @@ const Index = () => {
 
       {/* ── Desktop Main content ─────────────────────────────────── */}
       <div className="flex min-h-0 flex-1">
-        {/* Full Analysis panel — inline column */}
-        <div
-          className={cn(
-            "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
-            isFullAnalysisPanelOpen ? "w-80" : "w-0",
-          )}
-        >
-          <FullAnalysisPanel
-            isOpen={isFullAnalysisPanelOpen}
-            onOpenChange={setIsFullAnalysisPanelOpen}
-            onRunAnalysis={() =>
-              fullAnalysisMutation.mutate({
-                symbol,
-                timeframe,
-                user_profile: userProfile ?? undefined,
-              })
-            }
-            result={fullAnalysisMutation.data ?? null}
-            isLoading={fullAnalysisMutation.isPending}
-            error={fullAnalysisMutation.error}
-            symbol={symbol}
-            timeframe={timeframe}
-          />
-        </div>
-
         {/* AI panel — inline column */}
         <div
           className={cn(

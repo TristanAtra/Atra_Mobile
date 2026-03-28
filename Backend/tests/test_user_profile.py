@@ -204,9 +204,9 @@ class TestGetUserProfileEndpoint:
         app = FastAPI()
         app.include_router(router)
 
-        mock_result = SimpleNamespace(data=None)
+        mock_result = SimpleNamespace(data=[])
         mock_table = MagicMock()
-        mock_table.select.return_value.eq.return_value.maybeSingle.return_value.execute.return_value = mock_result
+        mock_table.select.return_value.eq.return_value.execute.return_value = mock_result
 
         mock_client = MagicMock()
         mock_client.table.return_value = mock_table
@@ -214,11 +214,6 @@ class TestGetUserProfileEndpoint:
         with patch("src.routers.user_profile._get_supabase_client", return_value=mock_client):
             client = TestClient(app)
 
-            # Inject user_id via middleware simulation
-            def override_state(request):
-                request.state.user_id = "test-user-id"
-
-            # Use a middleware to set state
             from starlette.middleware.base import BaseHTTPMiddleware
 
             class InjectUserIdMiddleware(BaseHTTPMiddleware):
@@ -248,9 +243,9 @@ class TestGetUserProfileEndpoint:
             "communication_tone": "professional",
         }
 
-        mock_result = SimpleNamespace(data=row)
+        mock_result = SimpleNamespace(data=[row])
         mock_table = MagicMock()
-        mock_table.select.return_value.eq.return_value.maybeSingle.return_value.execute.return_value = mock_result
+        mock_table.select.return_value.eq.return_value.execute.return_value = mock_result
 
         mock_client = MagicMock()
         mock_client.table.return_value = mock_table

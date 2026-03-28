@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Activity,
   AlertCircle,
+  BarChart3,
+  CandlestickChart,
+  Compass,
+  FileText,
   Loader2,
   RotateCcw,
   Send,
   Sparkles,
+  Target,
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  TrendingDown,
+  TrendingUp,
   X,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -27,6 +35,7 @@ import type {
 } from "@/types/ai";
 import type { BacktestResult, IndicatorConfig, MultiIndicatorType } from "@/types/trading";
 import type { UserProfile } from "@/types/userProfile";
+import type { FullAnalysisResponse } from "@/hooks/useFullAnalysis";
 import { mapToolCallToRules } from "@/utils/aiStrategyMapping";
 
 interface AIChatProps {
@@ -36,6 +45,9 @@ interface AIChatProps {
   timeframe: string;
   onApplyStrategy?: (config: AIStrategyConfig) => void;
   userProfile?: UserProfile | null;
+  onRunFullAnalysis?: () => void;
+  fullAnalysisResult?: FullAnalysisResponse | null;
+  isFullAnalysisLoading?: boolean;
 }
 
 interface QuickAction {
@@ -155,6 +167,147 @@ function buildBacktestResult(summary: BacktestResultSummary): BacktestResult {
     profit_factor: summary.profit_factor,
     trades: summary.trades ?? [],
   };
+}
+
+// ---------------------------------------------------------------------------
+// Full Analysis inline rendering helpers
+// ---------------------------------------------------------------------------
+
+const FULL_ANALYSIS_SECTION_META: Record<string, { icon: typeof TrendingUp; color: string }> = {
+  "trend analysis": { icon: TrendingUp, color: "text-chart-1" },
+  "momentum assessment": { icon: Activity, color: "text-chart-2" },
+  "volatility profile": { icon: BarChart3, color: "text-chart-3" },
+  "support & resistance": { icon: Target, color: "text-chart-4" },
+  "price structure": { icon: CandlestickChart, color: "text-chart-5" },
+  "trading bias": { icon: Compass, color: "text-primary" },
+};
+
+interface AnalysisSection {
+  heading: string;
+  body: string;
+}
+
+function parseFullAnalysis(markdown: string): AnalysisSection[] {
+  const sections: AnalysisSection[] = [];
+  const lines = markdown.split("\n");
+  let currentHeading = "";
+  let currentBody: string[] = [];
+
+  for (const line of lines) {
+    const headingMatch = line.match(/^#{1,3}\s+(.+)/);
+    if (headingMatch) {
+      if (currentHeading) {
+        sections.push({ heading: currentHeading, body: currentBody.join("\n").trim() });
+      }
+      currentHeading = headingMatch[1].trim();
+      currentBody = [];
+    } else {
+      currentBody.push(line);
+    }
+  }
+
+  if (currentHeading) {
+    sections.push({ heading: currentHeading, body: currentBody.join("\n").trim() });
+  }
+
+  return sections;
+}
+
+function FullAnalysisInline({
+  result,
+  isLoading,
+  onRunFullAnalysis,
+}: {
+  result: FullAnalysisResponse | null;
+  isLoading: boolean;
+  onRunFullAnalysis?: () => void;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 rounded-lg border border-border/40 bg-card/40 px-3 py-2">
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+        <span className="text-[11px] text-muted-foreground">Generating full analysis…</span>
+      </div>
+    );
+  }
+
+  if (!result) return null;
+
+  const sections = parseFullAnalysis(result.analysis);
+  const biasSection = sections.find((s) => s.heading.toLowerCase() === "trading bias");
+  const biasText = biasSection?.body.toLowerCase() ?? "";
+  const isBullish = biasText.includes("bullish");
+  const isBearish = biasText.includes("bearish");
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-1.5">
+        <FileText className="h-3.5 w-3.5 text-primary" />
+        <span className="text-[11px] font-semibold text-foreground">Full Analysis Report</span>
+        <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+          {result.symbol} {result.timeframe.toUpperCase()}
+        </span>
+      </div>
+
+      {biasSection && (
+        <div
+          className={cn(
+            "flex items-start gap-2 rounded-lg border px-3 py-2",
+            isBullish && "border-bullish/30 bg-bullish/5",
+            isBearish && "border-bearish/30 bg-bearish/5",
+            !isBullish && !isBearish && "border-border/60 bg-muted/30",
+          )}
+        >
+          {isBullish ? (
+            <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bullish" />
+          ) : isBearish ? (
+            <TrendingDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bearish" />
+          ) : (
+            <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          )}
+          <p
+            className={cn(
+              "text-[11px] leading-snug",
+              isBullish && "text-bullish",
+              isBearish && "text-bearish",
+              !isBullish && !isBearish && "text-foreground",
+            )}
+          >
+            {biasSection.body}
+          </p>
+        </div>
+      )}
+
+      {sections.map((section, i) => {
+        const meta = FULL_ANALYSIS_SECTION_META[section.heading.toLowerCase()] ?? {
+          icon: Activity,
+          color: "text-muted-foreground",
+        };
+        const Icon = meta.icon;
+        return (
+          <div key={i} className="rounded-lg border border-border/60 bg-card/50">
+            <div className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5">
+              <Icon className={cn("h-3 w-3", meta.color)} />
+              <span className="text-[10px] font-semibold text-foreground">{section.heading}</span>
+            </div>
+            <p className="px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
+              {section.body}
+            </p>
+          </div>
+        );
+      })}
+
+      {onRunFullAnalysis && (
+        <button
+          type="button"
+          onClick={onRunFullAnalysis}
+          className="text-[10px] text-primary/70 underline-offset-2 hover:text-primary hover:underline"
+        >
+          Re-run analysis
+        </button>
+      )}
+    </div>
+  );
 }
 
 function LoadingIndicator() {
@@ -362,6 +515,9 @@ export function AIChat({
   timeframe,
   onApplyStrategy,
   userProfile,
+  onRunFullAnalysis,
+  fullAnalysisResult,
+  isFullAnalysisLoading,
 }: AIChatProps) {
   const { messages, isLoading, error, sendMessage, clearConversation, sendFeedback } =
     useAIConversation(symbol, timeframe, userProfile);
@@ -434,6 +590,23 @@ export function AIChat({
           AI Chat
         </div>
         <div className="flex items-center gap-1">
+          {onRunFullAnalysis && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 gap-1 px-1.5 text-[10px]"
+              onClick={onRunFullAnalysis}
+              disabled={isFullAnalysisLoading}
+              title="Run full 6-section analysis"
+            >
+              {isFullAnalysisLoading ? (
+                <Loader2 className="h-3 w-3 animate-spin text-primary" />
+              ) : (
+                <FileText className="h-3 w-3 text-primary" />
+              )}
+              <span>Full Analysis</span>
+            </Button>
+          )}
           {hasMessages && (
             <Button
               variant="ghost"
@@ -479,6 +652,15 @@ export function AIChat({
                 </p>
               </div>
             </div>
+          )}
+
+          {/* Full Analysis inline result */}
+          {(fullAnalysisResult || isFullAnalysisLoading) && (
+            <FullAnalysisInline
+              result={fullAnalysisResult ?? null}
+              isLoading={isFullAnalysisLoading ?? false}
+              onRunFullAnalysis={onRunFullAnalysis}
+            />
           )}
 
           {/* Messages */}

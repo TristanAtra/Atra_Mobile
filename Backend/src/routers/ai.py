@@ -41,11 +41,18 @@ def _init_supabase_client():
     url = getattr(settings, "SUPABASE_URL", "") or ""
     key = getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "") or ""
     if not url or not key:
+        logger.warning(
+            "AI question logging disabled: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set"
+        )
         return None
     try:
         from supabase import create_client
 
-        return create_client(url, key)
+        client = create_client(url, key)
+        logger.info(
+            "AI question logging Supabase client initialized (URL=%s...)", url[:30]
+        )
+        return client
     except Exception as exc:
         logger.warning("Supabase client not available for AI logging: %s", exc)
         return None
