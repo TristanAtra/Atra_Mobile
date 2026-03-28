@@ -1,12 +1,24 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { track } from "@/lib/analytics";
-import { LayoutList, LogOut, Plus, X, AlertTriangle, RefreshCw, Sparkles } from "lucide-react";
+import {
+  FileText,
+  LayoutList,
+  LogOut,
+  Plus,
+  User,
+  X,
+  AlertTriangle,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import { AtraLogo } from "@/components/AtraLogo";
 import { TradingChart } from "@/components/trading/TradingChart";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { StrategyLab } from "@/components/trading/StrategyLab";
 import { AIChat } from "@/components/trading/AIChat";
+import { FullAnalysisPanel } from "@/components/trading/FullAnalysisPanel";
+import { OnboardingModal } from "@/components/trading/OnboardingModal";
 import { ChartLoadingOverlay } from "@/components/ui/chart-loading-overlay";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -18,7 +30,9 @@ import { useSwingLevelsBatch } from "@/hooks/useSwingLevels";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useBacktest, useMultiIndicatorBacktest } from "@/hooks/useBacktest";
 import { useLocalIndicators } from "@/hooks/useLocalIndicators";
+import { useFullAnalysis } from "@/hooks/useFullAnalysis";
 import { useUserAppState } from "@/hooks/useUserAppState";
+import { useUserProfile } from "@/hooks/useUserProfile";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
   Candle,
@@ -92,6 +106,8 @@ const Index = () => {
   const [isSymbolPanelOpen, setIsSymbolPanelOpen] = useState(false);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [isAIPanelOpen, setIsAIPanelOpen] = useState(false);
+  const [isFullAnalysisPanelOpen, setIsFullAnalysisPanelOpen] = useState(false);
+  const fullAnalysisMutation = useFullAnalysis();
 
   // Chart loading overlay state - blocks UI during symbol/timeframe changes
   const [isChartTransitioning, setIsChartTransitioning] = useState(false);
@@ -166,6 +182,11 @@ const Index = () => {
     loading: loadingAppState,
     save: saveAppState,
   } = useUserAppState();
+
+  // User trading profile for AI personalization
+  const { profile: userProfile, isLoading: isLoadingProfile, saveProfile } = useUserProfile();
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -349,6 +370,14 @@ const Index = () => {
     hasHydratedFromPayloadRef.current = true;
     setIsHydrated(true);
   }, [loadingAppState, loadedPayload]);
+
+  // Show onboarding modal once when user has no profile and hasn't dismissed it
+  useEffect(() => {
+    if (loadingAppState || isLoadingProfile) return;
+    if (loadedPayload?.onboarding_dismissed) return;
+    if (userProfile !== null) return;
+    setIsOnboardingOpen(true);
+  }, [loadingAppState, isLoadingProfile, loadedPayload?.onboarding_dismissed, userProfile]);
 
   // Keep ref updated for save on visibility change / logout
   useEffect(() => {
@@ -537,6 +566,26 @@ const Index = () => {
       handleAddCurrentSymbol();
     }
   }, [symbol, savedSymbols, handleAddCurrentSymbol, handleRemoveSymbol]);
+
+  const handleOnboardingComplete = useCallback(
+    async (profile: import("@/types/userProfile").UserProfile) => {
+      setIsOnboardingOpen(false);
+      await saveProfile(profile).catch(() => {});
+      await saveAppState({ ...stateToSaveRef.current, onboarding_dismissed: true }).catch(() => {});
+    },
+    [saveProfile, saveAppState],
+  );
+
+  const handleOnboardingSkip = useCallback(
+    async (profile: import("@/types/userProfile").UserProfile) => {
+      setIsOnboardingOpen(false);
+      if (Object.keys(profile).length > 0) {
+        await saveProfile(profile).catch(() => {});
+      }
+      await saveAppState({ ...stateToSaveRef.current, onboarding_dismissed: true }).catch(() => {});
+    },
+    [saveProfile, saveAppState],
+  );
 
   // Log out: save current state, then sign out and redirect to landing
   const handleLogout = useCallback(async () => {
@@ -1145,6 +1194,7 @@ const Index = () => {
       symbol={symbol}
       timeframe={timeframe}
       onApplyStrategy={handleAIApplyStrategy}
+      userProfile={userProfile}
     />
   );
 
@@ -1354,6 +1404,12 @@ const Index = () => {
           strategyLabElement={strategyLabElement}
           symbolPanelContent={symbolPanelContent}
         />
+        <OnboardingModal
+          open={isOnboardingOpen}
+          onOpenChange={setIsOnboardingOpen}
+          onComplete={handleOnboardingComplete}
+          onSkip={handleOnboardingSkip}
+        />
       </div>
     );
   }
@@ -1398,7 +1454,31 @@ const Index = () => {
           </Button>
         </div>
 
-        <div className="ml-auto flex items-center">
+        <div className="border-l border-border/50 pl-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setIsFullAnalysisPanelOpen((prev) => !prev);
+            }}
+            className="h-7 gap-1.5 px-2 text-xs"
+          >
+            <FileText className="h-3.5 w-3.5 text-primary" />
+            <span>Full Analysis</span>
+          </Button>
+        </div>
+
+        <div className="ml-auto flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsOnboardingOpen(true)}
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+            title="Edit trading profile"
+          >
+            <User className="h-3.5 w-3.5" />
+            <span>Profile</span>
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -1413,6 +1493,31 @@ const Index = () => {
 
       {/* ── Desktop Main content ─────────────────────────────────── */}
       <div className="flex min-h-0 flex-1">
+        {/* Full Analysis panel — inline column */}
+        <div
+          className={cn(
+            "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
+            isFullAnalysisPanelOpen ? "w-80" : "w-0",
+          )}
+        >
+          <FullAnalysisPanel
+            isOpen={isFullAnalysisPanelOpen}
+            onOpenChange={setIsFullAnalysisPanelOpen}
+            onRunAnalysis={() =>
+              fullAnalysisMutation.mutate({
+                symbol,
+                timeframe,
+                user_profile: userProfile ?? undefined,
+              })
+            }
+            result={fullAnalysisMutation.data ?? null}
+            isLoading={fullAnalysisMutation.isPending}
+            error={fullAnalysisMutation.error}
+            symbol={symbol}
+            timeframe={timeframe}
+          />
+        </div>
+
         {/* AI panel — inline column */}
         <div
           className={cn(
@@ -1466,6 +1571,13 @@ const Index = () => {
           {symbolPanelContent}
         </SheetContent>
       </Sheet>
+
+      <OnboardingModal
+        open={isOnboardingOpen}
+        onOpenChange={setIsOnboardingOpen}
+        onComplete={handleOnboardingComplete}
+        onSkip={handleOnboardingSkip}
+      />
     </div>
   );
 };

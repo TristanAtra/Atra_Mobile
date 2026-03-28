@@ -13,6 +13,8 @@ evaluation harness can compare outputs without touching business logic.
 
 from __future__ import annotations
 
+from src.models.user_profile import UserProfile
+
 # ──────────────────────────────────────────────────────────────────────
 # ANALYSIS PROMPTS  (/ai/analyze)
 # ──────────────────────────────────────────────────────────────────────
@@ -348,6 +350,66 @@ or conflict between news sentiment and technical signals.
 """
 
 # ──────────────────────────────────────────────────────────────────────
+# FULL ANALYSIS PROMPT  (/ai/full-analysis)
+# ──────────────────────────────────────────────────────────────────────
+
+FULL_ANALYSIS_SYSTEM_PROMPT = """\
+You are a quantitative technical analyst. You receive structured market data \
+for a specific symbol and timeframe. Produce a comprehensive structured \
+analysis report in Markdown.
+
+IMPORTANT: Use EXACTLY these six H2 headings, in this order, with no \
+additional headings. The frontend parser depends on these exact names.
+
+## Trend Analysis
+Evaluate the trend using SMA(20), SMA(50), and EMA(21). Discuss the \
+relationship between these averages (golden/death cross proximity, price \
+relative to each). State whether the trend is bullish, bearish, or neutral. \
+Note any divergence between short-term and long-term trends. \
+Rate trend conviction as High, Medium, or Low.
+
+## Momentum Assessment
+Analyze RSI(14): current value, zone (overbought >70, oversold <30, neutral \
+30-70), and 5-bar direction. Analyze MACD: line vs signal, histogram direction \
+(expanding/contracting), and any recent crossovers. Discuss whether momentum \
+confirms or diverges from the trend.
+
+## Volatility Profile
+Assess Bollinger Band(20,2): current price position within the bands (0-100%), \
+band width trend (expanding/contracting). Assess ATR(14): absolute value and \
+as a percentage of price. Discuss what the volatility profile implies for \
+potential moves and the current market regime.
+
+## Support & Resistance
+List the most important support and resistance levels from the data. For each \
+level, state the price, distance from current price (%), and whether it was \
+derived from the 20-bar or 50-bar lookback. Identify which level is most likely \
+to be tested next.
+
+## Price Structure
+Describe whether the market is making higher highs/higher lows (uptrend), \
+lower highs/lower lows (downtrend), or mixed/consolidating. Reference specific \
+price values. Describe the most recent notable price structure event.
+
+## Trading Bias
+State your directional bias (bullish, bearish, or neutral) with the top 2-3 \
+supporting factors. Include conviction level (High, Medium, or Low). If the \
+setup is unclear or conflicting, state that explicitly.
+
+Rules:
+- Every number must come from the provided data. Zero tolerance for fabrication.
+- Prefer precise language: percentage changes, exact indicator values.
+- Keep each section to 3-5 sentences. Be thorough but not verbose.
+- Do not add any content outside the six sections above.
+- No disclaimers, warnings, or advice — the application handles that.
+- When recent news articles are provided, incorporate their sentiment and \
+key developments into the relevant sections. Note any alignment or conflict \
+between news sentiment and technical signals.
+- When citing news, include the publisher and a clickable Markdown link to the \
+original source when a URL is available (example: [Reuters](https://...)).\
+"""
+
+# ──────────────────────────────────────────────────────────────────────
 # Variant registry for evaluation
 # ──────────────────────────────────────────────────────────────────────
 
@@ -380,13 +442,56 @@ def get_analysis_prompt(variant: str | None = None) -> str:
     return ANALYSIS_VARIANTS[key]
 
 
-def get_qa_prompt(variant: str | None = None) -> str:
-    """Return the Q&A system prompt for the given variant."""
+def build_user_context_block(profile: UserProfile | None) -> str:
+    """Return a formatted user context block for injection into system prompts.
+
+    Returns an empty string when no profile is provided so callers can
+    safely prepend without adding blank lines.
+    """
+    if profile is None:
+        return ""
+
+    parts: list[str] = []
+    if profile.experience_level:
+        parts.append(f"Experience: {profile.experience_level}.")
+    if profile.trading_style:
+        style_map = {
+            "day_trading": "day trading",
+            "swing": "swing trading",
+            "long_term": "long-term investing",
+            "mixed": "mixed styles",
+        }
+        parts.append(f"Trading style: {style_map.get(profile.trading_style, profile.trading_style)}.")
+    if profile.risk_tolerance:
+        parts.append(f"Risk tolerance: {profile.risk_tolerance}.")
+    if profile.preferred_markets:
+        parts.append(f"Preferred markets: {', '.join(profile.preferred_markets)}.")
+    if profile.communication_tone:
+        parts.append(f"Preferred tone: {profile.communication_tone}.")
+
+    if not parts:
+        return ""
+
+    return "## User Context\n" + " ".join(parts)
+
+
+def get_qa_prompt(variant: str | None = None, profile: UserProfile | None = None) -> str:
+    """Return the Q&A system prompt for the given variant, optionally personalized."""
     key = variant or DEFAULT_QA_VARIANT
-    return QA_VARIANTS[key]
+    base = QA_VARIANTS[key]
+    context = build_user_context_block(profile)
+    return f"{context}\n\n{base}" if context else base
 
 
-def get_agent_prompt(variant: str | None = None) -> str:
-    """Return the agent system prompt for the given variant."""
+def get_agent_prompt(variant: str | None = None, profile: UserProfile | None = None) -> str:
+    """Return the agent system prompt for the given variant, optionally personalized."""
     key = variant or DEFAULT_AGENT_VARIANT
-    return AGENT_VARIANTS[key]
+    base = AGENT_VARIANTS[key]
+    context = build_user_context_block(profile)
+    return f"{context}\n\n{base}" if context else base
+
+
+def get_full_analysis_prompt(profile: UserProfile | None = None) -> str:
+    """Return the full analysis system prompt, optionally personalized."""
+    context = build_user_context_block(profile)
+    return f"{context}\n\n{FULL_ANALYSIS_SYSTEM_PROMPT}" if context else FULL_ANALYSIS_SYSTEM_PROMPT

@@ -18,9 +18,15 @@ from typing import Any
 from src.core.ai.context_builder import prepare_market_context
 from src.core.ai.executor import execute_agent
 from src.core.ai.llm_client import LLMClient
-from src.core.ai.prompts import CLASSIFICATION_PROMPT, get_analysis_prompt, get_qa_prompt
+from src.core.ai.prompts import (
+    CLASSIFICATION_PROMPT,
+    get_analysis_prompt,
+    get_full_analysis_prompt,
+    get_qa_prompt,
+)
 from src.core.dependencies import shared_data_provider, shared_news_provider
 from src.models.ai_schemas import AgentResponse
+from src.models.user_profile import UserProfile
 
 logger = logging.getLogger(__name__)
 
@@ -109,8 +115,20 @@ class QuestionRejectedError(ValueError):
     """Raised when a user question fails finance/trading relevance classification."""
 
 
-def ask_chart_question(symbol: str, timeframe: str, question: str, llm: LLMClient) -> str:
+def ask_chart_question(
+    symbol: str,
+    timeframe: str,
+    question: str,
+    llm: LLMClient,
+    profile: UserProfile | None = None,
+    conversation_history: list[dict[str, str]] | None = None,
+) -> str:
     """Classify, build context, and answer a user question about the chart.
+
+    Supports multi-turn conversation via ``conversation_history`` — a list of
+    prior {"role": "user"|"assistant", "content": str} dicts. The market
+    context is prepended to the first user message so the full chart data is
+    always in scope, even when the user asks follow-up questions.
 
     Raises:
         QuestionRejectedError: if the question is not finance/trading related.
@@ -129,18 +147,28 @@ def ask_chart_question(symbol: str, timeframe: str, question: str, llm: LLMClien
 
     news_articles = shared_news_provider.fetch_news(symbol)
     context = prepare_market_context(df, symbol, timeframe, news_articles=news_articles)
-    user_prompt = f"{context}\n\n---\nUser Question: {question}"
 
     logger.info(
-        "AI Q&A requested: %s %s (%d bars, %d news articles, question=%r)",
+        "AI Q&A requested: %s %s (%d bars, %d news articles, history=%d, question=%r)",
         symbol,
         timeframe,
         len(df),
         len(news_articles),
+        len(conversation_history) if conversation_history else 0,
         question[:80],
     )
 
-    return llm.chat(get_qa_prompt(), user_prompt)
+    history = conversation_history or []
+
+    if history:
+        # Inject market context into the current question — the history already
+        # has the context from the first turn, but we append it here too so the
+        # model always has fresh data when the chart may have updated.
+        user_prompt = f"{context}\n\n---\nUser Question: {question}"
+        return llm.chat_with_history(get_qa_prompt(profile=profile), history, user_prompt)
+
+    user_prompt = f"{context}\n\n---\nUser Question: {question}"
+    return llm.chat(get_qa_prompt(profile=profile), user_prompt)
 
 
 def analyze_chart(symbol: str, timeframe: str, llm: LLMClient) -> str:
@@ -172,11 +200,51 @@ def analyze_chart(symbol: str, timeframe: str, llm: LLMClient) -> str:
     return analysis
 
 
+def generate_full_analysis(
+    symbol: str,
+    timeframe: str,
+    llm: LLMClient,
+    profile: UserProfile | None = None,
+) -> str:
+    """Fetch data, build context, and produce a 6-section structured analysis.
+
+    Single-turn LLM call — does not use the agent executor. The returned
+    string contains exactly six ## sections. When a user profile is provided
+    the system prompt is personalized to match the user's experience level
+    and communication tone.
+
+    Raises:
+        ValueError: if no market data is available for the symbol/timeframe.
+    """
+    df = shared_data_provider.get_data_stale_first(symbol, timeframe)
+
+    if df is None or df.empty:
+        raise ValueError(
+            f"No market data available for {symbol} ({timeframe}). "
+            "Verify the symbol is valid and data has been ingested."
+        )
+
+    news_articles = shared_news_provider.fetch_news(symbol)
+    context = prepare_market_context(df, symbol, timeframe, news_articles=news_articles)
+
+    logger.info(
+        "Full analysis requested: %s %s (%d bars, %d news articles, %d chars context)",
+        symbol,
+        timeframe,
+        len(df),
+        len(news_articles),
+        len(context),
+    )
+
+    return llm.chat(get_full_analysis_prompt(profile=profile), context)
+
+
 def run_agent(
     symbol: str,
     timeframe: str,
     goal: str,
     conversation_history: list[dict[str, Any]] | None = None,
+    profile: UserProfile | None = None,
 ) -> AgentResponse:
     """Run the AI agent that can fetch data, run backtests, and analyze results.
 
@@ -203,4 +271,5 @@ def run_agent(
         timeframe=timeframe,
         goal=goal,
         conversation_history=conversation_history,
+        profile=profile,
     )

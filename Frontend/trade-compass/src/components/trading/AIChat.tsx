@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles, Loader2, Send, Trash2, X, AlertCircle, RotateCcw } from "lucide-react";
+import {
+  AlertCircle,
+  Loader2,
+  RotateCcw,
+  Send,
+  Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  X,
+} from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +26,7 @@ import type {
   ChatMessage,
 } from "@/types/ai";
 import type { BacktestResult, IndicatorConfig, MultiIndicatorType } from "@/types/trading";
+import type { UserProfile } from "@/types/userProfile";
 import { mapToolCallToRules } from "@/utils/aiStrategyMapping";
 
 interface AIChatProps {
@@ -24,6 +35,7 @@ interface AIChatProps {
   symbol: string;
   timeframe: string;
   onApplyStrategy?: (config: AIStrategyConfig) => void;
+  userProfile?: UserProfile | null;
 }
 
 interface QuickAction {
@@ -171,10 +183,14 @@ function LoadingIndicator() {
 function MessageBubble({
   message,
   onApplyStrategy,
+  onFeedback,
 }: {
   message: ChatMessage;
   onApplyStrategy?: (config: AIStrategyConfig) => void;
+  onFeedback?: (logId: string, rating: boolean) => void;
 }) {
+  const [thumbsRating, setThumbsRating] = useState<boolean | null>(null);
+
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -188,6 +204,12 @@ function MessageBubble({
   if (message.isLoading) {
     return <LoadingIndicator />;
   }
+
+  const handleThumb = (rating: boolean) => {
+    if (!message.logId || !onFeedback) return;
+    setThumbsRating(rating);
+    onFeedback(message.logId, rating);
+  };
 
   return (
     <div className="space-y-1.5">
@@ -299,15 +321,50 @@ function MessageBubble({
           </ReactMarkdown>
         </div>
       )}
+
+      {/* Thumbs up/down feedback — only shown when log_id is available */}
+      {message.logId && onFeedback && (
+        <div className="flex items-center gap-1 pt-0.5">
+          <button
+            type="button"
+            onClick={() => handleThumb(true)}
+            className={cn(
+              "rounded p-0.5 transition-colors hover:bg-muted",
+              thumbsRating === true ? "text-green-500" : "text-muted-foreground/40",
+            )}
+            title="Helpful"
+            aria-label="Mark as helpful"
+          >
+            <ThumbsUp className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleThumb(false)}
+            className={cn(
+              "rounded p-0.5 transition-colors hover:bg-muted",
+              thumbsRating === false ? "text-destructive" : "text-muted-foreground/40",
+            )}
+            title="Not helpful"
+            aria-label="Mark as not helpful"
+          >
+            <ThumbsDown className="h-3 w-3" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-export function AIChat({ isOpen, onOpenChange, symbol, timeframe, onApplyStrategy }: AIChatProps) {
-  const { messages, isLoading, error, sendMessage, clearConversation } = useAIConversation(
-    symbol,
-    timeframe,
-  );
+export function AIChat({
+  isOpen,
+  onOpenChange,
+  symbol,
+  timeframe,
+  onApplyStrategy,
+  userProfile,
+}: AIChatProps) {
+  const { messages, isLoading, error, sendMessage, clearConversation, sendFeedback } =
+    useAIConversation(symbol, timeframe, userProfile);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -426,7 +483,12 @@ export function AIChat({ isOpen, onOpenChange, symbol, timeframe, onApplyStrateg
 
           {/* Messages */}
           {messages.map((msg) => (
-            <MessageBubble key={msg.id} message={msg} onApplyStrategy={onApplyStrategy} />
+            <MessageBubble
+              key={msg.id}
+              message={msg}
+              onApplyStrategy={onApplyStrategy}
+              onFeedback={sendFeedback}
+            />
           ))}
 
           {/* Error with retry */}

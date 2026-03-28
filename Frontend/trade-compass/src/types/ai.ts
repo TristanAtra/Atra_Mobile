@@ -39,6 +39,7 @@ export interface AgentResponse {
   tool_calls_made: AgentToolCallInfo[];
   backtest_results: BacktestResultSummary[];
   iterations: number;
+  log_id: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,4 +77,5 @@ export interface ChatMessage {
   backtestResults?: BacktestResultSummary[];
   iterations?: number;
   isLoading?: boolean;
+  logId?: string | null;
 }

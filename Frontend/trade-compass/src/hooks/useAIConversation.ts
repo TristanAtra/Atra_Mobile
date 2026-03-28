@@ -2,6 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authFetch } from "@/lib/authFetch";
 import { logger } from "@/lib/logger";
 import type { AgentMessage, AgentResponse, ChatMessage } from "@/types/ai";
+import type { UserProfile } from "@/types/userProfile";
+
+async function postFeedback(logId: string, rating: boolean): Promise<void> {
+  const response = await authFetch("/ai/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ log_id: logId, rating }),
+  });
+  if (!response.ok && response.status !== 204) {
+    logger.warn("Feedback submission failed:", response.status);
+  }
+}
 
 let messageCounter = 0;
 function nextId(): string {
@@ -14,6 +26,7 @@ async function callAgent(
   timeframe: string,
   goal: string,
   conversationHistory: AgentMessage[],
+  userProfile: UserProfile | null,
 ): Promise<AgentResponse> {
   logger.log("=== AI AGENT REQUEST ===");
   logger.log("Symbol:", symbol, "Timeframe:", timeframe, "Goal:", goal.slice(0, 80));
@@ -26,6 +39,7 @@ async function callAgent(
       timeframe,
       goal,
       conversation_history: conversationHistory,
+      user_profile: userProfile ?? undefined,
     }),
   });
 
@@ -58,9 +72,14 @@ interface UseAIConversationReturn {
   error: Error | null;
   sendMessage: (goal: string) => Promise<void>;
   clearConversation: () => void;
+  sendFeedback: (logId: string, rating: boolean) => void;
 }
 
-export function useAIConversation(symbol: string, timeframe: string): UseAIConversationReturn {
+export function useAIConversation(
+  symbol: string,
+  timeframe: string,
+  userProfile?: UserProfile | null,
+): UseAIConversationReturn {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -105,7 +124,7 @@ export function useAIConversation(symbol: string, timeframe: string): UseAIConve
 
       try {
         const history = toAgentHistory([...messages, userMsg]);
-        const result = await callAgent(symbol, timeframe, trimmed, history);
+        const result = await callAgent(symbol, timeframe, trimmed, history, userProfile ?? null);
 
         const assistantMsg: ChatMessage = {
           id: nextId(),
@@ -115,6 +134,7 @@ export function useAIConversation(symbol: string, timeframe: string): UseAIConve
           toolCalls: result.tool_calls_made.length > 0 ? result.tool_calls_made : undefined,
           backtestResults: result.backtest_results.length > 0 ? result.backtest_results : undefined,
           iterations: result.iterations,
+          logId: result.log_id ?? undefined,
         };
 
         setMessages((prev) => prev.filter((m) => !m.isLoading).concat(assistantMsg));
@@ -127,7 +147,7 @@ export function useAIConversation(symbol: string, timeframe: string): UseAIConve
         setIsLoading(false);
       }
     },
-    [isLoading, messages, symbol, timeframe],
+    [isLoading, messages, symbol, timeframe, userProfile],
   );
 
   const clearConversation = useCallback(() => {
@@ -140,5 +160,11 @@ export function useAIConversation(symbol: string, timeframe: string): UseAIConve
     }
   }, []);
 
-  return { messages, isLoading, error, sendMessage, clearConversation };
+  const sendFeedback = useCallback((logId: string, rating: boolean) => {
+    postFeedback(logId, rating).catch((err: unknown) => {
+      logger.warn("Feedback error:", err instanceof Error ? err.message : String(err));
+    });
+  }, []);
+
+  return { messages, isLoading, error, sendMessage, clearConversation, sendFeedback };
 }

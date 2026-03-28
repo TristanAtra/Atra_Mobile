@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
 import {
-  Sparkles,
-  Loader2,
-  TrendingUp,
-  TrendingDown,
   Activity,
-  BarChart3,
-  Target,
-  Compass,
   AlertCircle,
-  Send,
+  BarChart3,
+  Compass,
+  Loader2,
   MessageSquare,
+  Send,
+  Sparkles,
+  Target,
+  ThumbsDown,
+  ThumbsUp,
+  TrendingDown,
+  TrendingUp,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,7 @@ interface AIAnalysisPanelProps {
   askResult: AskChartResponse | null;
   isAskLoading: boolean;
   askError: Error | null;
+  onAskFeedback?: (logId: string, rating: boolean) => void;
 }
 
 const SECTION_META: Record<string, { icon: typeof TrendingUp; color: string }> = {
@@ -128,8 +131,10 @@ export function AIAnalysisPanel({
   askResult,
   isAskLoading,
   askError,
+  onAskFeedback,
 }: AIAnalysisPanelProps) {
   const [questionInput, setQuestionInput] = useState("");
+  const [askThumbsRating, setAskThumbsRating] = useState<boolean | null>(null);
   const sections = useMemo(() => (result ? parseAnalysis(result.analysis) : []), [result]);
 
   const biasSection = sections.find((s) => s.heading.toLowerCase() === "bias");
@@ -325,6 +330,7 @@ export function AIAnalysisPanel({
                   if (trimmed.length >= 5) {
                     onAskQuestion(trimmed);
                     setQuestionInput("");
+                    setAskThumbsRating(null);
                   }
                 }}
                 className="flex gap-1.5"
@@ -397,6 +403,44 @@ export function AIAnalysisPanel({
                   <div className="rounded-lg border border-border/60 bg-card/50">
                     <div className="space-y-1.5 px-3 py-2.5">{renderBody(askResult.answer)}</div>
                   </div>
+                  {askResult.log_id && onAskFeedback && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!askResult.log_id || !onAskFeedback) return;
+                          setAskThumbsRating(true);
+                          onAskFeedback(askResult.log_id, true);
+                        }}
+                        className={cn(
+                          "rounded p-0.5 transition-colors hover:bg-muted",
+                          askThumbsRating === true ? "text-green-500" : "text-muted-foreground/40",
+                        )}
+                        title="Helpful"
+                        aria-label="Mark as helpful"
+                      >
+                        <ThumbsUp className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!askResult.log_id || !onAskFeedback) return;
+                          setAskThumbsRating(false);
+                          onAskFeedback(askResult.log_id, false);
+                        }}
+                        className={cn(
+                          "rounded p-0.5 transition-colors hover:bg-muted",
+                          askThumbsRating === false
+                            ? "text-destructive"
+                            : "text-muted-foreground/40",
+                        )}
+                        title="Not helpful"
+                        aria-label="Mark as not helpful"
+                      >
+                        <ThumbsDown className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
                   <p className="text-center text-[9px] text-muted-foreground/50">
                     AI-generated analysis for educational purposes. Not financial advice.
                   </p>

@@ -43,6 +43,7 @@ from src.routers.health import router as health_router
 from src.routers.indicators import router as indicators_router
 from src.routers.levels import router as levels_router
 from src.routers.market_data import router as market_data_router
+from src.routers.user_profile import router as user_profile_router
 
 logger = logging.getLogger(__name__)
 
@@ -131,3 +132,4 @@ app.include_router(indicators_router)
 app.include_router(levels_router)
 app.include_router(backtest_router)
 app.include_router(ai_router)
+app.include_router(user_profile_router)

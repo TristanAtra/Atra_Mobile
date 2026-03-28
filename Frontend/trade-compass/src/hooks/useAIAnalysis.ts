@@ -1,10 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { authFetch } from "@/lib/authFetch";
 import { logger } from "@/lib/logger";
+import type { UserProfile } from "@/types/userProfile";
 
 interface AIAnalysisRequest {
   symbol: string;
   timeframe: string;
+  user_profile?: UserProfile;
 }
 
 export interface AIAnalysisResponse {
@@ -41,10 +43,17 @@ export function useAIAnalysis() {
   });
 }
 
+export interface AskConversationTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 interface AskChartRequest {
   symbol: string;
   timeframe: string;
   question: string;
+  user_profile?: UserProfile;
+  conversation_history?: AskConversationTurn[];
 }
 
 export interface AskChartResponse {
@@ -52,11 +61,19 @@ export interface AskChartResponse {
   timeframe: string;
   question: string;
   answer: string;
+  log_id: string | null;
 }
 
 async function askChart(params: AskChartRequest): Promise<AskChartResponse> {
   logger.log("=== AI ASK REQUEST ===");
-  logger.log("Symbol:", params.symbol, "Question:", params.question.slice(0, 80));
+  logger.log(
+    "Symbol:",
+    params.symbol,
+    "Question:",
+    params.question.slice(0, 80),
+    "History:",
+    params.conversation_history?.length ?? 0,
+  );
 
   const response = await authFetch(`/ai/ask`, {
     method: "POST",

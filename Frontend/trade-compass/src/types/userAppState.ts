@@ -31,6 +31,8 @@ export interface UserAppStatePayload {
   chartVisibleRange?: { from: number; to: number };
   /** Price series display type (candlestick, bar, or line) */
   chartType?: ChartType;
+  /** Set to true after user completes or skips onboarding — prevents re-showing */
+  onboarding_dismissed?: boolean;
 
   // ── Strategy Lab settings (persisted so they survive tab switch / refresh) ──
   longRule?: TradeRule;

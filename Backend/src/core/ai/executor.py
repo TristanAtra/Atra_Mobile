@@ -31,6 +31,7 @@ from src.models.ai_schemas import (
     AgentToolCallInfo,
     BacktestResultSummary,
 )
+from src.models.user_profile import UserProfile
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +50,7 @@ def execute_agent(
     timeframe: str,
     goal: str,
     conversation_history: list[dict[str, Any]] | None = None,
+    profile: UserProfile | None = None,
 ) -> AgentResponse:
     """Run the agent loop: prompt → LLM → tool calls → repeat → final answer.
 
@@ -75,7 +77,8 @@ def execute_agent(
     client = openai.OpenAI(api_key=api_key)
     model = settings.AI_MODEL
 
-    messages = _build_initial_messages(symbol, timeframe, goal, conversation_history)
+    system_prompt = get_agent_prompt(profile=profile) if profile is not None else AGENT_SYSTEM_PROMPT
+    messages = _build_initial_messages(symbol, timeframe, goal, conversation_history, system_prompt)
     tool_calls_made: list[AgentToolCallInfo] = []
     backtest_results: list[BacktestResultSummary] = []
     iterations = 0
@@ -240,10 +243,11 @@ def _build_initial_messages(
     timeframe: str,
     goal: str,
     conversation_history: list[dict[str, Any]] | None,
+    system_prompt: str | None = None,
 ) -> list[dict[str, Any]]:
     """Assemble the initial message list for the LLM."""
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt or AGENT_SYSTEM_PROMPT},
     ]
 
     if conversation_history:

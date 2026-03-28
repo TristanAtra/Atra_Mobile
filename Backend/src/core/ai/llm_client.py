@@ -24,6 +24,13 @@ class LLMClient(Protocol):
 
     def chat(self, system_prompt: str, user_prompt: str) -> str: ...
 
+    def chat_with_history(
+        self,
+        system_prompt: str,
+        history: list[dict[str, str]],
+        user_prompt: str,
+    ) -> str: ...
+
 
 class OpenAIClient:
     """LLMClient implementation backed by the OpenAI API."""
@@ -33,13 +40,33 @@ class OpenAIClient:
         self._model = model
 
     def chat(self, system_prompt: str, user_prompt: str) -> str:
+        return self.chat_with_history(system_prompt, [], user_prompt)
+
+    def chat_with_history(
+        self,
+        system_prompt: str,
+        history: list[dict[str, str]],
+        user_prompt: str,
+    ) -> str:
+        """Send a multi-turn conversation to the LLM.
+
+        Args:
+            system_prompt: The system message placed first.
+            history: Prior turns as a list of {"role": "user"|"assistant", "content": str}.
+                     Capped internally at the last 10 turns to bound token usage.
+            user_prompt: The new user message appended after history.
+        """
+        MAX_HISTORY_TURNS = 10
+        trimmed = history[-MAX_HISTORY_TURNS:] if len(history) > MAX_HISTORY_TURNS else history
+
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        messages.extend(trimmed)
+        messages.append({"role": "user", "content": user_prompt})
+
         try:
             response = self._client.chat.completions.create(
                 model=self._model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
+                messages=messages,  # type: ignore[arg-type]
                 temperature=settings.AI_TEMPERATURE,
             )
         except openai.AuthenticationError as exc:

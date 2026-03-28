@@ -9,6 +9,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from src.models.user_profile import UserProfile
+
 # ---------------------------------------------------------------------------
 # Tool call models (mirror OpenAI function-calling response shape)
 # ---------------------------------------------------------------------------
@@ -65,6 +67,10 @@ class AgentRequest(BaseModel):
         default_factory=list,
         description="Previous messages for multi-turn conversation context.",
     )
+    user_profile: UserProfile | None = Field(
+        default=None,
+        description="Optional user trading profile for personalizing AI responses.",
+    )
 
 
 class BacktestResultSummary(BaseModel):
@@ -98,3 +104,4 @@ class AgentResponse(BaseModel):
     tool_calls_made: list[AgentToolCallInfo] = Field(default_factory=list)
     backtest_results: list[BacktestResultSummary] = Field(default_factory=list)
     iterations: int = 0
+    log_id: str | None = None
