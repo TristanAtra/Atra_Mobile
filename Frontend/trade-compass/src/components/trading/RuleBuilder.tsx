@@ -119,12 +119,12 @@ export function RuleBuilder({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Label className={cn("text-xs font-medium uppercase tracking-wider", labelColorClass)}>
+        <Label className={cn("text-sm font-semibold uppercase tracking-wider", labelColorClass)}>
           {label}
         </Label>
         {rule.conditions.length > 1 && (
           <Select value={rule.logic} onValueChange={(v) => handleLogicChange(v as LogicOperator)}>
-            <SelectTrigger className="h-7 w-20 text-xs">
+            <SelectTrigger className="h-8 w-[5.25rem] text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -143,7 +143,7 @@ export function RuleBuilder({
         {rule.conditions.map((cond, idx) => (
           <div key={cond.id} className="flex flex-wrap items-center gap-1.5">
             {idx > 0 && (
-              <span className="w-8 text-center text-[10px] text-muted-foreground">
+              <span className="w-9 text-center text-xs font-medium text-muted-foreground">
                 {rule.logic}
               </span>
             )}
@@ -159,7 +159,7 @@ export function RuleBuilder({
                 onClick={() => handleRemoveCondition(cond.id)}
                 className="rounded p-1 text-muted-foreground hover:bg-secondary/50 hover:text-destructive"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -171,16 +171,16 @@ export function RuleBuilder({
             variant="ghost"
             size="sm"
             onClick={handleAddCondition}
-            className="h-6 px-2 text-[10px] text-muted-foreground hover:text-foreground"
+            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
-            <Plus className="mr-1 h-3 w-3" />
+            <Plus className="mr-1 h-3.5 w-3.5" />
             {addConditionLabel || "Add Condition"}
           </Button>
         )}
 
         {/* Empty state - only when no indicators AND no conditions */}
         {rule.conditions.length === 0 && !emptySlot && (
-          <div className="text-[10px] italic text-muted-foreground">
+          <div className="text-xs italic text-muted-foreground">
             No conditions set
             {availableSignals.length > 0 && (
               <button onClick={handleAddCondition} className="ml-2 text-primary hover:underline">
@@ -217,7 +217,7 @@ function ConditionSelect({ condition, availableSignals, onChange }: ConditionSel
         onChange(indicatorId, cond as SignalCondition);
       }}
     >
-      <SelectTrigger className="h-8 min-w-0 flex-1 text-xs">
+      <SelectTrigger className="h-9 min-w-0 flex-1 text-sm">
         <SelectValue placeholder="Select signal..." />
       </SelectTrigger>
       <SelectContent>
@@ -301,7 +301,7 @@ export function ExitRuleBuilder({
             onChange={handleToggleTp}
             className="rounded border-border"
           />
-          <span className="text-xs">Take Profit</span>
+          <span className="text-sm">Take Profit</span>
         </label>
 
         {enableTp && (
@@ -312,10 +312,10 @@ export function ExitRuleBuilder({
                 step={0.1}
                 value={tp ?? ""}
                 onChange={(e) => onTpChange(Number(e.target.value))}
-                className="h-7 w-24 rounded-md border border-input bg-background px-2 font-mono text-xs"
+                className="h-8 w-24 rounded-md border border-input bg-background px-2 font-mono text-sm"
                 min={0.1}
               />
-              <span className="text-[10px] text-muted-foreground">%</span>
+              <span className="text-xs text-muted-foreground">%</span>
             </div>
           </div>
         )}
@@ -330,7 +330,7 @@ export function ExitRuleBuilder({
             onChange={handleToggleSl}
             className="rounded border-border"
           />
-          <span className="text-xs">Stop Loss</span>
+          <span className="text-sm">Stop Loss</span>
         </label>
 
         {enableSl && (
@@ -341,10 +341,10 @@ export function ExitRuleBuilder({
                 step={0.1}
                 value={sl ?? ""}
                 onChange={(e) => onSlChange(Number(e.target.value))}
-                className="h-7 w-24 rounded-md border border-input bg-background px-2 font-mono text-xs"
+                className="h-8 w-24 rounded-md border border-input bg-background px-2 font-mono text-sm"
                 min={0.1}
               />
-              <span className="text-[10px] text-muted-foreground">%</span>
+              <span className="text-xs text-muted-foreground">%</span>
             </div>
           </div>
         )}
@@ -359,7 +359,7 @@ export function ExitRuleBuilder({
             onChange={() => onOppositeSignalChange(!oppositeSignal)}
             className="rounded border-border"
           />
-          <span className="text-xs">Exit on indicator signal</span>
+          <span className="text-sm">Exit on indicator signal</span>
         </label>
 
         {oppositeSignal && indicatorExitSlot ? (
@@ -376,7 +376,7 @@ export function ExitRuleBuilder({
             onChange={handleToggleTimeLimit}
             className="rounded border-border"
           />
-          <span className="text-xs">Time/Candle limit</span>
+          <span className="text-sm">Time/Candle limit</span>
         </label>
 
         {enableTimeLimit && maxHoldingCandles !== undefined && (
@@ -385,11 +385,11 @@ export function ExitRuleBuilder({
               type="number"
               value={maxHoldingCandles}
               onChange={(e) => onMaxHoldingChange(Number(e.target.value))}
-              className="h-7 w-24 rounded-md border border-input bg-background px-2 font-mono text-xs"
+              className="h-8 w-24 rounded-md border border-input bg-background px-2 font-mono text-sm"
               min={1}
               max={1000}
             />
-            <span className="ml-2 text-[10px] text-muted-foreground">candles</span>
+            <span className="ml-2 text-xs text-muted-foreground">candles</span>
           </div>
         )}
       </div>

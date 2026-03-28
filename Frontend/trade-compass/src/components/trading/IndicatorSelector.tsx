@@ -113,7 +113,7 @@ export function IndicatorSelector({
             <Button
               variant="outline"
               size="sm"
-              className="h-7 border-dashed border-border/50 px-2 text-xs hover:border-primary/50"
+              className="h-8 border-dashed border-border/50 px-2 text-sm hover:border-primary/50"
             >
               <Plus className="mr-1 h-3 w-3" />
               Add
@@ -125,10 +125,10 @@ export function IndicatorSelector({
                 <button
                   key={type}
                   onClick={() => handleAddIndicator(type)}
-                  className="w-full rounded px-2 py-1.5 text-left text-xs transition-colors hover:bg-secondary/50"
+                  className="w-full rounded px-2 py-1.5 text-left text-sm transition-colors hover:bg-secondary/50"
                 >
                   <span className="font-medium">{INDICATOR_INFO[type].label}</span>
-                  <span className="block text-[10px] text-muted-foreground">
+                  <span className="block text-sm text-muted-foreground">
                     {INDICATOR_INFO[type].description}
                   </span>
                 </button>
@@ -139,7 +139,7 @@ export function IndicatorSelector({
       )}
 
       {indicators.length === 0 && (
-        <span className="text-xs italic text-muted-foreground">No indicators selected</span>
+        <span className="text-sm italic text-muted-foreground">No indicators selected</span>
       )}
     </div>
   );
@@ -160,7 +160,7 @@ function IndicatorChip({ indicator, summary, colorClass, onRemove, onUpdate }: I
   return (
     <div
       className={cn(
-        "inline-flex h-7 items-center gap-1 rounded border px-2 text-xs font-medium",
+        "inline-flex h-8 items-center gap-1 rounded border px-2 text-sm font-medium",
         colorClass,
       )}
     >
@@ -268,22 +268,22 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "ma" && (
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Fast Period</Label>
+            <Label className="text-sm text-muted-foreground">Fast Period</Label>
             <Input
               type="number"
               value={params.fast_period}
               onChange={(e) => handleChange("fast_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
               min={1}
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Slow Period</Label>
+            <Label className="text-sm text-muted-foreground">Slow Period</Label>
             <Input
               type="number"
               value={params.slow_period}
               onChange={(e) => handleChange("slow_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
               min={1}
             />
           </div>
@@ -293,22 +293,22 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "ema" && (
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Fast EMA</Label>
+            <Label className="text-sm text-muted-foreground">Fast EMA</Label>
             <Input
               type="number"
               value={params.fast_period}
               onChange={(e) => handleChange("fast_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
               min={1}
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Slow EMA</Label>
+            <Label className="text-sm text-muted-foreground">Slow EMA</Label>
             <Input
               type="number"
               value={params.slow_period}
               onChange={(e) => handleChange("slow_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
               min={1}
             />
           </div>
@@ -318,12 +318,12 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "atr" && (
         <div className="space-y-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Period</Label>
+            <Label className="text-sm text-muted-foreground">Period</Label>
             <Input
               type="number"
               value={params.atr_period}
               onChange={(e) => handleChange("atr_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
               min={1}
             />
           </div>
@@ -333,12 +333,12 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "donchian" && (
         <div className="space-y-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Period</Label>
+            <Label className="text-sm text-muted-foreground">Period</Label>
             <Input
               type="number"
               value={params.dc_period}
               onChange={(e) => handleChange("dc_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
               min={1}
             />
           </div>
@@ -348,34 +348,34 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "williams" && (
         <div className="space-y-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Period</Label>
+            <Label className="text-sm text-muted-foreground">Period</Label>
             <Input
               type="number"
               value={params.wr_period}
               onChange={(e) => handleChange("wr_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
               min={1}
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Oversold</Label>
+              <Label className="text-sm text-muted-foreground">Oversold</Label>
               <Input
                 type="number"
                 value={params.oversold}
                 onChange={(e) => handleChange("oversold", Number(e.target.value))}
-                className="h-8 font-mono text-xs"
+                className="h-8 font-mono text-sm"
                 min={-100}
                 max={0}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Overbought</Label>
+              <Label className="text-sm text-muted-foreground">Overbought</Label>
               <Input
                 type="number"
                 value={params.overbought}
                 onChange={(e) => handleChange("overbought", Number(e.target.value))}
-                className="h-8 font-mono text-xs"
+                className="h-8 font-mono text-sm"
                 min={-100}
                 max={0}
               />
@@ -386,7 +386,7 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
 
       {indicator.type === "obv" && (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             OBV (On-Balance Volume) is a cumulative volume indicator that doesn't require any
             parameters.
           </p>
@@ -396,31 +396,31 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "rsi" && (
         <div className="space-y-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">RSI Period</Label>
+            <Label className="text-sm text-muted-foreground">RSI Period</Label>
             <Input
               type="number"
               value={params.rsi_period}
               onChange={(e) => handleChange("rsi_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Overbought</Label>
+              <Label className="text-sm text-muted-foreground">Overbought</Label>
               <Input
                 type="number"
                 value={params.overbought}
                 onChange={(e) => handleChange("overbought", Number(e.target.value))}
-                className="h-8 font-mono text-xs"
+                className="h-8 font-mono text-sm"
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Oversold</Label>
+              <Label className="text-sm text-muted-foreground">Oversold</Label>
               <Input
                 type="number"
                 value={params.oversold}
                 onChange={(e) => handleChange("oversold", Number(e.target.value))}
-                className="h-8 font-mono text-xs"
+                className="h-8 font-mono text-sm"
               />
             </div>
           </div>
@@ -430,7 +430,7 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "sr" && (
         <div className="space-y-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Sensitivity</Label>
+            <Label className="text-sm text-muted-foreground">Sensitivity</Label>
             <Input
               type="number"
               min={0.1}
@@ -444,16 +444,16 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
                   Number.isFinite(v) ? Math.max(0.1, Math.min(1, v)) : 0.5,
                 );
               }}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Style</Label>
+            <Label className="text-sm text-muted-foreground">Style</Label>
             <Select
               value={params.style || "breakout"}
               onValueChange={(v) => handleChange("style", v as TradingStyle)}
             >
-              <SelectTrigger className="h-8 text-xs">
+              <SelectTrigger className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -469,31 +469,31 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Fast EMA</Label>
+              <Label className="text-sm text-muted-foreground">Fast EMA</Label>
               <Input
                 type="number"
                 value={params.fast_ema}
                 onChange={(e) => handleChange("fast_ema", Number(e.target.value))}
-                className="h-8 font-mono text-xs"
+                className="h-8 font-mono text-sm"
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Slow EMA</Label>
+              <Label className="text-sm text-muted-foreground">Slow EMA</Label>
               <Input
                 type="number"
                 value={params.slow_ema}
                 onChange={(e) => handleChange("slow_ema", Number(e.target.value))}
-                className="h-8 font-mono text-xs"
+                className="h-8 font-mono text-sm"
               />
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Signal Period</Label>
+            <Label className="text-sm text-muted-foreground">Signal Period</Label>
             <Input
               type="number"
               value={params.signal_period}
               onChange={(e) => handleChange("signal_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
             />
           </div>
         </div>
@@ -502,28 +502,28 @@ function IndicatorParamsEditor({ indicator, onUpdate }: IndicatorParamsEditorPro
       {indicator.type === "boll" && (
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Period</Label>
+            <Label className="text-sm text-muted-foreground">Period</Label>
             <Input
               type="number"
               value={params.bb_period}
               onChange={(e) => handleChange("bb_period", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-muted-foreground">Std Dev</Label>
+            <Label className="text-sm text-muted-foreground">Std Dev</Label>
             <Input
               type="number"
               step={0.5}
               value={params.bb_std}
               onChange={(e) => handleChange("bb_std", Number(e.target.value))}
-              className="h-8 font-mono text-xs"
+              className="h-8 font-mono text-sm"
             />
           </div>
         </div>
       )}
 
-      <Button size="sm" className="h-7 w-full text-xs" onClick={handleApply}>
+      <Button size="sm" className="h-8 w-full text-sm" onClick={handleApply}>
         Apply
       </Button>
     </div>

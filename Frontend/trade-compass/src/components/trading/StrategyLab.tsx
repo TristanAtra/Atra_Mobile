@@ -528,14 +528,14 @@ export function StrategyLab({
           <Beaker className="h-4 w-4 -rotate-90 text-primary" />
           Strategy Lab
           {indicators.length > 0 && (
-            <span className="text-xs font-normal text-muted-foreground">
+            <span className="text-sm font-normal text-muted-foreground">
               {indicators.length} indicator{indicators.length !== 1 ? "s" : ""}
             </span>
           )}
           {result && (
             <span
               className={cn(
-                "rounded px-2 py-0.5 font-mono text-xs",
+                "rounded px-2 py-0.5 font-mono text-sm",
                 isFiniteNumber(result.total_return)
                   ? result.total_return >= 0
                     ? "bg-bullish/20 text-bullish"
@@ -560,20 +560,23 @@ export function StrategyLab({
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Step indicator */}
         <div className="shrink-0 border-b border-border/50 px-4 py-2">
-          <p className="text-xs font-medium text-muted-foreground">Step {currentStep} of 2</p>
+          <p className="text-sm font-medium text-muted-foreground">Step {currentStep} of 2</p>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
           {/* Step 1: Lookback + Direction + Indicators (one page) */}
           {currentStep === 1 && (
             <div className="space-y-5">
-              <p className="text-xs text-muted-foreground">
-                Set lookback, choose direction(s), and add at least one indicator.
-              </p>
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-bold tracking-tight">Strategy setup</h2>
+                <p className="text-sm text-muted-foreground">
+                  Set lookback, choose direction(s), and add at least one indicator.
+                </p>
+              </div>
               {/* Lookback + Capital */}
               <div className="flex flex-wrap items-end gap-4">
                 <div className="space-y-1">
-                  <Label className="text-[10px] uppercase text-muted-foreground">
+                  <Label className="text-xs uppercase tracking-wide text-muted-foreground">
                     Capital (USD)
                   </Label>
                   <Input
@@ -594,18 +597,20 @@ export function StrategyLab({
                         setInitialCapital((prev) => Math.max(0, prev + delta));
                       }
                     }}
-                    className="h-8 w-28 bg-background/50 font-mono text-xs"
+                    className="h-8 w-28 bg-background/50 font-mono text-sm"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[10px] uppercase text-muted-foreground">Asset</Label>
-                  <div className="flex h-8 w-24 items-center rounded border border-border/30 bg-background/50 px-2 font-mono text-xs text-muted-foreground">
+                  <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Asset
+                  </Label>
+                  <div className="flex h-8 w-24 items-center rounded border border-border/30 bg-background/50 px-2 font-mono text-sm text-muted-foreground">
                     {assetLabel}
                   </div>
                 </div>
                 <div className="space-y-1">
                   <Label
-                    className="text-[10px] uppercase text-muted-foreground"
+                    className="text-xs uppercase tracking-wide text-muted-foreground"
                     title="Limit backtest to last N bars (100–50000)."
                   >
                     Lookback Bars
@@ -636,14 +641,16 @@ export function StrategyLab({
                       }
                     }}
                     placeholder="100"
-                    className="h-8 w-28 bg-background/50 font-mono text-xs"
+                    className="h-8 w-28 bg-background/50 font-mono text-sm"
                     step={100}
                   />
                 </div>
               </div>
               {/* Direction */}
               <div className="space-y-2">
-                <Label className="text-[10px] uppercase text-muted-foreground">Direction</Label>
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                  Direction
+                </Label>
                 <div className="flex flex-col gap-2">
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
@@ -667,7 +674,9 @@ export function StrategyLab({
               </div>
               {/* Indicators */}
               <div className="space-y-2">
-                <Label className="text-[10px] uppercase text-muted-foreground">Indicators</Label>
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                  Indicators
+                </Label>
                 <IndicatorSelector
                   indicators={indicators}
                   onAdd={handleAddIndicator}
@@ -789,7 +798,7 @@ export function StrategyLab({
 
           {result && (
             <div className="space-y-3 border-t border-border/50 pt-2">
-              <p className="text-xs font-medium text-muted-foreground">Backtest results</p>
+              <p className="text-sm font-medium text-muted-foreground">Backtest results</p>
               <BacktestResults result={result} symbol={symbol} assetClass={assetClass} />
             </div>
           )}
@@ -801,7 +810,7 @@ export function StrategyLab({
             type="button"
             variant="ghost"
             size="sm"
-            className="text-xs"
+            className="text-sm"
             disabled={currentStep === 1}
             onClick={() => setCurrentStep((s) => (s > 1 ? ((s - 1) as 1 | 2) : s))}
           >
@@ -812,7 +821,7 @@ export function StrategyLab({
               <Button
                 type="button"
                 size="sm"
-                className="text-xs"
+                className="text-sm"
                 disabled={!isStepComplete(currentStep)}
                 onClick={() => {
                   if (!isStepComplete(currentStep)) return;
@@ -826,7 +835,7 @@ export function StrategyLab({
             <Button
               type="button"
               size="sm"
-              className="bg-primary text-xs hover:bg-primary/90"
+              className="bg-primary text-sm hover:bg-primary/90"
               disabled={!canRunBacktest || isLoading}
               onClick={handleRunBacktest}
             >
