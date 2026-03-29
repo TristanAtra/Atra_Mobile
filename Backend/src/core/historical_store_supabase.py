@@ -210,7 +210,8 @@ def has_data(symbol: str, timeframe: str) -> bool:
     try:
         r = client.table(TABLE_NAME).select("ts").eq("symbol", symbol).eq("timeframe", timeframe).limit(1).execute()
         return bool(r.data and len(r.data) > 0)
-    except Exception:
+    except Exception as e:
+        logger.warning("Supabase has_data check failed for %s %s: %s", symbol, timeframe, e)
         return False
 
 

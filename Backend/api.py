@@ -92,9 +92,25 @@ def _validate_config():
             f"Missing required environment variables: {', '.join(missing)}. "
             f"Set them in Backend/.env.local (local) or in Render environment (production)."
         )
+
+    if settings.HISTORICAL_STORE_BACKEND == "supabase":
+        if not settings.SUPABASE_SERVICE_ROLE_KEY:
+            raise RuntimeError(
+                "SUPABASE_SERVICE_ROLE_KEY is required when HISTORICAL_STORE_BACKEND=supabase. "
+                "Set it in Backend/.env.local (local) or in Render environment (production)."
+            )
+    elif not settings.SUPABASE_SERVICE_ROLE_KEY:
+        logger.warning(
+            "SUPABASE_SERVICE_ROLE_KEY is not set — API analytics, AI question logging, "
+            "and user profile storage will be unavailable."
+        )
+
     logger.info(
-        "Config OK: ENV=%s, POLYGON_API_KEY=set, SUPABASE_URL=set, JWT_SECRET=%s",
+        "Config OK: ENV=%s, POLYGON_API_KEY=set, SUPABASE_URL=set, "
+        "HISTORICAL_STORE_BACKEND=%s, SERVICE_ROLE_KEY=%s, JWT_SECRET=%s",
         settings.ENV,
+        settings.HISTORICAL_STORE_BACKEND,
+        "set" if settings.SUPABASE_SERVICE_ROLE_KEY else "not set",
         "set" if settings.SUPABASE_JWT_SECRET else "not set (using JWKS)",
     )
 

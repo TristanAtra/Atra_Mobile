@@ -85,7 +85,7 @@ def _insert_api_request_log(row: dict[str, Any]) -> None:
     try:
         _supabase_client.table("api_request_log").insert(row).execute()
     except Exception as exc:
-        logger.debug("API analytics insert failed: %s", exc)
+        logger.warning("API analytics insert failed: %s", exc)
 
 
 # ---------------------------------------------------------------------------
@@ -133,6 +133,6 @@ class ApiAnalyticsMiddleware(BaseHTTPMiddleware):
         try:
             asyncio.get_event_loop().run_in_executor(None, _insert_api_request_log, row)
         except Exception as exc:
-            logger.debug("API analytics schedule failed: %s", exc)
+            logger.warning("API analytics schedule failed: %s", exc)
 
         return response

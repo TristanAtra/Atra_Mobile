@@ -211,7 +211,9 @@ class TestGetUserProfileEndpoint:
         mock_client = MagicMock()
         mock_client.table.return_value = mock_table
 
-        with patch("src.routers.user_profile._get_supabase_client", return_value=mock_client):
+        import src.routers.user_profile as profile_module
+
+        with patch.object(profile_module, "_supabase_client", mock_client):
             client = TestClient(app)
 
             from starlette.middleware.base import BaseHTTPMiddleware
@@ -260,7 +262,9 @@ class TestGetUserProfileEndpoint:
         app.add_middleware(InjectUserIdMiddleware)
         app.include_router(router)
 
-        with patch("src.routers.user_profile._get_supabase_client", return_value=mock_client):
+        import src.routers.user_profile as profile_module
+
+        with patch.object(profile_module, "_supabase_client", mock_client):
             client = TestClient(app)
             response = client.get("/user/profile")
             assert response.status_code == 200
@@ -309,7 +313,9 @@ class TestPutUserProfileEndpoint:
         app.add_middleware(InjectUserIdMiddleware)
         app.include_router(router)
 
-        with patch("src.routers.user_profile._get_supabase_client", return_value=mock_client):
+        import src.routers.user_profile as profile_module
+
+        with patch.object(profile_module, "_supabase_client", mock_client):
             client = TestClient(app)
             response = client.put(
                 "/user/profile",
@@ -358,7 +364,9 @@ class TestPutUserProfileEndpoint:
         app.add_middleware(InjectUserIdMiddleware)
         app.include_router(router)
 
-        with patch("src.routers.user_profile._get_supabase_client", return_value=mock_client):
+        import src.routers.user_profile as profile_module
+
+        with patch.object(profile_module, "_supabase_client", mock_client):
             client = TestClient(app)
             client.put("/user/profile", json={"experience_level": "advanced"})
 
@@ -390,7 +398,9 @@ class TestProfileEndpointServiceUnavailable:
         app.add_middleware(InjectUserIdMiddleware)
         app.include_router(router)
 
-        with patch("src.routers.user_profile._get_supabase_client", return_value=None):
+        import src.routers.user_profile as profile_module
+
+        with patch.object(profile_module, "_supabase_client", None):
             client = TestClient(app)
             response = client.get("/user/profile")
             assert response.status_code == 503
@@ -412,7 +422,9 @@ class TestProfileEndpointServiceUnavailable:
         app.add_middleware(InjectUserIdMiddleware)
         app.include_router(router)
 
-        with patch("src.routers.user_profile._get_supabase_client", return_value=None):
+        import src.routers.user_profile as profile_module
+
+        with patch.object(profile_module, "_supabase_client", None):
             client = TestClient(app)
             response = client.put("/user/profile", json={"experience_level": "beginner"})
             assert response.status_code == 503

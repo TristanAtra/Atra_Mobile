@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS ohlcv_bars (
   volume   DOUBLE PRECISION NOT NULL,
   PRIMARY KEY (symbol, timeframe, ts),
   CONSTRAINT ohlcv_timeframe_check CHECK (timeframe IN (
-    '1m', '5m', '15m', '1h', '4h', '1d', '1w'
+    '1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'
   ))
 );
 

@@ -6,6 +6,7 @@ User trading profile endpoints: GET and PUT /user/profile.
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -17,8 +18,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _get_supabase_client():
-    """Lazily create a Supabase client using service role key."""
+def _init_supabase_client() -> Any | None:
+    """Initialize the module-level Supabase client using service role key."""
     url = getattr(settings, "SUPABASE_URL", "") or ""
     key = getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "") or ""
     if not url or not key:
@@ -32,6 +33,12 @@ def _get_supabase_client():
         return None
 
 
+_supabase_client: Any | None = _init_supabase_client()
+
+# Exposed for tests so they can patch without accessing the private helper.
+_get_supabase_client = lambda: _supabase_client  # noqa: E731
+
+
 @router.get("/user/profile", response_model=UserProfileResponse)
 def get_user_profile(request: Request) -> UserProfileResponse:
     """Return the trading profile for the authenticated user. 404 if not found."""
@@ -39,7 +46,7 @@ def get_user_profile(request: Request) -> UserProfileResponse:
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
 
-    client = _get_supabase_client()
+    client = _supabase_client
     if client is None:
         raise HTTPException(status_code=503, detail="Profile service unavailable")
 
@@ -75,7 +82,7 @@ def put_user_profile(request: Request, body: UserProfileRequest) -> UserProfileR
     if not user_id:
         raise HTTPException(status_code=401, detail="Authentication required")
 
-    client = _get_supabase_client()
+    client = _supabase_client
     if client is None:
         raise HTTPException(status_code=503, detail="Profile service unavailable")
 

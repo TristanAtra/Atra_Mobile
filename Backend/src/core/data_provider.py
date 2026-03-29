@@ -153,11 +153,8 @@ class DataProvider:
             new_df = self._fetch_from_api_range(normalized_symbol, timeframe_str, last_ts, to_ts)
             if new_df is None or new_df.empty:
                 return
-            combined = pd.concat([df, new_df], axis=0)
-            combined = combined[~combined.index.duplicated(keep="last")]
-            combined.sort_index(inplace=True)
-            store.upsert_bars(normalized_symbol, tf_key, combined)
-            logger.info("Refreshed historical tail: %s %s (%d rows)", normalized_symbol, timeframe_str, len(combined))
+            store.upsert_bars(normalized_symbol, tf_key, new_df)
+            logger.info("Refreshed historical tail: %s %s (%d new rows)", normalized_symbol, timeframe_str, len(new_df))
         except Exception as e:
             logger.warning("Background refresh failed for %s %s: %s", normalized_symbol, timeframe_str, e)
 
