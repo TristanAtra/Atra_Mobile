@@ -9,6 +9,7 @@ interface ToolCallCardProps {
 
 const TOOL_LABELS: Record<string, string> = {
   get_market_context: "Fetching market data",
+  get_news: "Fetching latest news",
   run_backtest: "Running backtest",
   run_multi_indicator_backtest: "Running multi-indicator backtest",
   list_strategies: "Listing strategies",

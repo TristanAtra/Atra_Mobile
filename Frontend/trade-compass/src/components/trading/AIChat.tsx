@@ -81,11 +81,10 @@ const FOLLOWUP_ACTIONS: QuickAction[] = [
 ];
 
 const LOADING_STAGES = [
-  "Analyzing market data...",
-  "Reading chart patterns...",
-  "Running backtests...",
-  "Comparing results...",
-  "Generating insights...",
+  "Thinking...",
+  "Analyzing your request...",
+  "Gathering information...",
+  "Preparing response...",
 ];
 
 const VALID_INDICATOR_TYPES = new Set<MultiIndicatorType>([
