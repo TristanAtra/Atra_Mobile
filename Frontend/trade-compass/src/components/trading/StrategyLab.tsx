@@ -411,35 +411,20 @@ export function StrategyLab({
   const assetClass = useMemo(() => detectAssetClass(symbol), [symbol]);
   const assetLabel = assetClass === "forex" ? "Forex" : assetClass === "stock" ? "Stock" : "Crypto";
 
-  const {
-    data: historicalRows,
-    isLoading: historicalParamsLoading,
-    isFetching: historicalParamsFetching,
-    error: historicalParamsError,
-    refetch: refetchHistoricalParams,
-  } = useHistoricalParams(symbol, timeframe);
+  const { refetch: refetchHistoricalParams } = useHistoricalParams(symbol, timeframe);
 
   const [quickStartBanner, setQuickStartBanner] = useState<{
     barsTested: number;
     dateRangeLabel: string;
   } | null>(null);
+  const [quickStartNoData, setQuickStartNoData] = useState(false);
+  const [quickStartFetching, setQuickStartFetching] = useState(false);
   const [quickStartPendingRun, setQuickStartPendingRun] = useState(false);
   const quickStartRunRef = useRef(false);
 
   useEffect(() => {
-    if (!historicalParamsError) return;
-    const message =
-      historicalParamsError instanceof Error
-        ? historicalParamsError.message
-        : "Could not load historical parameters";
-    toast.error("Historical parameters unavailable", { description: message, duration: 4000 });
-  }, [historicalParamsError]);
-
-  const bestHistoricalRow = useMemo(
-    () => (historicalRows?.length ? pickBestHistoricalRow(historicalRows) : null),
-    [historicalRows],
-  );
-  const hasHistoricalData = Boolean(bestHistoricalRow);
+    setQuickStartNoData(false);
+  }, [symbol, timeframe]);
 
   const isStepComplete = useCallback(
     (step: 1 | 2): boolean => {
@@ -637,19 +622,20 @@ export function StrategyLab({
 
   const handleRunBacktest = () => {
     setQuickStartBanner(null);
+    setQuickStartNoData(false);
     executeBacktestFromState();
   };
 
   const handleQuickStart = useCallback(async () => {
-    if (isLoading) return;
+    if (isLoading || quickStartFetching) return;
+    setQuickStartFetching(true);
+    setQuickStartNoData(false);
     try {
       const { data } = await refetchHistoricalParams();
       const row = data?.length ? pickBestHistoricalRow(data) : null;
       if (!row) {
-        toast.warning("No historical data", {
-          description: `No historical parameters for ${symbol} on ${timeframe}.`,
-          duration: 3000,
-        });
+        setQuickStartNoData(true);
+        setQuickStartFetching(false);
         return;
       }
 
@@ -658,6 +644,7 @@ export function StrategyLab({
         toast.error("Unsupported strategy", {
           description: `Historical result strategy "${row.best_strategy}" is not supported for Quick Start.`,
         });
+        setQuickStartFetching(false);
         return;
       }
 
@@ -712,9 +699,12 @@ export function StrategyLab({
       logger.warn("[StrategyLab] Quick Start refetch failed", err);
       const message = err instanceof Error ? err.message : "Request failed";
       toast.error("Could not load historical parameters", { description: message, duration: 4000 });
+    } finally {
+      setQuickStartFetching(false);
     }
   }, [
     isLoading,
+    quickStartFetching,
     refetchHistoricalParams,
     symbol,
     timeframe,
@@ -769,17 +759,10 @@ export function StrategyLab({
                   variant="outline"
                   size="sm"
                   className="h-8 gap-1.5 text-xs"
-                  disabled={
-                    isLoading ||
-                    historicalParamsLoading ||
-                    historicalParamsFetching ||
-                    !symbol.trim() ||
-                    !timeframe.trim() ||
-                    !hasHistoricalData
-                  }
+                  disabled={isLoading || !symbol.trim() || !timeframe.trim()}
                   onClick={() => void handleQuickStart()}
                 >
-                  {historicalParamsLoading || historicalParamsFetching ? (
+                  {quickStartFetching ? (
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                   ) : (
                     <Zap className="h-3.5 w-3.5 shrink-0" />
@@ -791,13 +774,9 @@ export function StrategyLab({
             <TooltipContent side="bottom" align="end" className="max-w-xs">
               {isLoading
                 ? "Wait for the current backtest to finish."
-                : historicalParamsLoading || historicalParamsFetching
-                  ? "Loading historical parameters…"
-                  : !symbol.trim() || !timeframe.trim()
-                    ? "Select a symbol and timeframe."
-                    : !hasHistoricalData
-                      ? `No historical data for ${symbol} on ${timeframe}`
-                      : "Auto-fill from historical analysis"}
+                : !symbol.trim() || !timeframe.trim()
+                  ? "Select a symbol and timeframe."
+                  : "Auto-fill & run backtest from historical analysis"}
             </TooltipContent>
           </Tooltip>
           <span className="hidden text-[10px] text-muted-foreground sm:block">
@@ -821,6 +800,48 @@ export function StrategyLab({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
+          {quickStartNoData && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                    No pre-tested parameters for {symbol} on {timeframe}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    We don&apos;t have historical analysis data for this stock yet. You can still
+                    build a strategy yourself — here&apos;s how:
+                  </p>
+                  <ol className="list-inside list-decimal space-y-1 text-xs text-muted-foreground">
+                    <li>
+                      <strong>Add an indicator</strong> below (e.g. MA Crossover or MACD)
+                    </li>
+                    <li>
+                      <strong>Set your parameters</strong> — try different fast/slow period
+                      combinations
+                    </li>
+                    <li>
+                      <strong>Define entry rules</strong> on Step 2 (buy when fast crosses above
+                      slow, etc.)
+                    </li>
+                    <li>
+                      <strong>Run Backtest</strong> to see how the strategy would have performed
+                    </li>
+                  </ol>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-5 w-5 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                  onClick={() => setQuickStartNoData(false)}
+                  aria-label="Dismiss"
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Step 1: Lookback + Direction + Indicators (one page) */}
           {currentStep === 1 && (
             <div className="space-y-5">
