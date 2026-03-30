@@ -1,0 +1,8 @@
+{
+  "trailingSlash": false,
+  "cleanUrls": true,
+  "installCommand": "cd Frontend/trade-compass && npm ci",
+  "buildCommand": "cd Frontend/trade-compass && npm run build",
+  "outputDirectory": "Frontend/trade-compass/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
