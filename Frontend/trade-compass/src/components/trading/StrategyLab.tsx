@@ -1,19 +1,33 @@
-import { useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { toast } from "sonner";
-import { Play, Loader2, Beaker, X } from "lucide-react";
+import { Play, Loader2, Beaker, X, Zap, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   type BacktestResult,
   type AssetClass,
   type ChartIndicatorSync,
   type IndicatorConfig,
+  type MultiIndicatorType,
   type TradeRule,
   type MultiIndicatorBacktestParams,
+  INDICATOR_INFO,
+  DEFAULT_INDICATOR_PARAMS,
+  INDICATOR_SIGNALS,
 } from "@/types/trading";
 import { cn } from "@/lib/utils";
 import { logger } from "@/lib/logger";
+import { useHistoricalParams, type HistoricalParamsRow } from "@/hooks/useHistoricalParams";
 import { IndicatorSelector } from "./IndicatorSelector";
 import { RuleBuilder, ExitRuleBuilder } from "./RuleBuilder";
 import { BacktestResults } from "./BacktestResults";
@@ -303,6 +317,58 @@ const createEmptyRule = (): TradeRule => ({
   logic: "AND",
 });
 
+function formatQuickStartDateRange(dataStart: string, dataEnd: string): string {
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const a = new Date(dataStart);
+  const b = new Date(dataEnd);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) {
+    return `${dataStart} → ${dataEnd}`;
+  }
+  return `${fmt.format(a)} → ${fmt.format(b)}`;
+}
+
+function mapBackendStrategyToIndicatorType(bestStrategy: string): MultiIndicatorType | null {
+  const u = bestStrategy.trim().toUpperCase();
+  if (u === "MA") return "ma";
+  if (u === "MACD") return "macd";
+  return null;
+}
+
+function pickBestHistoricalRow(rows: HistoricalParamsRow[]): HistoricalParamsRow | null {
+  const supported = rows.filter((r) => mapBackendStrategyToIndicatorType(r.best_strategy) !== null);
+  if (supported.length === 0) return null;
+  return supported.reduce((best, row) => (row.sharpe_ratio > best.sharpe_ratio ? row : best));
+}
+
+function defaultEntryRulesForIndicator(
+  indicatorId: string,
+  type: MultiIndicatorType,
+): { longRule: TradeRule; shortRule: TradeRule } {
+  const signals = INDICATOR_SIGNALS[type] ?? [];
+  const longSig = signals.find((s) => s.direction === "long");
+  const shortSig = signals.find((s) => s.direction === "short");
+  const empty = (): TradeRule => ({ conditions: [], logic: "AND" as const });
+  if (!longSig || !shortSig) {
+    return { longRule: empty(), shortRule: empty() };
+  }
+  const ts = Date.now();
+  return {
+    longRule: {
+      conditions: [{ id: `qs-long-${ts}`, indicatorId, condition: longSig.value }],
+      logic: "AND",
+    },
+    shortRule: {
+      conditions: [{ id: `qs-short-${ts}`, indicatorId, condition: shortSig.value }],
+      logic: "AND",
+    },
+  };
+}
+
 export function StrategyLab({
   symbol,
   timeframe,
@@ -344,6 +410,36 @@ export function StrategyLab({
 }: StrategyLabProps) {
   const assetClass = useMemo(() => detectAssetClass(symbol), [symbol]);
   const assetLabel = assetClass === "forex" ? "Forex" : assetClass === "stock" ? "Stock" : "Crypto";
+
+  const {
+    data: historicalRows,
+    isLoading: historicalParamsLoading,
+    isFetching: historicalParamsFetching,
+    error: historicalParamsError,
+    refetch: refetchHistoricalParams,
+  } = useHistoricalParams(symbol, timeframe);
+
+  const [quickStartBanner, setQuickStartBanner] = useState<{
+    barsTested: number;
+    dateRangeLabel: string;
+  } | null>(null);
+  const [quickStartPendingRun, setQuickStartPendingRun] = useState(false);
+  const quickStartRunRef = useRef(false);
+
+  useEffect(() => {
+    if (!historicalParamsError) return;
+    const message =
+      historicalParamsError instanceof Error
+        ? historicalParamsError.message
+        : "Could not load historical parameters";
+    toast.error("Historical parameters unavailable", { description: message, duration: 4000 });
+  }, [historicalParamsError]);
+
+  const bestHistoricalRow = useMemo(
+    () => (historicalRows?.length ? pickBestHistoricalRow(historicalRows) : null),
+    [historicalRows],
+  );
+  const hasHistoricalData = Boolean(bestHistoricalRow);
 
   const isStepComplete = useCallback(
     (step: 1 | 2): boolean => {
@@ -422,18 +518,18 @@ export function StrategyLab({
   );
 
   // Sync chart indicators before backtest - pass full configs
-  const syncChartIndicators = useCallback(() => {
-    if (!onSyncAllIndicators) return;
+  const syncChartIndicators = useCallback(
+    (indicatorList: IndicatorConfig[]) => {
+      if (!onSyncAllIndicators) return;
+      onSyncAllIndicators({
+        indicators: indicatorList,
+        clearExisting: true,
+      });
+    },
+    [onSyncAllIndicators],
+  );
 
-    // Pass all indicator configs at once, clearing existing chart indicators
-    onSyncAllIndicators({
-      indicators,
-      clearExisting: true,
-    });
-  }, [indicators, onSyncAllIndicators]);
-
-  const handleRunBacktest = () => {
-    // Validation with user feedback
+  const executeBacktestFromState = useCallback(() => {
     if (indicators.length === 0) {
       toast.warning("No indicators added", {
         description: "Add at least one indicator to run a backtest",
@@ -460,7 +556,6 @@ export function StrategyLab({
       }
     }
 
-    // Warn if no exit rules defined
     const hasAnyExit =
       tp !== null || sl !== null || oppositeSignal || maxHoldingCandles !== undefined;
 
@@ -482,7 +577,7 @@ export function StrategyLab({
 
     toast.info("Starting backtest...", { duration: 1500 });
 
-    syncChartIndicators();
+    syncChartIndicators(indicators);
 
     const lookbackBars = Math.min(50000, Math.max(100, n));
 
@@ -519,7 +614,125 @@ export function StrategyLab({
     logger.log("Params:", JSON.stringify(params, null, 2));
 
     onRunBacktest(params);
+  }, [
+    indicators,
+    longRule,
+    shortRule,
+    longExitRule,
+    shortExitRule,
+    tradeLong,
+    tradeShort,
+    tp,
+    sl,
+    oppositeSignal,
+    maxHoldingCandles,
+    lookbackBarsInput,
+    symbol,
+    timeframe,
+    assetClass,
+    initialCapital,
+    onRunBacktest,
+    syncChartIndicators,
+  ]);
+
+  const handleRunBacktest = () => {
+    setQuickStartBanner(null);
+    executeBacktestFromState();
   };
+
+  const handleQuickStart = useCallback(async () => {
+    if (isLoading) return;
+    try {
+      const { data } = await refetchHistoricalParams();
+      const row = data?.length ? pickBestHistoricalRow(data) : null;
+      if (!row) {
+        toast.warning("No historical data", {
+          description: `No historical parameters for ${symbol} on ${timeframe}.`,
+          duration: 3000,
+        });
+        return;
+      }
+
+      const indicatorType = mapBackendStrategyToIndicatorType(row.best_strategy);
+      if (!indicatorType) {
+        toast.error("Unsupported strategy", {
+          description: `Historical result strategy "${row.best_strategy}" is not supported for Quick Start.`,
+        });
+        return;
+      }
+
+      const id = `qs-${indicatorType}-${Date.now()}`;
+      const baseParams = { ...DEFAULT_INDICATOR_PARAMS[indicatorType] };
+      const p = row.parameters;
+      if (indicatorType === "ma") {
+        if (typeof p.fast_period === "number" && Number.isFinite(p.fast_period)) {
+          baseParams.fast_period = p.fast_period;
+        }
+        if (typeof p.slow_period === "number" && Number.isFinite(p.slow_period)) {
+          baseParams.slow_period = p.slow_period;
+        }
+      } else {
+        if (typeof p.fast_period === "number" && Number.isFinite(p.fast_period)) {
+          baseParams.fast_ema = p.fast_period;
+        }
+        if (typeof p.slow_period === "number" && Number.isFinite(p.slow_period)) {
+          baseParams.slow_ema = p.slow_period;
+        }
+        if (typeof p.signal_period === "number" && Number.isFinite(p.signal_period)) {
+          baseParams.signal_period = p.signal_period;
+        }
+      }
+
+      const nextIndicator: IndicatorConfig = {
+        id,
+        type: indicatorType,
+        label: INDICATOR_INFO[indicatorType].label,
+        params: baseParams,
+      };
+
+      const { longRule: nextLong, shortRule: nextShort } = defaultEntryRulesForIndicator(
+        id,
+        indicatorType,
+      );
+
+      setQuickStartBanner({
+        barsTested: row.bars_tested,
+        dateRangeLabel: formatQuickStartDateRange(row.data_start, row.data_end),
+      });
+
+      onIndicatorsChange([nextIndicator]);
+      setTradeLong(true);
+      setTradeShort(true);
+      setLongRule(nextLong);
+      setShortRule(nextShort);
+      setCurrentStep(2);
+      quickStartRunRef.current = true;
+      setQuickStartPendingRun(true);
+    } catch (err) {
+      logger.warn("[StrategyLab] Quick Start refetch failed", err);
+      const message = err instanceof Error ? err.message : "Request failed";
+      toast.error("Could not load historical parameters", { description: message, duration: 4000 });
+    }
+  }, [
+    isLoading,
+    refetchHistoricalParams,
+    symbol,
+    timeframe,
+    onIndicatorsChange,
+    setTradeLong,
+    setTradeShort,
+    setLongRule,
+    setShortRule,
+    setCurrentStep,
+  ]);
+
+  useEffect(() => {
+    if (!quickStartPendingRun) return;
+    setQuickStartPendingRun(false);
+    if (!quickStartRunRef.current) return;
+    quickStartRunRef.current = false;
+    executeBacktestFromState();
+  }, [quickStartPendingRun, executeBacktestFromState]);
 
   return (
     <div className="flex h-full w-full flex-shrink-0 flex-col border-l border-border/50 bg-background">
@@ -546,6 +759,50 @@ export function StrategyLab({
               {isFiniteNumber(result.total_return) ? formatSignedPct(result.total_return, 2) : "—"}
             </span>
           )}
+        </div>
+        <div className="flex flex-col items-end gap-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  disabled={
+                    isLoading ||
+                    historicalParamsLoading ||
+                    historicalParamsFetching ||
+                    !symbol.trim() ||
+                    !timeframe.trim() ||
+                    !hasHistoricalData
+                  }
+                  onClick={() => void handleQuickStart()}
+                >
+                  {historicalParamsLoading || historicalParamsFetching ? (
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                  ) : (
+                    <Zap className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  Quick Start
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="end" className="max-w-xs">
+              {isLoading
+                ? "Wait for the current backtest to finish."
+                : historicalParamsLoading || historicalParamsFetching
+                  ? "Loading historical parameters…"
+                  : !symbol.trim() || !timeframe.trim()
+                    ? "Select a symbol and timeframe."
+                    : !hasHistoricalData
+                      ? `No historical data for ${symbol} on ${timeframe}`
+                      : "Auto-fill from historical analysis"}
+            </TooltipContent>
+          </Tooltip>
+          <span className="hidden text-[10px] text-muted-foreground sm:block">
+            Auto-fill from historical analysis
+          </span>
         </div>
         <Button
           variant="ghost"
@@ -799,6 +1056,26 @@ export function StrategyLab({
           {result && (
             <div className="space-y-3 border-t border-border/50 pt-2">
               <p className="text-sm font-medium text-muted-foreground">Backtest results</p>
+              {quickStartBanner && (
+                <div className="flex items-start gap-2 rounded-md border border-border/40 bg-muted/20 px-2 py-1.5 text-[11px] leading-snug text-muted-foreground">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
+                  <p className="min-w-0 flex-1">
+                    Parameters from historical analysis of {quickStartBanner.barsTested} bars (
+                    {quickStartBanner.dateRangeLabel}). Past performance does not indicate future
+                    results.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-5 w-5 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                    onClick={() => setQuickStartBanner(null)}
+                    aria-label="Dismiss historical analysis note"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              )}
               <BacktestResults result={result} symbol={symbol} assetClass={assetClass} />
             </div>
           )}
