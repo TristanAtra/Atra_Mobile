@@ -118,6 +118,170 @@ class TestGenerateFullAnalysis:
         _, user_prompt = mock_llm.chat.call_args[0]
         assert "RECENT NEWS & SENTIMENT" in user_prompt
 
+    def test_reasoning_mode_runs_three_llm_calls(self, ohlcv_df: pd.DataFrame) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["draft report", "critique text", "final report"]
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            result = generate_full_analysis("AAPL", "1d", mock_llm, model_mode="reasoning")
+
+        assert result == "final report"
+        assert mock_llm.chat.call_count == 3
+        draft_system, draft_user = mock_llm.chat.call_args_list[0][0]
+        assert "Conviction" in draft_system or "Scenarios" in draft_system
+
+    def test_reasoning_mode_secondary_timeframe_appended(self, ohlcv_df: pd.DataFrame) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["d", "c", "f"]
+
+        secondary = ohlcv_df.iloc[:5].copy()
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.side_effect = [ohlcv_df, secondary]
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            generate_full_analysis("AAPL", "1d", mock_llm, model_mode="reasoning")
+
+        assert mock_dp.get_data_stale_first.call_args_list[0][0] == ("AAPL", "1d")
+        assert mock_dp.get_data_stale_first.call_args_list[1][0] == ("AAPL", "4H")
+        _, user_prompt = mock_llm.chat.call_args_list[0][0]
+        assert "SECONDARY TIMEFRAME (4H)" in user_prompt
+        assert "two timeframes" in user_prompt.lower()
+
+    def test_reasoning_critique_failure_returns_draft(self, ohlcv_df: pd.DataFrame) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["draft only", RuntimeError("critique failed")]
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            result = generate_full_analysis("AAPL", "1d", mock_llm, model_mode="reasoning")
+
+        assert result == "draft only"
+        assert mock_llm.chat.call_count == 2
+
+    def test_full_analysis_standard_uses_standard_prompt(self, ohlcv_df: pd.DataFrame) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "standard out"
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            generate_full_analysis("AAPL", "1d", mock_llm, model_mode="standard")
+
+        assert mock_llm.chat.call_count == 1
+        system_prompt, _user_prompt = mock_llm.chat.call_args[0]
+        assert "[Conviction:" not in system_prompt
+        assert "## Scenarios" not in system_prompt
+
+    def test_full_analysis_reasoning_uses_reasoning_prompt(self, ohlcv_df: pd.DataFrame) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["draft out", "critique out", "final out"]
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            generate_full_analysis("AAPL", "1d", mock_llm, model_mode="reasoning")
+
+        assert mock_llm.chat.call_count == 3
+        first_system, _first_user = mock_llm.chat.call_args_list[0][0]
+        assert "## Scenarios" in first_system
+
+    def test_full_analysis_reasoning_falls_back_on_critique_failure(
+        self, ohlcv_df: pd.DataFrame
+    ) -> None:
+        import openai as openai_sdk
+
+        mock_llm = MagicMock(spec=LLMClient)
+        draft_text = "draft from first pass"
+        mock_llm.chat.side_effect = [
+            draft_text,
+            openai_sdk.APIError("simulated critique failure", MagicMock(), body=None),
+        ]
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            result = generate_full_analysis("AAPL", "1d", mock_llm, model_mode="reasoning")
+
+        assert result == draft_text
+        assert mock_llm.chat.call_count == 2
+
+    def test_full_analysis_reasoning_secondary_timeframe(self, ohlcv_df: pd.DataFrame) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["d", "c", "f"]
+
+        secondary = ohlcv_df.iloc[:5].copy()
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.side_effect = [ohlcv_df, secondary]
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            generate_full_analysis("AAPL", "1D", mock_llm, model_mode="reasoning")
+
+        _sys, user_prompt = mock_llm.chat.call_args_list[0][0]
+        assert "SECONDARY TIMEFRAME" in user_prompt
+
+    def test_full_analysis_reasoning_no_secondary_data(self, ohlcv_df: pd.DataFrame) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["d", "c", "f"]
+
+        with (
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_dp.get_data_stale_first.side_effect = [ohlcv_df, None]
+            mock_np.fetch_news.return_value = []
+
+            from src.core.ai.analyst import generate_full_analysis
+
+            generate_full_analysis("AAPL", "1d", mock_llm, model_mode="reasoning")
+
+        _sys, user_prompt = mock_llm.chat.call_args_list[0][0]
+        assert "SECONDARY TIMEFRAME" not in user_prompt
+
 
 # ──────────────────────────────────────────────────────────────────────
 # /ai/full-analysis endpoint
@@ -239,3 +403,77 @@ class TestFullAnalysisEndpoint:
 
         assert response.status_code == 200
         assert response.json()["timeframe"] == "1d"
+
+    def test_reasoning_without_xai_key_returns_400(self) -> None:
+        with patch("src.routers.ai.settings") as mock_settings:
+            mock_settings.AI_ENABLED = True
+            mock_settings.XAI_API_KEY = ""
+            mock_settings.AI_REASONING_MODEL = "grok-2"
+
+            client = _make_test_client()
+            response = client.post(
+                "/ai/full-analysis",
+                json={"symbol": "AAPL", "timeframe": "1d", "model_mode": "reasoning"},
+            )
+
+        assert response.status_code == 400
+        assert "XAI_API_KEY" in response.json()["detail"]
+
+    def test_reasoning_without_reasoning_model_returns_400(self) -> None:
+        with patch("src.routers.ai.settings") as mock_settings:
+            mock_settings.AI_ENABLED = True
+            mock_settings.XAI_API_KEY = "xai-key"
+            mock_settings.AI_REASONING_MODEL = ""
+
+            client = _make_test_client()
+            response = client.post(
+                "/ai/full-analysis",
+                json={"symbol": "AAPL", "timeframe": "1d", "model_mode": "reasoning"},
+            )
+
+        assert response.status_code == 400
+        assert "AI_REASONING_MODEL" in response.json()["detail"]
+
+    def test_reasoning_uses_reasoning_client_and_passes_model_mode(
+        self, ohlcv_df: pd.DataFrame
+    ) -> None:
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.side_effect = ["draft", "crit", "final"]
+
+        with (
+            patch("src.routers.ai.settings") as mock_settings,
+            patch("src.routers.ai.create_reasoning_llm_client", return_value=mock_llm) as mock_create_r,
+            patch("src.routers.ai.create_llm_client") as mock_create_std,
+            patch("src.core.ai.analyst.shared_data_provider") as mock_dp,
+            patch("src.core.ai.analyst.shared_news_provider") as mock_np,
+        ):
+            mock_settings.AI_ENABLED = True
+            mock_settings.XAI_API_KEY = "xai-key"
+            mock_settings.AI_REASONING_MODEL = "grok-2"
+            mock_dp.get_data_stale_first.return_value = ohlcv_df
+            mock_np.fetch_news.return_value = []
+
+            client = _make_test_client()
+            response = client.post(
+                "/ai/full-analysis",
+                json={"symbol": "AAPL", "timeframe": "1d", "model_mode": "reasoning"},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["analysis"] == "final"
+        mock_create_r.assert_called_once()
+        mock_create_std.assert_not_called()
+
+    def test_router_full_analysis_reasoning_missing_xai_key(self) -> None:
+        with patch("src.routers.ai.settings") as mock_settings:
+            mock_settings.AI_ENABLED = True
+            mock_settings.XAI_API_KEY = ""
+            mock_settings.AI_REASONING_MODEL = "grok-2"
+
+            client = _make_test_client()
+            response = client.post(
+                "/ai/full-analysis",
+                json={"symbol": "AAPL", "timeframe": "1D", "model_mode": "reasoning"},
+            )
+
+        assert response.status_code == 400

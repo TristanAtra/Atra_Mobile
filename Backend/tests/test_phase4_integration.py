@@ -214,6 +214,17 @@ class TestProfilePromptInjection:
         assert "professional" not in prompt_without
         assert "Trend Analysis" in prompt_with
 
+    def test_get_full_analysis_prompt_reasoning_mode(self) -> None:
+        from src.core.ai.prompts import get_full_analysis_prompt
+
+        prompt = get_full_analysis_prompt(profile=None, model_mode="reasoning")
+
+        assert "## Trend Analysis [Conviction:" in prompt
+        assert "## Scenarios" in prompt
+        assert "## Contrarian View" in prompt
+        assert "FULL_ANALYSIS_REASONING" not in prompt  # constant name not leaked
+        assert "peer critique" not in prompt.lower()  # critique/refine are separate constants
+
     def test_generate_full_analysis_passes_profile_to_prompt(
         self, ohlcv_df: pd.DataFrame, mock_llm: MagicMock
     ) -> None:

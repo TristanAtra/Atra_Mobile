@@ -35,8 +35,16 @@ class LLMClient(Protocol):
 class OpenAIClient:
     """LLMClient implementation backed by the OpenAI API."""
 
-    def __init__(self, api_key: str, model: str) -> None:
-        self._client = openai.OpenAI(api_key=api_key)
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        base_url: str | None = None,
+    ) -> None:
+        if base_url is not None:
+            self._client = openai.OpenAI(api_key=api_key, base_url=base_url)
+        else:
+            self._client = openai.OpenAI(api_key=api_key)
         self._model = model
 
     def chat(self, system_prompt: str, user_prompt: str) -> str:
@@ -101,3 +109,18 @@ def create_llm_client() -> LLMClient:
         )
 
     return OpenAIClient(api_key=api_key, model=settings.AI_STANDARD_MODEL)
+
+
+def create_reasoning_llm_client() -> LLMClient:
+    """Return an LLMClient backed by the xAI reasoning model (Grok-compatible API)."""
+    api_key = settings.XAI_API_KEY
+    if not api_key:
+        raise ValueError("Reasoning mode requires XAI_API_KEY or GROK_API_KEY to be set.")
+    if not settings.AI_REASONING_MODEL:
+        raise ValueError("AI_REASONING_MODEL is not set. Set it to your xAI reasoning model id.")
+
+    return OpenAIClient(
+        api_key=api_key,
+        model=settings.AI_REASONING_MODEL,
+        base_url=settings.XAI_API_BASE,
+    )

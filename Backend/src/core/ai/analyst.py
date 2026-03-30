@@ -222,18 +222,52 @@ def analyze_chart(symbol: str, timeframe: str, llm: LLMClient) -> str:
     return analysis
 
 
+def _reasoning_full_analysis(
+    llm: LLMClient,
+    context: str,
+    profile: UserProfile | None,
+) -> str:
+    """Three-pass analysis: draft → critique → refined final output.
+
+    Falls back to the draft if the critique or refinement pass fails,
+    so a partial LLM failure never surfaces as a 500 error.
+    """
+    from src.core.ai.prompts import (
+        FULL_ANALYSIS_CRITIQUE_PROMPT,
+        FULL_ANALYSIS_REFINE_PROMPT,
+        get_full_analysis_prompt,
+    )
+
+    draft = llm.chat(get_full_analysis_prompt(profile=profile, model_mode="reasoning"), context)
+
+    try:
+        critique = llm.chat(FULL_ANALYSIS_CRITIQUE_PROMPT, draft)
+    except Exception as exc:
+        logger.warning("Reasoning critique pass failed, returning draft: %s", exc)
+        return draft
+
+    try:
+        combined = f"DRAFT ANALYSIS:\n{draft}\n\nPEER CRITIQUE:\n{critique}"
+        final = llm.chat(FULL_ANALYSIS_REFINE_PROMPT, combined)
+        return final
+    except Exception as exc:
+        logger.warning("Reasoning refinement pass failed, returning draft: %s", exc)
+        return draft
+
+
 def generate_full_analysis(
     symbol: str,
     timeframe: str,
     llm: LLMClient,
     profile: UserProfile | None = None,
+    model_mode: AgentModelMode = "standard",
 ) -> str:
-    """Fetch data, build context, and produce a 6-section structured analysis.
+    """Fetch data, build context, and produce a structured analysis report.
 
-    Single-turn LLM call — does not use the agent executor. The returned
-    string contains exactly six ## sections. When a user profile is provided
-    the system prompt is personalized to match the user's experience level
-    and communication tone.
+    Standard mode: single-turn LLM call with six ## sections. Reasoning mode:
+    eight-section structured analysis via draft, critique, and refinement passes.
+    When a user profile is provided the system prompt is personalized to match
+    the user's experience level and communication tone.
 
     Raises:
         ValueError: if no market data is available for the symbol/timeframe.
@@ -249,16 +283,64 @@ def generate_full_analysis(
     news_articles = shared_news_provider.fetch_news(symbol)
     context = prepare_market_context(df, symbol, timeframe, news_articles=news_articles)
 
+    TIMEFRAME_PAIRS: dict[str, str] = {
+        "1D": "4H",
+        "1d": "4H",
+        "4H": "1H",
+        "4h": "1H",
+        "1H": "15m",
+        "1h": "15m",
+    }
+
+    secondary_tf = TIMEFRAME_PAIRS.get(timeframe)
+    secondary_context = ""
+
+    if model_mode == "reasoning" and secondary_tf:
+        secondary_df = shared_data_provider.get_data_stale_first(symbol, secondary_tf)
+        if secondary_df is not None and not secondary_df.empty:
+            secondary_context = prepare_market_context(
+                secondary_df, symbol, secondary_tf, news_articles=[]
+            )
+            logger.debug(
+                "Secondary timeframe context fetched: %s %s (%d bars)",
+                symbol,
+                secondary_tf,
+                len(secondary_df),
+            )
+        else:
+            logger.debug(
+                "Secondary timeframe data unavailable for %s %s — using single timeframe",
+                symbol,
+                secondary_tf,
+            )
+
+    if secondary_context:
+        full_context = (
+            context
+            + f"\n\n--- SECONDARY TIMEFRAME ({secondary_tf}) ---\n"
+            + secondary_context
+            + "\n\nNote: You have data from two timeframes above. "
+            "In the Trend Analysis section, dedicate one paragraph to "
+            "identifying any conflicts between the timeframes "
+            "(e.g. daily bullish but hourly breaking support) and state which timeframe "
+            "takes precedence and why."
+        )
+    else:
+        full_context = context
+
     logger.info(
-        "Full analysis requested: %s %s (%d bars, %d news articles, %d chars context)",
+        "Full analysis requested: %s %s (%d bars, %d news articles, %d chars context, model_mode=%s)",
         symbol,
         timeframe,
         len(df),
         len(news_articles),
-        len(context),
+        len(full_context),
+        model_mode,
     )
 
-    return llm.chat(get_full_analysis_prompt(profile=profile), context)
+    if model_mode == "reasoning":
+        return _reasoning_full_analysis(llm, full_context, profile)
+    return llm.chat(get_full_analysis_prompt(profile=profile, model_mode="standard"), full_context)
 
 
 def run_agent(

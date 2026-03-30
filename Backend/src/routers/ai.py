@@ -21,9 +21,9 @@ from src.core.ai.analyst import (
     out_of_scope_message,
     run_agent,
 )
-from src.core.ai.llm_client import create_llm_client
+from src.core.ai.llm_client import create_llm_client, create_reasoning_llm_client
 from src.core.ai.question_logger import log_ai_question
-from src.models.ai_schemas import AgentRequest, AgentResponse
+from src.models.ai_schemas import AgentModelMode, AgentRequest, AgentResponse
 from src.models.user_profile import UserProfile
 
 logger = logging.getLogger(__name__)
@@ -213,6 +213,10 @@ class FullAnalysisRequest(BaseModel):
     symbol: str
     timeframe: str = "1d"
     user_profile: UserProfile | None = None
+    model_mode: AgentModelMode = Field(
+        default="standard",
+        description='LLM stack: "standard" (OpenAI) or "reasoning" (xAI Grok API).',
+    )
 
 
 class FullAnalysisResponse(BaseModel):
@@ -223,21 +227,39 @@ class FullAnalysisResponse(BaseModel):
 
 @router.post("/ai/full-analysis", response_model=FullAnalysisResponse)
 def ai_full_analysis(request: FullAnalysisRequest, http_request: Request) -> FullAnalysisResponse:
-    """Generate a 6-section structured analysis report for a symbol/timeframe."""
+    """Generate a structured full analysis report (standard: six sections; reasoning: eight)."""
     if not settings.AI_ENABLED:
         raise HTTPException(
             status_code=503,
             detail="AI analysis is not enabled on this server",
         )
 
+    if request.model_mode == "reasoning":
+        if not settings.XAI_API_KEY:
+            raise HTTPException(
+                status_code=400,
+                detail="Reasoning mode is not configured: set XAI_API_KEY on the server.",
+            )
+        if not settings.AI_REASONING_MODEL:
+            raise HTTPException(
+                status_code=400,
+                detail="Reasoning mode is not configured: set AI_REASONING_MODEL on the server.",
+            )
+
     try:
-        llm = create_llm_client()
+        llm = (
+            create_reasoning_llm_client()
+            if request.model_mode == "reasoning"
+            else create_llm_client()
+        )
     except ValueError as exc:
         logger.error("Failed to create LLM client: %s", exc)
         raise HTTPException(status_code=503, detail="AI service is not configured") from exc
 
     try:
-        analysis = generate_full_analysis(request.symbol, request.timeframe, llm, request.user_profile)
+        analysis = generate_full_analysis(
+            request.symbol, request.timeframe, llm, request.user_profile, request.model_mode
+        )
     except ValueError as exc:
         logger.warning("Full analysis ValueError: %s", exc)
         raise HTTPException(status_code=404, detail="No data found for the requested symbol") from exc
