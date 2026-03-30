@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -30,6 +31,7 @@ import { useAIConversation } from "@/hooks/useAIConversation";
 import { BacktestResultCard } from "@/components/trading/ai/BacktestResultCard";
 import { ToolCallCard } from "@/components/trading/ai/ToolCallCard";
 import type {
+  AgentModelMode,
   AIStrategyConfig,
   AgentToolCallInfo,
   BacktestResultSummary,
@@ -47,7 +49,7 @@ interface AIChatProps {
   timeframe: string;
   onApplyStrategy?: (config: AIStrategyConfig) => void;
   userProfile?: UserProfile | null;
-  onRunFullAnalysis?: () => void;
+  onRunFullAnalysis?: (modelMode: AgentModelMode) => void;
   fullAnalysisResult?: FullAnalysisResponse | null;
   isFullAnalysisLoading?: boolean;
 }
@@ -217,17 +219,23 @@ function parseFullAnalysis(markdown: string): AnalysisSection[] {
 function FullAnalysisInline({
   result,
   isLoading,
+  modelMode,
   onRunFullAnalysis,
 }: {
   result: FullAnalysisResponse | null;
   isLoading: boolean;
-  onRunFullAnalysis?: () => void;
+  modelMode: AgentModelMode;
+  onRunFullAnalysis?: (modelMode: AgentModelMode) => void;
 }) {
   if (isLoading) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-border/40 bg-card/40 px-3 py-2">
         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-        <span className="text-[11px] text-muted-foreground">Generating full analysis…</span>
+        <span className="text-[11px] text-muted-foreground">
+          {modelMode === "reasoning"
+            ? "Running multi-pass deep analysis…"
+            : "Running full analysis…"}
+        </span>
       </div>
     );
   }
@@ -242,6 +250,14 @@ function FullAnalysisInline({
 
   return (
     <div className="space-y-2">
+      {modelMode === "reasoning" && (
+        <div className="mb-3 flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+            <Sparkles className="h-2.5 w-2.5" />
+            Deep Analysis
+          </span>
+        </div>
+      )}
       <div className="flex items-center gap-1.5">
         <FileText className="h-3.5 w-3.5 text-primary" />
         <span className="text-[11px] font-semibold text-foreground">Full Analysis Report</span>
@@ -291,9 +307,30 @@ function FullAnalysisInline({
               <Icon className={cn("h-3 w-3", meta.color)} />
               <span className="text-[10px] font-semibold text-foreground">{section.heading}</span>
             </div>
-            <p className="px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
-              {section.body}
-            </p>
+            <div className="px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  p: ({ children }) => <p className="mb-1.5 last:mb-0">{children}</p>,
+                  table: ({ children }) => (
+                    <div className="my-1.5 overflow-x-auto rounded border border-border/30">
+                      <table className="w-full text-[10px]">{children}</table>
+                    </div>
+                  ),
+                  thead: ({ children }) => (
+                    <thead className="border-b border-border/30 bg-muted/20">{children}</thead>
+                  ),
+                  th: ({ children }) => (
+                    <th className="px-2 py-1 text-left font-medium text-foreground">{children}</th>
+                  ),
+                  td: ({ children }) => (
+                    <td className="px-2 py-1 text-muted-foreground">{children}</td>
+                  ),
+                }}
+              >
+                {section.body}
+              </ReactMarkdown>
+            </div>
           </div>
         );
       })}
@@ -301,7 +338,7 @@ function FullAnalysisInline({
       {onRunFullAnalysis && (
         <button
           type="button"
-          onClick={onRunFullAnalysis}
+          onClick={() => onRunFullAnalysis?.(modelMode)}
           className="text-[10px] text-primary/70 underline-offset-2 hover:text-primary hover:underline"
         >
           Re-run analysis
@@ -604,7 +641,7 @@ export function AIChat({
               variant="ghost"
               size="sm"
               className="h-6 gap-1 px-1.5 text-[10px]"
-              onClick={onRunFullAnalysis}
+              onClick={() => onRunFullAnalysis?.(modelMode)}
               disabled={isFullAnalysisLoading}
               title="Run full 6-section analysis"
             >
@@ -710,6 +747,7 @@ export function AIChat({
             <FullAnalysisInline
               result={fullAnalysisResult ?? null}
               isLoading={isFullAnalysisLoading ?? false}
+              modelMode={modelMode}
               onRunFullAnalysis={onRunFullAnalysis}
             />
           )}

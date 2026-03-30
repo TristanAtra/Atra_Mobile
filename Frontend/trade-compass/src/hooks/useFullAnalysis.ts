@@ -1,12 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { authFetch } from "@/lib/authFetch";
 import { logger } from "@/lib/logger";
+import type { AgentModelMode } from "@/types/ai";
 import type { UserProfile } from "@/types/userProfile";
 
 interface FullAnalysisRequest {
   symbol: string;
   timeframe: string;
   user_profile?: UserProfile;
+  model_mode?: AgentModelMode;
 }
 
 export interface FullAnalysisResponse {

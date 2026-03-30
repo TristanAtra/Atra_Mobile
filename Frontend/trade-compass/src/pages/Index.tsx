@@ -1201,11 +1201,12 @@ const Index = () => {
       timeframe={timeframe}
       onApplyStrategy={handleAIApplyStrategy}
       userProfile={userProfile}
-      onRunFullAnalysis={() =>
+      onRunFullAnalysis={(modelMode) =>
         fullAnalysisMutation.mutate({
           symbol,
           timeframe,
           user_profile: userProfile ?? undefined,
+          model_mode: modelMode,
         })
       }
       fullAnalysisResult={fullAnalysisMutation.data ?? null}
