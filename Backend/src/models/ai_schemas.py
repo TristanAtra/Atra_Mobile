@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 
 from src.models.user_profile import UserProfile
 
+AgentModelMode = Literal["standard", "reasoning"]
+
 # ---------------------------------------------------------------------------
 # Tool call models (mirror OpenAI function-calling response shape)
 # ---------------------------------------------------------------------------
@@ -70,6 +72,10 @@ class AgentRequest(BaseModel):
     user_profile: UserProfile | None = Field(
         default=None,
         description="Optional user trading profile for personalizing AI responses.",
+    )
+    model_mode: AgentModelMode = Field(
+        default="standard",
+        description='LLM stack: "standard" (OpenAI) or "reasoning" (xAI Grok API).',
     )
 
 

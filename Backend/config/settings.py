@@ -80,13 +80,32 @@ POLYGON_API_KEY = os.getenv("POLYGON_API_KEY")
 # Feature gate: set AI_ENABLED=true to activate /ai/analyze endpoint.
 # When false the endpoint returns 503 — the rest of the platform is unaffected.
 AI_ENABLED = os.getenv("AI_ENABLED", "false").lower() == "true"
-AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini").strip()
+# Standard model (OpenAI): env AI_STANDARD_MODEL — legacy alias AI_MODEL still read if unset.
+_AI_STANDARD_RAW = os.getenv("AI_STANDARD_MODEL") or os.getenv("AI_MODEL") or ""
+AI_STANDARD_MODEL = _AI_STANDARD_RAW.strip()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+# xAI Grok (OpenAI-compatible API) — used when /ai/agent requests reasoning mode.
+# Accept either name; strip empty strings after coalesce.
+_XAI_KEY_RAW = os.getenv("XAI_API_KEY") or os.getenv("GROK_API_KEY") or ""
+XAI_API_KEY = _XAI_KEY_RAW.strip()
+XAI_API_BASE = os.getenv("XAI_API_BASE", "https://api.x.ai/v1").strip().rstrip("/")
+# Reasoning model: env AI_REASONING_MODEL — legacy alias GROK_REASONING_MODEL still read if unset.
+_AI_REASONING_RAW = os.getenv("AI_REASONING_MODEL") or os.getenv("GROK_REASONING_MODEL") or ""
+AI_REASONING_MODEL = _AI_REASONING_RAW.strip()
 # Models that only accept the API default temperature (1); use 1.0 for these, 0.3 for others.
 _MODELS_DEFAULT_TEMPERATURE_ONLY = frozenset({"gpt-5-mini"})
-AI_TEMPERATURE = 1.0 if AI_MODEL in _MODELS_DEFAULT_TEMPERATURE_ONLY else 0.3
+AI_TEMPERATURE = 1.0 if AI_STANDARD_MODEL in _MODELS_DEFAULT_TEMPERATURE_ONLY else 0.3
+_REASONING_MODELS_DEFAULT_TEMP_ONLY = frozenset({"gpt-5-mini"})
+AI_REASONING_TEMPERATURE = (
+    1.0 if AI_REASONING_MODEL in _REASONING_MODELS_DEFAULT_TEMP_ONLY else 0.3
+)
 AI_PROMPT_VERSION = os.getenv("AI_PROMPT_VERSION", "v1").strip()
 AI_LOG_RESPONSES = os.getenv("AI_LOG_RESPONSES", "false").lower() == "true"
+# Agent tool-calling loop wall-clock cap (seconds). Reasoning models are often slower.
+AI_AGENT_TIMEOUT_SECONDS = max(60, int(os.getenv("AI_AGENT_TIMEOUT_SECONDS", "180")))
+AI_AGENT_REASONING_TIMEOUT_SECONDS = max(
+    60, int(os.getenv("AI_AGENT_REASONING_TIMEOUT_SECONDS", "300"))
+)
 
 # --- NEWS (Polygon.io News API v2) ---
 # Uses the same POLYGON_API_KEY — no additional key required.

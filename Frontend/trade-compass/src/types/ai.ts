@@ -2,6 +2,9 @@
 
 import type { BacktestResult, IndicatorConfig, Trade, TradeRule } from "./trading";
 
+/** Mirrors Backend `AgentModelMode` — agent chat only. */
+export type AgentModelMode = "standard" | "reasoning";
+
 export interface AgentMessage {
   role: "user" | "assistant" | "tool";
   content: string | null;
@@ -30,6 +33,7 @@ export interface AgentRequest {
   timeframe: string;
   goal: string;
   conversation_history: AgentMessage[];
+  model_mode?: AgentModelMode;
 }
 
 export interface AgentResponse {

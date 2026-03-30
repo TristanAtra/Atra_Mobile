@@ -1,8 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authFetch } from "@/lib/authFetch";
 import { logger } from "@/lib/logger";
-import type { AgentMessage, AgentResponse, ChatMessage } from "@/types/ai";
+import type { AgentMessage, AgentModelMode, AgentResponse, ChatMessage } from "@/types/ai";
 import type { UserProfile } from "@/types/userProfile";
+
+const MODEL_MODE_STORAGE_KEY = "atra-ai-chat-model-mode";
+
+function readStoredModelMode(): AgentModelMode {
+  if (typeof window === "undefined") {
+    return "standard";
+  }
+  try {
+    const raw = localStorage.getItem(MODEL_MODE_STORAGE_KEY);
+    if (raw === "standard" || raw === "reasoning") {
+      return raw;
+    }
+  } catch {
+    // ignore quota / private mode
+  }
+  return "standard";
+}
+
+function persistModelMode(mode: AgentModelMode): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    localStorage.setItem(MODEL_MODE_STORAGE_KEY, mode);
+  } catch {
+    // ignore
+  }
+}
 
 async function postFeedback(logId: string, rating: boolean): Promise<void> {
   const response = await authFetch("/ai/feedback", {
@@ -27,9 +55,19 @@ async function callAgent(
   goal: string,
   conversationHistory: AgentMessage[],
   userProfile: UserProfile | null,
+  modelMode: AgentModelMode,
 ): Promise<AgentResponse> {
   logger.log("=== AI AGENT REQUEST ===");
-  logger.log("Symbol:", symbol, "Timeframe:", timeframe, "Goal:", goal.slice(0, 80));
+  logger.log(
+    "Symbol:",
+    symbol,
+    "Timeframe:",
+    timeframe,
+    "Model:",
+    modelMode,
+    "Goal:",
+    goal.slice(0, 80),
+  );
 
   const response = await authFetch("/ai/agent", {
     method: "POST",
@@ -40,6 +78,7 @@ async function callAgent(
       goal,
       conversation_history: conversationHistory,
       user_profile: userProfile ?? undefined,
+      model_mode: modelMode,
     }),
   });
 
@@ -70,6 +109,8 @@ interface UseAIConversationReturn {
   messages: ChatMessage[];
   isLoading: boolean;
   error: Error | null;
+  modelMode: AgentModelMode;
+  setModelMode: (mode: AgentModelMode) => void;
   sendMessage: (goal: string) => Promise<void>;
   clearConversation: () => void;
   sendFeedback: (logId: string, rating: boolean) => void;
@@ -83,8 +124,21 @@ export function useAIConversation(
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [modelMode, setModelModeState] = useState<AgentModelMode>(readStoredModelMode);
 
   const abortRef = useRef<AbortController | null>(null);
+
+  const setModelMode = useCallback((mode: AgentModelMode) => {
+    setModelModeState(mode);
+    persistModelMode(mode);
+    setMessages([]);
+    setError(null);
+    setIsLoading(false);
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+  }, []);
 
   // Clear conversation when symbol or timeframe changes
   useEffect(() => {
@@ -124,7 +178,14 @@ export function useAIConversation(
 
       try {
         const history = toAgentHistory([...messages, userMsg]);
-        const result = await callAgent(symbol, timeframe, trimmed, history, userProfile ?? null);
+        const result = await callAgent(
+          symbol,
+          timeframe,
+          trimmed,
+          history,
+          userProfile ?? null,
+          modelMode,
+        );
 
         const assistantMsg: ChatMessage = {
           id: nextId(),
@@ -147,7 +208,7 @@ export function useAIConversation(
         setIsLoading(false);
       }
     },
-    [isLoading, messages, symbol, timeframe, userProfile],
+    [isLoading, messages, symbol, timeframe, userProfile, modelMode],
   );
 
   const clearConversation = useCallback(() => {
@@ -166,5 +227,14 @@ export function useAIConversation(
     });
   }, []);
 
-  return { messages, isLoading, error, sendMessage, clearConversation, sendFeedback };
+  return {
+    messages,
+    isLoading,
+    error,
+    modelMode,
+    setModelMode,
+    sendMessage,
+    clearConversation,
+    sendFeedback,
+  };
 }

@@ -64,7 +64,10 @@ class TestAgentAnalyzeAndBacktest:
     @patch("src.core.ai.tools.run_legacy_backtest")
     def test_full_analyze_backtest_flow(self, mock_legacy_bt, mock_dp, mock_openai_cls, mock_settings, ohlcv_df):
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         mock_dp.get_data_stale_first.return_value = ohlcv_df
 
@@ -154,7 +157,10 @@ class TestAgentToolFailureRecovery:
     @patch("src.core.ai.tools.shared_data_provider")
     def test_recovers_from_missing_data(self, mock_dp, mock_openai_cls, mock_settings, ohlcv_df):
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         mock_dp.get_data_stale_first.side_effect = [None, ohlcv_df]
 
@@ -189,7 +195,10 @@ class TestAgentMultipleBacktests:
     @patch("src.core.ai.tools.run_legacy_backtest")
     def test_two_backtests_captured(self, mock_legacy_bt, mock_openai_cls, mock_settings):
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         from src.models.schemas import BacktestResult
 

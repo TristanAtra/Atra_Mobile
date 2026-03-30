@@ -25,7 +25,7 @@ from src.core.ai.prompts import (
     get_qa_prompt,
 )
 from src.core.dependencies import shared_data_provider, shared_news_provider
-from src.models.ai_schemas import AgentResponse
+from src.models.ai_schemas import AgentModelMode, AgentResponse
 from src.models.user_profile import UserProfile
 
 logger = logging.getLogger(__name__)
@@ -267,6 +267,7 @@ def run_agent(
     goal: str,
     conversation_history: list[dict[str, Any]] | None = None,
     profile: UserProfile | None = None,
+    model_mode: AgentModelMode = "standard",
 ) -> AgentResponse:
     """Run the AI agent that can fetch data, run backtests, and analyze results.
 
@@ -274,16 +275,17 @@ def run_agent(
     to the executor which handles the multi-turn tool-calling loop.
 
     Raises:
-        ValueError: if OPENAI_API_KEY is not configured.
+        ValueError: if required API keys or model id are not configured for the selected mode.
         openai.AuthenticationError: bad API key.
         openai.RateLimitError: rate limited.
         openai.APIConnectionError: network issue.
         openai.APIError: other API errors.
     """
     logger.info(
-        "AI agent requested: %s %s (goal=%r, history_len=%d)",
+        "AI agent requested: %s %s (model_mode=%s, goal=%r, history_len=%d)",
         symbol,
         timeframe,
+        model_mode,
         goal[:80],
         len(conversation_history) if conversation_history else 0,
     )
@@ -294,4 +296,5 @@ def run_agent(
         goal=goal,
         conversation_history=conversation_history,
         profile=profile,
+        model_mode=model_mode,
     )

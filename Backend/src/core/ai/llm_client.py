@@ -94,5 +94,10 @@ def create_llm_client() -> LLMClient:
     api_key = settings.OPENAI_API_KEY
     if not api_key:
         raise ValueError("OPENAI_API_KEY is not set. Configure it in .env.local or environment variables.")
+    if not settings.AI_STANDARD_MODEL:
+        raise ValueError(
+            "AI_STANDARD_MODEL is not set. Set it to your OpenAI model id for standard mode "
+            "(analyze, ask, agent). Legacy env name AI_MODEL is still accepted."
+        )
 
-    return OpenAIClient(api_key=api_key, model=settings.AI_MODEL)
+    return OpenAIClient(api_key=api_key, model=settings.AI_STANDARD_MODEL)

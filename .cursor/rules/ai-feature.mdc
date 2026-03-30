@@ -45,7 +45,8 @@ The LLM receives structured text (not raw DataFrames, not chart images). This is
 
 AI settings in `config/settings.py`:
 - `AI_ENABLED` — feature gate (default `false`). Endpoint returns 503 when disabled.
-- `AI_MODEL` — model identifier (default `gpt-4o-mini`)
+- `AI_STANDARD_MODEL` — OpenAI model id for standard mode (required; legacy `AI_MODEL` still read)
+- `AI_REASONING_MODEL` — xAI reasoning model id (legacy `GROK_REASONING_MODEL` still read)
 - `OPENAI_API_KEY` — API key for OpenAI provider
 
 ## Testing

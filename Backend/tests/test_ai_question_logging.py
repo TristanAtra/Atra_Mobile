@@ -112,6 +112,27 @@ class TestLogAiQuestion:
         insert_call = mock_client.table.return_value.insert.call_args[0][0]
         assert "market_context" not in insert_call
 
+    def test_dict_market_context_passthrough(self) -> None:
+        mock_client = MagicMock()
+        mock_client.table.return_value.insert.return_value.execute.return_value.data = [
+            {"id": "xyz"}
+        ]
+
+        from src.core.ai.question_logger import log_ai_question
+
+        log_ai_question(
+            supabase_client=mock_client,
+            user_id="user-1",
+            question="Goal text",
+            symbol="AAPL",
+            timeframe="1d",
+            endpoint="/ai/agent",
+            market_context={"model_mode": "reasoning"},
+        )
+
+        insert_call = mock_client.table.return_value.insert.call_args[0][0]
+        assert insert_call["market_context"] == {"model_mode": "reasoning"}
+
 
 # ---------------------------------------------------------------------------
 # /ai/feedback endpoint tests

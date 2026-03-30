@@ -140,7 +140,11 @@ def run_evaluation(
         sys.exit(1)
 
     client = OpenAI(api_key=api_key)
-    model = os.environ.get("AI_MODEL", "gpt-4o-mini")
+    model = (
+        os.environ.get("AI_STANDARD_MODEL")
+        or os.environ.get("AI_MODEL")
+        or "gpt-4o-mini"
+    )
 
     timestamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%S")
     run_dir = Path(output_dir) / timestamp

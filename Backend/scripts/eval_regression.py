@@ -234,7 +234,7 @@ def save_baseline(
 ) -> None:
     """Generate and save baselines for each symbol."""
     baseline_dir.mkdir(parents=True, exist_ok=True)
-    model = settings.AI_MODEL
+    model = settings.AI_STANDARD_MODEL
 
     for sym in symbols:
         print(f"  [{sym}] Running analysis (variant={variant}, model={model}) ...")
@@ -269,7 +269,7 @@ def run_regression(
         print("Run with --save-baseline first.")
         return 1
 
-    model = settings.AI_MODEL
+    model = settings.AI_STANDARD_MODEL
     regressions: list[str] = []
     warnings: list[str] = []
 
@@ -405,7 +405,7 @@ def main() -> None:
     print(f"Symbols: {', '.join(symbols)}")
     print(f"Timeframe: {args.timeframe}")
     print(f"Variant: {args.variant}")
-    print(f"Model: {settings.AI_MODEL}")
+    print(f"Model: {settings.AI_STANDARD_MODEL}")
     print(f"Baseline dir: {baseline_dir}\n")
 
     if args.save_baseline:

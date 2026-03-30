@@ -3,6 +3,11 @@ Shared pytest fixtures for the ATRA backend test suite.
 Provides deterministic DataFrames and Series used across multiple test modules.
 """
 
+import os
+
+# config.settings loads at import time; tests need a model id without mandating CI env.
+os.environ.setdefault("AI_STANDARD_MODEL", "gpt-4o-mini")
+
 import numpy as np
 import pandas as pd
 import pytest

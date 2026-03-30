@@ -105,7 +105,7 @@ def _call_llm(
         "LLM responded in %.1fs (%d chars, model=%s)",
         elapsed,
         len(response),
-        settings.AI_MODEL,
+        settings.AI_STANDARD_MODEL,
     )
     return response, elapsed
 

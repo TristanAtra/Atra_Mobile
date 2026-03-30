@@ -312,6 +312,21 @@ def ai_agent(request: AgentRequest, http_request: Request) -> AgentResponse:
             iterations=0,
         )
 
+    if request.model_mode == "reasoning":
+        if not settings.XAI_API_KEY:
+            raise HTTPException(
+                status_code=400,
+                detail="Reasoning mode is not configured: set XAI_API_KEY or GROK_API_KEY on the server.",
+            )
+        if not settings.AI_REASONING_MODEL:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Reasoning mode is not configured: set AI_REASONING_MODEL on the server "
+                    "(legacy: GROK_REASONING_MODEL)."
+                ),
+            )
+
     try:
         history = [msg.model_dump() for msg in request.conversation_history] if request.conversation_history else None
         result = run_agent(
@@ -320,6 +335,7 @@ def ai_agent(request: AgentRequest, http_request: Request) -> AgentResponse:
             goal=request.goal,
             conversation_history=history,
             profile=request.user_profile,
+            model_mode=request.model_mode,
         )
     except ValueError as exc:
         logger.error("Agent setup error: %s", exc)
@@ -344,6 +360,7 @@ def ai_agent(request: AgentRequest, http_request: Request) -> AgentResponse:
             symbol=request.symbol,
             timeframe=request.timeframe,
             endpoint="/ai/agent",
+            market_context={"model_mode": request.model_mode},
         )
         result.log_id = log_id
 

@@ -27,6 +27,7 @@ from config import settings
 from src.core.ai.prompts import get_agent_prompt
 from src.core.ai.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 from src.models.ai_schemas import (
+    AgentModelMode,
     AgentResponse,
     AgentToolCallInfo,
     BacktestResultSummary,
@@ -37,6 +38,7 @@ logger = logging.getLogger(__name__)
 
 MAX_ITERATIONS = 6
 TOOL_TIMEOUT_SECONDS = 60
+# Backwards-compatible name for tests and imports; prefer settings.AI_AGENT_TIMEOUT_SECONDS.
 AGENT_TOTAL_TIMEOUT_SECONDS = 180
 _BACKTEST_RESULT_KEYS = frozenset(
     {"total_trades", "win_rate", "total_return", "max_drawdown", "sharpe_ratio", "profit_factor"}
@@ -45,12 +47,41 @@ _BACKTEST_RESULT_KEYS = frozenset(
 AGENT_SYSTEM_PROMPT = get_agent_prompt()
 
 
+def _resolve_agent_llm(model_mode: AgentModelMode) -> tuple[Any, str, float]:
+    """Return (OpenAI-compatible client, model id, temperature) for the agent loop."""
+    if model_mode == "standard":
+        api_key = settings.OPENAI_API_KEY
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY is not set.")
+        if not settings.AI_STANDARD_MODEL:
+            raise ValueError(
+                "AI_STANDARD_MODEL is not set. Set it to your OpenAI model id for standard agent mode. "
+                "Legacy env name AI_MODEL is still accepted."
+            )
+        client = openai.OpenAI(api_key=api_key)
+        return client, settings.AI_STANDARD_MODEL, settings.AI_TEMPERATURE
+
+    api_key = settings.XAI_API_KEY
+    if not api_key:
+        raise ValueError(
+            "Reasoning mode requires XAI_API_KEY or GROK_API_KEY to be set in the server environment."
+        )
+    if not settings.AI_REASONING_MODEL:
+        raise ValueError(
+            "AI_REASONING_MODEL is not set. Set it to your xAI reasoning model id. "
+            "Legacy env name GROK_REASONING_MODEL is still accepted."
+        )
+    client = openai.OpenAI(api_key=api_key, base_url=settings.XAI_API_BASE)
+    return client, settings.AI_REASONING_MODEL, settings.AI_REASONING_TEMPERATURE
+
+
 def execute_agent(
     symbol: str,
     timeframe: str,
     goal: str,
     conversation_history: list[dict[str, Any]] | None = None,
     profile: UserProfile | None = None,
+    model_mode: AgentModelMode = "standard",
 ) -> AgentResponse:
     """Run the agent loop: prompt → LLM → tool calls → repeat → final answer.
 
@@ -59,6 +90,7 @@ def execute_agent(
         timeframe: Chart timeframe (e.g. "1d").
         goal: Free-form user goal / question.
         conversation_history: Optional prior messages for multi-turn context.
+        model_mode: ``standard`` (OpenAI) or ``reasoning`` (xAI Grok-compatible API).
 
     Returns:
         AgentResponse with the final text, tool call metadata, and any backtest summaries.
@@ -68,14 +100,14 @@ def execute_agent(
         openai.RateLimitError: Rate limited.
         openai.APIConnectionError: Network issue.
         openai.APIError: Other API errors.
-        ValueError: AI not enabled or API key missing.
+        ValueError: Required API keys or model id missing for the selected mode.
     """
-    api_key = settings.OPENAI_API_KEY
-    if not api_key:
-        raise ValueError("OPENAI_API_KEY is not set.")
-
-    client = openai.OpenAI(api_key=api_key)
-    model = settings.AI_MODEL
+    client, model, temperature = _resolve_agent_llm(model_mode)
+    agent_timeout = (
+        settings.AI_AGENT_REASONING_TIMEOUT_SECONDS
+        if model_mode == "reasoning"
+        else settings.AI_AGENT_TIMEOUT_SECONDS
+    )
 
     system_prompt = get_agent_prompt(profile=profile) if profile is not None else AGENT_SYSTEM_PROMPT
     messages = _build_initial_messages(symbol, timeframe, goal, conversation_history, system_prompt)
@@ -89,20 +121,23 @@ def execute_agent(
         iterations = iteration + 1
 
         elapsed = time.monotonic() - start_time
-        if elapsed > AGENT_TOTAL_TIMEOUT_SECONDS:
+        if elapsed > agent_timeout:
             logger.warning(
-                "Agent total timeout reached (%.1fs) at iteration %d",
+                "Agent total timeout reached (%.1fs, cap=%ds, model_mode=%s) at iteration %d",
                 elapsed,
+                agent_timeout,
+                model_mode,
                 iterations,
             )
-            final_content = _force_final_response(client, model, messages)
+            final_content = _force_final_response(client, model, messages, temperature)
             break
 
         logger.info(
-            "Agent iteration %d for %s %s (goal=%r, elapsed=%.1fs)",
+            "Agent iteration %d for %s %s (model_mode=%s, goal=%r, elapsed=%.1fs)",
             iterations,
             symbol,
             timeframe,
+            model_mode,
             goal[:60],
             elapsed,
         )
@@ -113,7 +148,7 @@ def execute_agent(
                 messages=messages,
                 tools=TOOL_SCHEMAS,
                 tool_choice="auto",
-                temperature=settings.AI_TEMPERATURE,
+                temperature=temperature,
             )
         except (openai.APIConnectionError, openai.APIError) as exc:
             logger.error("LLM call failed at iteration %d: %s", iterations, exc)
@@ -185,13 +220,14 @@ def execute_agent(
                 }
             )
     else:
-        final_content = _force_final_response(client, model, messages)
+        final_content = _force_final_response(client, model, messages, temperature)
 
     total_elapsed = time.monotonic() - start_time
     logger.info(
-        "Agent completed: %s %s, %d iterations, %d tool calls, %.1fs total",
+        "Agent completed: %s %s (model_mode=%s), %d iterations, %d tool calls, %.1fs total",
         symbol,
         timeframe,
+        model_mode,
         iterations,
         len(tool_calls_made),
         total_elapsed,
@@ -212,7 +248,12 @@ def execute_agent(
 # ---------------------------------------------------------------------------
 
 
-def _force_final_response(client: Any, model: str, messages: list[dict[str, Any]]) -> str:
+def _force_final_response(
+    client: Any,
+    model: str,
+    messages: list[dict[str, Any]],
+    temperature: float,
+) -> str:
     """Force the LLM to produce a final text response (no more tool calls)."""
     messages.append(
         {
@@ -230,7 +271,7 @@ def _force_final_response(client: Any, model: str, messages: list[dict[str, Any]
         response = client.chat.completions.create(
             model=model,
             messages=messages,
-            temperature=settings.AI_TEMPERATURE,
+            temperature=temperature,
         )
         return response.choices[0].message.content or ""
     except (openai.APIConnectionError, openai.APIError) as exc:

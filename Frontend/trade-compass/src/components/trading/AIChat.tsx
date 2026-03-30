@@ -3,6 +3,7 @@ import {
   Activity,
   AlertCircle,
   BarChart3,
+  Brain,
   CandlestickChart,
   Compass,
   FileText,
@@ -22,6 +23,7 @@ import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
 import { useAIConversation } from "@/hooks/useAIConversation";
@@ -518,8 +520,16 @@ export function AIChat({
   fullAnalysisResult,
   isFullAnalysisLoading,
 }: AIChatProps) {
-  const { messages, isLoading, error, sendMessage, clearConversation, sendFeedback } =
-    useAIConversation(symbol, timeframe, userProfile);
+  const {
+    messages,
+    isLoading,
+    error,
+    modelMode,
+    setModelMode,
+    sendMessage,
+    clearConversation,
+    sendFeedback,
+  } = useAIConversation(symbol, timeframe, userProfile);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -534,11 +544,11 @@ export function AIChat({
     (goal: string) => {
       const trimmed = goal.trim();
       if (trimmed.length < 3 || isLoading) return;
-      track("ai_chat_message_sent", { symbol, timeframe });
+      track("ai_chat_message_sent", { symbol, timeframe, model_mode: modelMode });
       sendMessage(trimmed);
       setInput("");
     },
-    [isLoading, sendMessage, symbol, timeframe],
+    [isLoading, modelMode, sendMessage, symbol, timeframe],
   );
 
   const handleSubmit = useCallback(
@@ -575,10 +585,10 @@ export function AIChat({
 
   const handleRetry = useCallback(() => {
     if (lastUserGoal) {
-      track("ai_chat_retry", { symbol, timeframe });
+      track("ai_chat_retry", { symbol, timeframe, model_mode: modelMode });
       sendMessage(lastUserGoal);
     }
-  }, [lastUserGoal, sendMessage, symbol, timeframe]);
+  }, [lastUserGoal, modelMode, sendMessage, symbol, timeframe]);
 
   return (
     <div className="flex h-full w-full flex-shrink-0 flex-col border-r border-border/50 bg-background">
@@ -628,10 +638,50 @@ export function AIChat({
         </div>
       </div>
 
-      {/* Symbol badge */}
-      <div className="flex items-center gap-2 border-b border-border/50 px-4 py-2">
-        <p className="font-mono text-xs font-semibold text-foreground">{symbol}</p>
-        <p className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</p>
+      {/* Symbol + model mode */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2">
+        <div className="flex items-center gap-2">
+          <p className="font-mono text-xs font-semibold text-foreground">{symbol}</p>
+          <p className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</p>
+        </div>
+        <div className="flex flex-col items-end gap-0.5">
+          <ToggleGroup
+            type="single"
+            value={modelMode}
+            onValueChange={(v: string) => {
+              if (v === "standard" || v === "reasoning") {
+                setModelMode(v);
+                track("ai_chat_model_mode_changed", { model_mode: v });
+              }
+            }}
+            variant="outline"
+            size="sm"
+            className="min-h-0 gap-0 rounded-md p-0.5"
+            aria-label="AI model mode"
+          >
+            <ToggleGroupItem
+              value="standard"
+              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+              title="Faster responses using the standard model"
+            >
+              <Sparkles className="mr-1 h-3 w-3" aria-hidden />
+              Standard
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="reasoning"
+              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+              title="Deeper analysis; may be slower. Requires server-side Grok configuration."
+            >
+              <Brain className="mr-1 h-3 w-3" aria-hidden />
+              Reasoning
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <p className="max-w-[12rem] text-right text-[9px] leading-tight text-muted-foreground/80">
+            {modelMode === "reasoning"
+              ? "Uses the reasoning model when configured on the server."
+              : "Default chat model."}
+          </p>
+        </div>
       </div>
 
       {/* Message area */}

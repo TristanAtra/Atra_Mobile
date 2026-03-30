@@ -17,6 +17,7 @@ from src.core.ai.executor import (
     _describe_backtest,
     _execute_tool,
     _is_backtest_result,
+    _resolve_agent_llm,
     execute_agent,
 )
 
@@ -215,7 +216,10 @@ class TestExecuteAgent:
     def test_simple_text_response(self, mock_openai_cls, mock_settings):
         """LLM returns text directly without tool calls."""
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         mock_client = MagicMock()
         mock_openai_cls.return_value = mock_client
@@ -238,7 +242,10 @@ class TestExecuteAgent:
     def test_tool_call_then_text(self, mock_tools, mock_openai_cls, mock_settings):
         """LLM calls a tool, gets result, then returns text."""
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         mock_tools.__getitem__ = MagicMock(
             return_value=lambda symbol, timeframe: {
@@ -281,7 +288,10 @@ class TestExecuteAgent:
     def test_backtest_tool_captures_result(self, mock_tools, mock_openai_cls, mock_settings):
         """Backtest tool results are captured in backtest_results."""
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         backtest_metrics = {
             "total_trades": 15,
@@ -320,7 +330,10 @@ class TestExecuteAgent:
     def test_trades_stripped_from_llm_kept_in_summary(self, mock_tools, mock_openai_cls, mock_settings):
         """_trades is stripped before LLM sees the result but kept in BacktestResultSummary."""
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         fake_trades = [
             {
@@ -379,7 +392,10 @@ class TestExecuteAgent:
     def test_max_iterations_cap(self, mock_openai_cls, mock_settings):
         """Executor stops after MAX_ITERATIONS and forces a final response."""
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         mock_client = MagicMock()
         mock_openai_cls.return_value = mock_client
@@ -409,7 +425,10 @@ class TestExecuteAgent:
     def test_conversation_history_passed_through(self, mock_openai_cls, mock_settings):
         """Conversation history is included in the messages sent to the LLM."""
         mock_settings.OPENAI_API_KEY = "test-key"
-        mock_settings.AI_MODEL = "gpt-4o-mini"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
 
         mock_client = MagicMock()
         mock_openai_cls.return_value = mock_client
@@ -427,3 +446,78 @@ class TestExecuteAgent:
         user_contents = [m["content"] for m in messages if m["role"] == "user"]
         assert any("What is the trend?" in c for c in user_contents)
         assert result.response == "Follow-up answer."
+
+    @patch("src.core.ai.executor.settings")
+    @patch("src.core.ai.executor.openai.OpenAI")
+    def test_reasoning_mode_uses_xai_base_url_and_model(self, mock_openai_cls, mock_settings):
+        """Reasoning mode builds an OpenAI client with xAI base URL and AI_REASONING_MODEL."""
+        mock_settings.XAI_API_KEY = "xai-test-key"
+        mock_settings.XAI_API_BASE = "https://api.x.ai/v1"
+        mock_settings.AI_REASONING_MODEL = "grok-3-mini"
+        mock_settings.AI_REASONING_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
+
+        mock_client = MagicMock()
+        mock_openai_cls.return_value = mock_client
+        mock_client.chat.completions.create.return_value = _make_text_response("Reasoned answer.")
+
+        result = execute_agent("AAPL", "1d", "Analyze", model_mode="reasoning")
+
+        mock_openai_cls.assert_called_once_with(api_key="xai-test-key", base_url="https://api.x.ai/v1")
+        create_kw = mock_client.chat.completions.create.call_args[1]
+        assert create_kw["model"] == "grok-3-mini"
+        assert create_kw["temperature"] == 0.3
+        assert result.response == "Reasoned answer."
+
+    @patch("src.core.ai.executor.settings")
+    def test_reasoning_mode_missing_xai_key(self, mock_settings):
+        mock_settings.XAI_API_KEY = ""
+        mock_settings.AI_REASONING_MODEL = "grok-3-mini"
+
+        with pytest.raises(ValueError, match=r"XAI_API_KEY|GROK_API_KEY"):
+            execute_agent("AAPL", "1d", "Analyze", model_mode="reasoning")
+
+    @patch("src.core.ai.executor.settings")
+    def test_reasoning_mode_missing_model_id(self, mock_settings):
+        mock_settings.XAI_API_KEY = "xai-key"
+        mock_settings.AI_REASONING_MODEL = ""
+
+        with pytest.raises(ValueError, match="AI_REASONING_MODEL"):
+            execute_agent("AAPL", "1d", "Analyze", model_mode="reasoning")
+
+
+# ---------------------------------------------------------------------------
+# _resolve_agent_llm
+# ---------------------------------------------------------------------------
+
+
+class TestResolveAgentLlm:
+    @patch("src.core.ai.executor.settings")
+    @patch("src.core.ai.executor.openai.OpenAI")
+    def test_standard_returns_openai_without_base_url(self, mock_openai_cls, mock_settings):
+        mock_settings.OPENAI_API_KEY = "sk-test"
+        mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
+        mock_settings.AI_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
+
+        _resolve_agent_llm("standard")
+
+        mock_openai_cls.assert_called_once_with(api_key="sk-test")
+
+    @patch("src.core.ai.executor.settings")
+    @patch("src.core.ai.executor.openai.OpenAI")
+    def test_reasoning_passes_base_url(self, mock_openai_cls, mock_settings):
+        mock_settings.XAI_API_KEY = "xai"
+        mock_settings.XAI_API_BASE = "https://api.x.ai/v1"
+        mock_settings.AI_REASONING_MODEL = "grok-2"
+        mock_settings.AI_REASONING_TEMPERATURE = 0.3
+        mock_settings.AI_AGENT_TIMEOUT_SECONDS = 180
+        mock_settings.AI_AGENT_REASONING_TIMEOUT_SECONDS = 300
+
+        _client, model, temp = _resolve_agent_llm("reasoning")
+
+        mock_openai_cls.assert_called_once_with(api_key="xai", base_url="https://api.x.ai/v1")
+        assert model == "grok-2"
+        assert temp == 0.3
