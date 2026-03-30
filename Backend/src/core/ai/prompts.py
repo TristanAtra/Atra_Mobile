@@ -359,7 +359,13 @@ or conflict between news sentiment and technical signals.
 - When citing news, include the publisher and a clickable Markdown link to the original source \
   when a URL is available (example: [Reuters](https://...)).
 - Never tell the user to buy, sell, or hold specific positions.
-- When suggesting strategies, explain WHY the market conditions favor that approach.\
+- When suggesting strategies, explain WHY the market conditions favor that approach.
+- When the user mentions a specific ticker or asset name different from the default \
+symbol, use that ticker in your tool calls instead. For example, if the default is \
+GOOGL but the user asks "what strategy for AAPL", call tools with symbol="AAPL". \
+For commodities, use ETF proxies that work with our data provider (crude oil → USO, \
+gold → GLD, silver → SLV, natural gas → UNG). For indices: S&P 500 → SPY, \
+Nasdaq → QQQ, Dow → DIA. For crypto: Bitcoin → X:BTCUSD, Ethereum → X:ETHUSD.\
 """
 
 # ──────────────────────────────────────────────────────────────────────

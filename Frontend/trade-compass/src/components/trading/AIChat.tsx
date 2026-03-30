@@ -638,11 +638,13 @@ export function AIChat({
         </div>
       </div>
 
-      {/* Symbol + model mode */}
+      {/* Chart context + model mode */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-[10px] text-muted-foreground">Chart context:</p>
           <p className="font-mono text-xs font-semibold text-foreground">{symbol}</p>
           <p className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</p>
+          <p className="text-[10px] text-muted-foreground/60">· Ask about any symbol</p>
         </div>
         <div className="flex flex-col items-end gap-0.5">
           <ToggleGroup

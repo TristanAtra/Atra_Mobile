@@ -78,8 +78,10 @@ class TestBuildInitialMessages:
         assert messages[0]["role"] == "system"
         assert "trading analyst" in messages[0]["content"].lower()
         assert messages[-1]["role"] == "user"
-        assert "AAPL" in messages[-1]["content"]
+        assert "Default symbol: AAPL" in messages[-1]["content"]
+        assert "Default timeframe: 1d" in messages[-1]["content"]
         assert "Analyze this chart" in messages[-1]["content"]
+        assert "USO" in messages[-1]["content"]
 
     def test_with_conversation_history(self):
         history = [

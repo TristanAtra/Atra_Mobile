@@ -298,7 +298,16 @@ def _build_initial_messages(
             if role in ("user", "assistant") and content:
                 messages.append({"role": role, "content": content})
 
-    user_prompt = f"Symbol: {symbol}\nTimeframe: {timeframe}\n\nUser request: {goal}"
+    user_prompt = (
+        f"Default symbol: {symbol}\nDefault timeframe: {timeframe}\n\n"
+        f"User request: {goal}\n\n"
+        f"Note: If the user explicitly asks about a different symbol or asset in their "
+        f"request, use that symbol instead of the default when calling tools. "
+        f"Common mappings: 'crude oil' = 'USO', 'gold' = 'GLD', 'silver' = 'SLV', "
+        f"'natural gas' = 'UNG', 'S&P 500' or 'SPX' = 'SPY', 'Nasdaq' = 'QQQ', "
+        f"'Dow Jones' or 'DJIA' = 'DIA', 'Bitcoin' or 'BTC' = 'X:BTCUSD', "
+        f"'Ethereum' or 'ETH' = 'X:ETHUSD'."
+    )
     messages.append({"role": "user", "content": user_prompt})
 
     return messages

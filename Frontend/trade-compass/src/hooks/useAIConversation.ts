@@ -140,14 +140,13 @@ export function useAIConversation(
     }
   }, []);
 
-  // Clear conversation when symbol or timeframe changes
   useEffect(() => {
-    setMessages([]);
-    setError(null);
-    setIsLoading(false);
+    // Don't clear messages on symbol change — the AI chat is independent
+    // Only abort any in-flight request
     if (abortRef.current) {
       abortRef.current.abort();
       abortRef.current = null;
+      setIsLoading(false);
     }
   }, [symbol, timeframe]);
 
