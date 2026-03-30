@@ -11,9 +11,15 @@ alwaysApply: false
 ```
 src/core/ai/
 ├── __init__.py
-├── llm_client.py        # LLMClient Protocol + provider implementations + factory
-├── context_builder.py   # Builds structured text context from DataFrames + indicators
-└── analyst.py           # Orchestrator: fetch data → build context → call LLM → return analysis
+├── llm_client.py          # LLMClient Protocol + provider implementations (OpenAI, xAI) + factory
+├── context_builder.py     # Builds structured text context from DataFrames + indicators
+├── analyst.py             # Orchestrator: fetch data → build context → call LLM → return analysis
+├── executor.py            # Agent tool-calling loop (iterative LLM ↔ tool execution)
+├── prompts.py             # All LLM system/user prompts
+├── tools.py               # Tool definitions for the agent loop
+├── question_logger.py     # Logs AI questions/answers to Supabase
+├── output_validator.py    # Validates and normalises LLM output
+└── telemetry.py           # AI usage metrics and tracing
 ```
 
 The router lives at `src/routers/ai.py` (thin endpoint, no business logic).
@@ -46,8 +52,14 @@ The LLM receives structured text (not raw DataFrames, not chart images). This is
 AI settings in `config/settings.py`:
 - `AI_ENABLED` — feature gate (default `false`). Endpoint returns 503 when disabled.
 - `AI_STANDARD_MODEL` — OpenAI model id for standard mode (required; legacy `AI_MODEL` still read)
-- `AI_REASONING_MODEL` — xAI reasoning model id (legacy `GROK_REASONING_MODEL` still read)
+- `AI_REASONING_MODEL` — xAI reasoning model id for reasoning mode (legacy `GROK_REASONING_MODEL` still read)
 - `OPENAI_API_KEY` — API key for OpenAI provider
+- `XAI_API_KEY` — API key for xAI/Grok provider (legacy `GROK_API_KEY` still read)
+- `XAI_API_BASE` — xAI API base URL (default `https://api.x.ai/v1`)
+- `AI_AGENT_TIMEOUT_SECONDS` — wall-clock cap for standard agent loop (default 180s)
+- `AI_AGENT_REASONING_TIMEOUT_SECONDS` — wall-clock cap for reasoning agent loop (default 300s)
+- `AI_PROMPT_VERSION` — prompt version tag (default `v1`)
+- `AI_LOG_RESPONSES` — log full LLM responses (default `false`)
 
 ## Testing
 
@@ -55,9 +67,11 @@ AI settings in `config/settings.py`:
 - `prepare_market_context()` is a pure function — test with `ohlcv_df` fixture from `conftest.py`.
 - Test edge cases: short DataFrames, flat markets, missing volume.
 
-## Future Phases
+## Implemented Features
 
-- Phase 2: LLM suggests strategy parameters as `MultiIndicatorBacktestParams` JSON
-- Phase 3: News integration via Polygon.io News API
-- Phase 4: Full report generation combining analysis + backtest results + news
-- Phase 5: Frontend AI Analysis Panel
+All phases are complete and live:
+- Strategy parameter suggestions as `MultiIndicatorBacktestParams` JSON
+- News integration via Polygon.io News API (configured via `NEWS_ENABLED`, `NEWS_MAX_ARTICLES`, `NEWS_MAX_AGE_HOURS`)
+- Full report generation combining analysis + backtest results + news
+- Frontend AI Analysis Panel
+- Agent tool-calling loop with reasoning mode (xAI/Grok)

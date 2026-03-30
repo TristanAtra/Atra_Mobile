@@ -11,7 +11,7 @@ alwaysApply: true
 - NEVER refactor, rename, or reorganize existing code unless explicitly asked.
 - NEVER remove existing imports, functions, endpoints, or parameters.
 - When adding new code, append it — do not rewrite surrounding functions.
-- `api.py` is 2000+ lines. Edit surgically — only touch the specific function you need. Do not rewrite the file.
+- `api.py` is a thin entry point (~150 lines) that mounts routers and middleware. All endpoint logic lives in `src/routers/`. Do not add endpoints or business logic to `api.py`.
 
 ## Quality Checks (run after every Python change)
 
@@ -34,6 +34,10 @@ alwaysApply: true
 2. Make changes incrementally — one file at a time.
 3. Run tests after each file change.
 4. If a test fails, fix it before moving to the next file.
+
+## Keeping Cursor Rules Current
+
+- When your task creates new directories, moves files between directories, adds new providers/integrations, or removes major components, update the relevant `.cursor/rules/*.mdc` files to reflect the change.
 
 ## Code Style
 

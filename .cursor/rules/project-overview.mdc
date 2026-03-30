@@ -13,17 +13,20 @@ Trading strategy backtesting SaaS with separate Backend and Frontend repos.
 - **Frontend**: React 18, TypeScript, Vite, shadcn/ui, Tailwind, TanStack Query. Deployed on Vercel.
 - **Auth**: Supabase (JWT). All API endpoints except health require Bearer token.
 - **Data**: Polygon.io API for market data. Stored in Parquet files or Supabase (configurable via `HISTORICAL_STORE_BACKEND`).
-- **AI**: OpenAI API (GPT-4o-mini). Abstracted via `LLMClient` protocol in `src/core/ai/` for multi-provider support. Gated by `AI_ENABLED` env var.
+- **AI**: Multi-provider (OpenAI + xAI/Grok for reasoning mode). Model selection is configuration-driven via `AI_STANDARD_MODEL` and `AI_REASONING_MODEL`. Abstracted via `LLMClient` protocol in `src/core/ai/`. Gated by `AI_ENABLED` env var.
 - **Tests**: pytest (Backend), Vitest (Frontend). CI enforces 75% coverage.
 
 ## Backend Layout
 
 ```
 Backend/
-├── api.py                  # Main FastAPI app (large file — edit carefully)
+├── api.py                  # Thin entry point (~150 lines) — mounts routers & middleware
 ├── config/settings.py      # All config via env vars
+├── src/routers/            # Endpoint handlers (market_data, backtest, indicators, levels, ai, health, user_profile, historical_params)
+├── src/models/             # Pydantic request/response schemas (schemas.py, ai_schemas.py, news_schemas.py, user_profile.py)
+├── src/middleware/          # Auth, rate limiting, analytics, security headers
 ├── src/core/               # data_provider, indicators, pnl, simulator, engine
-├── src/core/ai/            # LLM client abstraction, context builder, analyst orchestrator
+├── src/core/ai/            # LLM client, context builder, analyst, executor, prompts, tools, telemetry
 ├── src/strategies/         # Trading strategies (ma_cross, breakout, multi_indicator, institutional, standard)
 ├── tests/                  # pytest suite with snapshot testing
 └── scripts/                # Utility and data sanity scripts

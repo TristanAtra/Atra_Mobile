@@ -45,6 +45,9 @@ When creating new strategies, follow `ma_cross.py` as the reference pattern.
 
 ## API Endpoints
 
-- `api.py` is the main app. It is large (~2000 lines) — make minimal, targeted edits only.
+- `api.py` is a thin entry point (~150 lines) that mounts routers and middleware. It contains no endpoints or business logic.
+- All endpoint handlers live in `src/routers/` (e.g., `market_data.py`, `backtest.py`, `indicators.py`, `levels.py`, `ai.py`, `health.py`, `user_profile.py`, `historical_params.py`).
+- Pydantic request/response models live in `src/models/` (e.g., `schemas.py`, `ai_schemas.py`, `news_schemas.py`, `user_profile.py`).
+- Middleware lives in `src/middleware/` — `auth.py` (JWT validation), `rate_limit.py`, `analytics.py` (API request logging), `security.py` (security headers).
 - Auth middleware validates Supabase JWT on all endpoints except health/docs.
 - Use `logging.getLogger(__name__)` for all logging.

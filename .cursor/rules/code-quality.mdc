@@ -42,13 +42,13 @@ except Exception:
 ## Python: API Contracts
 
 - All new endpoints must use Pydantic models for request bodies (not raw `dict`).
-- Follow the existing patterns in `api.py` (e.g., `BacktestRequest`, `MultiIndicatorBacktestParams`).
+- Follow the existing patterns in `src/models/schemas.py` (e.g., `BacktestRequest`, `MultiIndicatorBacktestParams`).
 - Use `Field()` with validation constraints where applicable (`ge=0`, `le=100`, etc.).
 
 ## Python: File Size
 
 - Do not add code to any Python file that is already over 500 lines. If you need to add a new endpoint or significant logic, discuss splitting first.
-- This applies especially to `api.py` (2000+ lines) — prefer creating a new module in `src/` for business logic instead of adding to `api.py` directly.
+- `api.py` is a thin entry point (~150 lines). New endpoint logic belongs in `src/routers/`, Pydantic models in `src/models/`, and business logic in `src/core/` or `src/strategies/`.
 
 ## TypeScript: Type Safety
 
