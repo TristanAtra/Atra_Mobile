@@ -12,7 +12,7 @@ from postgrest.exceptions import APIError
 
 logger = logging.getLogger(__name__)
 
-TABLE_NAME = "historical_strategy_parameters"
+TABLE_NAME = "optimal_strategies"
 
 
 def _escape_like_fragment(value: str) -> str:
@@ -30,7 +30,7 @@ def fetch_historical_strategy_parameters(
     client: Any,
 ) -> list[dict[str, Any]]:
     """
-    Return all rows from historical_strategy_parameters whose ticker matches
+    Return all rows from optimal_strategies whose ticker matches
     symbol_timeframe_% using a single LIKE on ticker. Literal underscores between
     segments are escaped so they are not treated as single-char wildcards.
 

@@ -47,7 +47,7 @@ class TestFetchHistoricalStrategyParameters:
 
         rows = fetch_historical_strategy_parameters("AAPL", "1hour", mock_client)
 
-        mock_client.table.assert_called_once_with("historical_strategy_parameters")
+        mock_client.table.assert_called_once_with("optimal_strategies")
         mock_table.select.assert_called_once_with("*")
         mock_select.like.assert_called_once_with("ticker", "AAPL\\_1hour\\_%")
         assert len(rows) == 1

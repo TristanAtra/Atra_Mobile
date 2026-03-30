@@ -40,7 +40,7 @@ _supabase_client: Any | None = _init_supabase_client()
 
 
 class HistoricalStrategyParameterRecord(BaseModel):
-    """One row from ``historical_strategy_parameters``."""
+    """One row from ``optimal_strategies``."""
 
     ticker: str
     best_strategy: str
