@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { AtraLogo } from "@/components/AtraLogo";
+import { PageSEO } from "@/components/PageSEO";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -94,106 +95,114 @@ const VerifyEmail = () => {
   if (!email) return null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <nav className="border-b border-border/60 bg-card/50 backdrop-blur-sm">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
-            <Link to="/">
-              <AtraLogo />
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      <main className="flex flex-1 items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <CardTitle>Check your email</CardTitle>
-            <CardDescription>
-              We sent an 8-digit verification code to{" "}
-              <span className="font-medium text-foreground">{email}</span>
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-6">
-            {submitError && (
-              <p className="text-center text-sm font-medium text-destructive" role="alert">
-                {submitError}
-              </p>
-            )}
-
-            {resendSuccess && !submitError && (
-              <p className="text-center text-sm font-medium text-green-600 dark:text-green-400">
-                A new code has been sent to your email.
-              </p>
-            )}
-
-            <div className="flex justify-center">
-              <InputOTP
-                maxLength={8}
-                pattern={REGEXP_ONLY_DIGITS}
-                value={otp}
-                onChange={setOtp}
-                disabled={isVerifying}
-              >
-                <InputOTPGroup>
-                  <InputOTPSlot index={0} />
-                  <InputOTPSlot index={1} />
-                  <InputOTPSlot index={2} />
-                  <InputOTPSlot index={3} />
-                </InputOTPGroup>
-                <InputOTPSeparator />
-                <InputOTPGroup>
-                  <InputOTPSlot index={4} />
-                  <InputOTPSlot index={5} />
-                  <InputOTPSlot index={6} />
-                  <InputOTPSlot index={7} />
-                </InputOTPGroup>
-              </InputOTP>
+    <>
+      <PageSEO
+        path="/verify-email"
+        title="Verify Email — Atra Terminal"
+        description="Verify your email address to activate your Atra account."
+        noIndex={true}
+      />
+      <div className="flex min-h-screen flex-col bg-background">
+        <nav className="border-b border-border/60 bg-card/50 backdrop-blur-sm">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex h-16 items-center justify-between">
+              <Link to="/">
+                <AtraLogo />
+              </Link>
             </div>
+          </div>
+        </nav>
 
-            <p className="text-center text-xs text-muted-foreground">
-              The code expires in 10 minutes.
-            </p>
-          </CardContent>
+        <main className="flex flex-1 items-center justify-center p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader className="text-center">
+              <CardTitle>Check your email</CardTitle>
+              <CardDescription>
+                We sent an 8-digit verification code to{" "}
+                <span className="font-medium text-foreground">{email}</span>
+              </CardDescription>
+            </CardHeader>
 
-          <CardFooter className="flex flex-col gap-4">
-            <Button
-              className="w-full"
-              onClick={handleVerify}
-              disabled={otp.length !== 8 || isVerifying}
-            >
-              {isVerifying ? "Verifying…" : "Verify email"}
-            </Button>
+            <CardContent className="space-y-6">
+              {submitError && (
+                <p className="text-center text-sm font-medium text-destructive" role="alert">
+                  {submitError}
+                </p>
+              )}
 
-            <p className="text-center text-sm text-muted-foreground">
-              Didn&apos;t receive the code?{" "}
-              {resendCooldown > 0 ? (
-                <span className="text-muted-foreground">Resend in {resendCooldown}s</span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleResend}
+              {resendSuccess && !submitError && (
+                <p className="text-center text-sm font-medium text-green-600 dark:text-green-400">
+                  A new code has been sent to your email.
+                </p>
+              )}
+
+              <div className="flex justify-center">
+                <InputOTP
+                  maxLength={8}
+                  pattern={REGEXP_ONLY_DIGITS}
+                  value={otp}
+                  onChange={setOtp}
+                  disabled={isVerifying}
+                >
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                  </InputOTPGroup>
+                  <InputOTPSeparator />
+                  <InputOTPGroup>
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                    <InputOTPSlot index={6} />
+                    <InputOTPSlot index={7} />
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
+
+              <p className="text-center text-xs text-muted-foreground">
+                The code expires in 10 minutes.
+              </p>
+            </CardContent>
+
+            <CardFooter className="flex flex-col gap-4">
+              <Button
+                className="w-full"
+                onClick={handleVerify}
+                disabled={otp.length !== 8 || isVerifying}
+              >
+                {isVerifying ? "Verifying…" : "Verify email"}
+              </Button>
+
+              <p className="text-center text-sm text-muted-foreground">
+                Didn&apos;t receive the code?{" "}
+                {resendCooldown > 0 ? (
+                  <span className="text-muted-foreground">Resend in {resendCooldown}s</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleResend}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Resend code
+                  </button>
+                )}
+              </p>
+
+              <p className="text-center text-sm text-muted-foreground">
+                Wrong email?{" "}
+                <Link
+                  to="/signup"
                   className="font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  Resend code
-                </button>
-              )}
-            </p>
-
-            <p className="text-center text-sm text-muted-foreground">
-              Wrong email?{" "}
-              <Link
-                to="/signup"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Sign up again
-              </Link>
-            </p>
-          </CardFooter>
-        </Card>
-      </main>
-    </div>
+                  Sign up again
+                </Link>
+              </p>
+            </CardFooter>
+          </Card>
+        </main>
+      </div>
+    </>
   );
 };
 
