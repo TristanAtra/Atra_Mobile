@@ -40,6 +40,7 @@ from src.middleware.security import SecurityHeadersMiddleware
 from src.routers.ai import router as ai_router
 from src.routers.backtest import router as backtest_router
 from src.routers.health import router as health_router
+from src.routers.historical_params import router as historical_params_router
 from src.routers.indicators import router as indicators_router
 from src.routers.levels import router as levels_router
 from src.routers.market_data import router as market_data_router
@@ -143,6 +144,7 @@ async def validation_exception_handler(request, exc):
 
 # --- ROUTERS ---
 app.include_router(health_router)
+app.include_router(historical_params_router)
 app.include_router(market_data_router)
 app.include_router(indicators_router)
 app.include_router(levels_router)
