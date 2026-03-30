@@ -53,6 +53,24 @@ class TestFetchHistoricalStrategyParameters:
         assert len(rows) == 1
         assert rows[0]["ticker"] == "AAPL_1hour_MA"
 
+    def test_chart_timeframe_1h_maps_to_1hour_ticker_prefix(self) -> None:
+        """UI sends 1h; optimal_strategies tickers use 1hour (e.g. AAPL_1hour_MA)."""
+        from src.core.historical_params import fetch_historical_strategy_parameters
+
+        mock_result = SimpleNamespace(data=[])
+        mock_like = MagicMock()
+        mock_like.execute.return_value = mock_result
+        mock_select = MagicMock()
+        mock_select.like.return_value = mock_like
+        mock_table = MagicMock()
+        mock_table.select.return_value = mock_select
+        mock_client = MagicMock()
+        mock_client.table.return_value = mock_table
+
+        fetch_historical_strategy_parameters("AAPL", "1h", mock_client)
+
+        mock_select.like.assert_called_once_with("ticker", "AAPL\\_1hour\\_%")
+
     def test_returns_empty_list_when_no_rows(self) -> None:
         from src.core.historical_params import fetch_historical_strategy_parameters
 
