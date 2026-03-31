@@ -711,14 +711,11 @@ export function StrategyLab({
   return (
     <div className="flex h-full w-full flex-shrink-0 flex-col border-l border-border/50 bg-background">
       <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3 text-left">
-        <div className="flex flex-1 items-center gap-2 font-medium">
-          <Beaker className="h-4 w-4 -rotate-90 text-primary" />
-          Strategy Lab
-          {indicators.length > 0 && (
-            <span className="text-sm font-normal text-muted-foreground">
-              {indicators.length} indicator{indicators.length !== 1 ? "s" : ""}
-            </span>
-          )}
+        <div className="flex min-w-0 flex-1 items-center gap-2 font-medium">
+          <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+            <Beaker className="h-4 w-4 -rotate-90 text-primary" />
+            Strategy Lab
+          </span>
           {result && (
             <span
               className={cn(
@@ -734,7 +731,7 @@ export function StrategyLab({
             </span>
           )}
         </div>
-        <div className="flex flex-col items-end gap-0.5">
+        <div className="flex shrink-0 items-center">
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="inline-flex">
@@ -763,9 +760,6 @@ export function StrategyLab({
                   : "Fill strategy from historical analysis, add opposite-signal exits when enabled, and run the backtest."}
             </TooltipContent>
           </Tooltip>
-          <span className="hidden text-[10px] text-muted-foreground sm:block">
-            Historical params, entries, optional exits, then run
-          </span>
         </div>
         <Button
           variant="ghost"
