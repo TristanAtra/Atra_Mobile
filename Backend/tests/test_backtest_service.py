@@ -91,10 +91,13 @@ class TestFlipRuleConditions:
     def test_all_known_opposites(self):
         pairs = [
             ("ma_cross_up", "ma_cross_down"),
+            ("ma_fast_above_slow", "ma_fast_below_slow"),
             ("ema_cross_up", "ema_cross_down"),
+            ("ema_fast_above_slow", "ema_fast_below_slow"),
             ("atr_rising", "atr_falling"),
             ("rsi_oversold", "rsi_overbought"),
             ("macd_cross_up", "macd_cross_down"),
+            ("macd_above_signal", "macd_below_signal"),
             ("boll_touch_lower", "boll_touch_upper"),
             ("donchian_breakout_up", "donchian_breakout_down"),
             ("donchian_touch_upper", "donchian_touch_lower"),

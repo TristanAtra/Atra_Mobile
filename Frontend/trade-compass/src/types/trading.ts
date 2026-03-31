@@ -177,8 +177,12 @@ export interface IndicatorConfig {
 export type SignalCondition =
   | "ma_cross_up" // Fast MA crosses above Slow MA
   | "ma_cross_down" // Fast MA crosses below Slow MA
+  | "ma_fast_above_slow" // Fast MA above slow MA (regime)
+  | "ma_fast_below_slow" // Fast MA at or below slow MA (regime)
   | "ema_cross_up" // Fast EMA crosses above Slow EMA
   | "ema_cross_down" // Fast EMA crosses below Slow EMA
+  | "ema_fast_above_slow" // Fast EMA above slow EMA (regime)
+  | "ema_fast_below_slow" // Fast EMA at or below slow EMA (regime)
   | "atr_rising" // ATR rising
   | "atr_falling" // ATR falling
   | "rsi_oversold" // RSI crosses above oversold level
@@ -189,6 +193,8 @@ export type SignalCondition =
   | "sr_bounce_down" // Price bounces from resistance
   | "macd_cross_up" // MACD crosses above signal
   | "macd_cross_down" // MACD crosses below signal
+  | "macd_above_signal" // MACD line above signal (regime)
+  | "macd_below_signal" // MACD line at or below signal (regime)
   | "boll_touch_lower" // Price touches lower band
   | "boll_touch_upper" // Price touches upper band
   | "donchian_breakout_up" // Price breaks above upper band
@@ -209,14 +215,20 @@ export type LogicOperator = "AND" | "OR";
 export const OPPOSITE_CONDITION: Partial<Record<SignalCondition, SignalCondition>> = {
   ma_cross_up: "ma_cross_down",
   ma_cross_down: "ma_cross_up",
+  ma_fast_above_slow: "ma_fast_below_slow",
+  ma_fast_below_slow: "ma_fast_above_slow",
   ema_cross_up: "ema_cross_down",
   ema_cross_down: "ema_cross_up",
+  ema_fast_above_slow: "ema_fast_below_slow",
+  ema_fast_below_slow: "ema_fast_above_slow",
   atr_rising: "atr_falling",
   atr_falling: "atr_rising",
   rsi_oversold: "rsi_overbought",
   rsi_overbought: "rsi_oversold",
   macd_cross_up: "macd_cross_down",
   macd_cross_down: "macd_cross_up",
+  macd_above_signal: "macd_below_signal",
+  macd_below_signal: "macd_above_signal",
   boll_touch_lower: "boll_touch_upper",
   boll_touch_upper: "boll_touch_lower",
   donchian_breakout_up: "donchian_breakout_down",
@@ -248,12 +260,16 @@ export const INDICATOR_SIGNALS: Record<
   { value: SignalCondition; label: string; direction: "long" | "short" | "exit" }[]
 > = {
   ma: [
-    { value: "ma_cross_up", label: "MA Cross Up", direction: "long" },
-    { value: "ma_cross_down", label: "MA Cross Down", direction: "short" },
+    { value: "ma_cross_up", label: "Golden cross", direction: "long" },
+    { value: "ma_cross_down", label: "Death cross", direction: "short" },
+    { value: "ma_fast_above_slow", label: "Fast MA above slow (regime)", direction: "long" },
+    { value: "ma_fast_below_slow", label: "Fast MA below slow (regime)", direction: "short" },
   ],
   ema: [
-    { value: "ema_cross_up", label: "EMA Cross Up", direction: "long" },
-    { value: "ema_cross_down", label: "EMA Cross Down", direction: "short" },
+    { value: "ema_cross_up", label: "EMA cross up", direction: "long" },
+    { value: "ema_cross_down", label: "EMA cross down", direction: "short" },
+    { value: "ema_fast_above_slow", label: "Fast EMA above slow (regime)", direction: "long" },
+    { value: "ema_fast_below_slow", label: "Fast EMA below slow (regime)", direction: "short" },
   ],
   atr: [
     { value: "atr_rising", label: "ATR Rising", direction: "long" },
@@ -270,8 +286,10 @@ export const INDICATOR_SIGNALS: Record<
     { value: "sr_bounce_down", label: "Reversal from Resistance", direction: "short" },
   ],
   macd: [
-    { value: "macd_cross_up", label: "MACD Cross Up", direction: "long" },
-    { value: "macd_cross_down", label: "MACD Cross Down", direction: "short" },
+    { value: "macd_cross_up", label: "MACD cross up", direction: "long" },
+    { value: "macd_cross_down", label: "MACD cross down", direction: "short" },
+    { value: "macd_above_signal", label: "MACD above signal (regime)", direction: "long" },
+    { value: "macd_below_signal", label: "MACD below signal (regime)", direction: "short" },
   ],
   boll: [
     { value: "boll_touch_lower", label: "Touch Lower Band", direction: "long" },
@@ -309,12 +327,21 @@ export const DEFAULT_INDICATOR_PARAMS: Record<MultiIndicatorType, IndicatorConfi
 
 // Indicator display info
 export const INDICATOR_INFO: Record<MultiIndicatorType, { label: string; description: string }> = {
-  ma: { label: "SMA", description: "Fast/Slow SMA crossover signals" },
-  ema: { label: "EMA", description: "Fast/Slow EMA crossover signals" },
+  ma: {
+    label: "SMA",
+    description: "Golden/death cross or fast/slow regime (entry on regime change)",
+  },
+  ema: {
+    label: "EMA",
+    description: "Cross signals or fast/slow regime (entry on regime change)",
+  },
   atr: { label: "ATR", description: "Average True Range (volatility/stop-loss sizing)" },
   rsi: { label: "RSI", description: "Overbought/Oversold oscillator" },
   sr: { label: "Support/Resistance", description: "S/R level breakout/bounce" },
-  macd: { label: "MACD", description: "Momentum trend indicator" },
+  macd: {
+    label: "MACD",
+    description: "MACD/signal crosses or regime (entry on regime change)",
+  },
   boll: { label: "Bollinger Bands", description: "Volatility-based bands" },
   donchian: {
     label: "Donchian Channels",

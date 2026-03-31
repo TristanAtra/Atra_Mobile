@@ -304,6 +304,67 @@ class TestMultiIndicatorEngine:
         assert result is False
 
 
+class TestRegimeConditions:
+    """Level/regime conditions: current bar only; NaN → false; tie uses > vs <=."""
+
+    def test_ma_fast_above_slow_nan_on_warmup_bar(self):
+        df = _make_df([100.0] * 50)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 10, "slow_period": 30}}]
+        engine = MultiIndicatorEngine(df, indicators)
+        assert not engine.check_condition("ma_fast_above_slow", "ma1", 0)
+
+    def test_ma_fast_above_slow_tie_constant_price(self):
+        """fast == slow → not above (strict >)."""
+        df = _make_df([100.0] * 60)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 5, "slow_period": 10}}]
+        engine = MultiIndicatorEngine(df, indicators)
+        assert not engine.check_condition("ma_fast_above_slow", "ma1", 40)
+
+    def test_ma_fast_below_slow_includes_tie(self):
+        """fast <= slow → below is true when equal."""
+        df = _make_df([100.0] * 60)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 5, "slow_period": 10}}]
+        engine = MultiIndicatorEngine(df, indicators)
+        assert engine.check_condition("ma_fast_below_slow", "ma1", 40)
+
+    def test_ma_fast_above_slow_uptrend_after_warmup(self):
+        prices = [100.0 + i * 0.5 for i in range(80)]
+        df = _make_df(prices)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 5, "slow_period": 15}}]
+        engine = MultiIndicatorEngine(df, indicators)
+        assert engine.check_condition("ma_fast_above_slow", "ma1", 50)
+
+    def test_ema_fast_above_slow_matches_series(self):
+        prices = [100.0 + i * 0.5 for i in range(80)]
+        df = _make_df(prices)
+        indicators = [{"id": "ema1", "type": "ema", "params": {"fast_period": 5, "slow_period": 15}}]
+        engine = MultiIndicatorEngine(df, indicators)
+        s = engine.get_condition_series("ema_fast_above_slow", "ema1")
+        assert s.iloc[50] == engine.check_condition("ema_fast_above_slow", "ema1", 50)
+
+    def test_macd_above_signal_nan_handling(self):
+        df = _make_df([100.0] * 20)
+        indicators = [{"id": "macd1", "type": "macd", "params": {"fast_ema": 12, "slow_ema": 26, "signal_period": 9}}]
+        engine = MultiIndicatorEngine(df, indicators)
+        assert not engine.check_condition("macd_above_signal", "macd1", 5)
+
+    def test_macd_above_below_tie(self):
+        """macd == signal counts as below, not above."""
+        np.random.seed(0)
+        prices = [100.0] * 40 + (100.0 + np.random.randn(60) * 0.01).tolist()
+        df = _make_df(prices)
+        indicators = [{"id": "macd1", "type": "macd", "params": {"fast_ema": 12, "slow_ema": 26, "signal_period": 9}}]
+        engine = MultiIndicatorEngine(df, indicators)
+        macd_line = engine.indicator_data["macd1"]["macd"]
+        sig = engine.indicator_data["macd1"]["signal"]
+        for i in range(40, len(df)):
+            if pd.notna(macd_line.iloc[i]) and pd.notna(sig.iloc[i]) and macd_line.iloc[i] == sig.iloc[i]:
+                assert not engine.check_condition("macd_above_signal", "macd1", i)
+                assert engine.check_condition("macd_below_signal", "macd1", i)
+                return
+        pytest.skip("No exact MACD==signal bar in synthetic series")
+
+
 class TestMultiIndicatorRuleLogic:
     def test_and_logic(self):
         """AND logic should produce fewer or equal signals than each condition alone."""
@@ -389,3 +450,47 @@ class TestGenerateMultiIndicatorSignals:
         signals = generate_multi_indicator_signals(df, indicators, entry_rules)
         times = [s["time"] for s in signals]
         assert times == sorted(times)
+
+    def test_cross_entry_rule_unchanged_signal_count(self):
+        """Regime-edge path must not alter rules that only use cross conditions."""
+        df = _golden_cross_data(n=120)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 10, "slow_period": 30}}]
+        entry_rules = {
+            "long": {"logic": "AND", "conditions": [{"condition": "ma_cross_up", "indicatorId": "ma1"}]},
+            "short": {"logic": "AND", "conditions": [{"condition": "ma_cross_down", "indicatorId": "ma1"}]},
+        }
+        engine = MultiIndicatorEngine(df, indicators)
+        raw_long = engine.evaluate_rule_series(entry_rules["long"])
+        raw_short = engine.evaluate_rule_series(entry_rules["short"])
+        signals = generate_multi_indicator_signals(df, indicators, entry_rules, engine=engine)
+        assert sum(s["type"] == "LONG" for s in signals) == int(raw_long.sum())
+        assert sum(s["type"] == "SHORT" for s in signals) == int(raw_short.sum())
+
+    def test_regime_long_edge_not_per_bar_spam(self):
+        """Monotonic uptrend: fast > slow for many bars; expect one long edge, not one per bar."""
+        prices = [100.0 + i * 0.2 for i in range(120)]
+        df = _make_df(prices)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 5, "slow_period": 15}}]
+        entry_rules = {
+            "long": {"logic": "AND", "conditions": [{"condition": "ma_fast_above_slow", "indicatorId": "ma1"}]},
+            "short": {},
+        }
+        engine = MultiIndicatorEngine(df, indicators)
+        raw_true_bars = int(engine.evaluate_rule_series(entry_rules["long"]).sum())
+        signals = generate_multi_indicator_signals(df, indicators, entry_rules, engine=engine)
+        longs = [s for s in signals if s["type"] == "LONG"]
+        assert raw_true_bars > 20
+        assert len(longs) == 1
+
+    def test_regime_short_edge_after_downtrend(self):
+        """Monotonic downtrend: one short edge when fast <= slow regime starts."""
+        prices = [150.0 - i * 0.2 for i in range(120)]
+        df = _make_df(prices)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 5, "slow_period": 15}}]
+        entry_rules = {
+            "long": {},
+            "short": {"logic": "AND", "conditions": [{"condition": "ma_fast_below_slow", "indicatorId": "ma1"}]},
+        }
+        signals = generate_multi_indicator_signals(df, indicators, entry_rules)
+        shorts = [s for s in signals if s["type"] == "SHORT"]
+        assert len(shorts) == 1

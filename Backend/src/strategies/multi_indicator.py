@@ -21,6 +21,7 @@ from src.core.indicators import (
     calculate_williams_r,
 )
 from src.strategies.breakout import SwingZoneDetector
+from src.strategies.multi_indicator_regime import entry_rule_contains_regime_condition, regime_edge_mask
 
 logger = logging.getLogger(__name__)
 
@@ -208,10 +209,70 @@ class MultiIndicatorEngine:
         ind_data = self.indicator_data[indicator_id]
         ind_type = ind_data["type"]
 
-        if bar_idx < 1:  # Need at least 2 bars for crossover detection
+        if bar_idx < 0 or bar_idx >= len(self.df):
             return False
 
         try:
+            # Regime (level) conditions: current bar only; no crossover; NaN → false.
+            # Tie fast == slow: above/below use > and <= respectively (matches ±1 story).
+            if condition == "ma_fast_above_slow":
+                if ind_type != "ma":
+                    return False
+                curr_fast = ind_data["fast_ma"].iloc[bar_idx]
+                curr_slow = ind_data["slow_ma"].iloc[bar_idx]
+                if pd.isna(curr_fast) or pd.isna(curr_slow):
+                    return False
+                return bool(curr_fast > curr_slow)
+
+            elif condition == "ma_fast_below_slow":
+                if ind_type != "ma":
+                    return False
+                curr_fast = ind_data["fast_ma"].iloc[bar_idx]
+                curr_slow = ind_data["slow_ma"].iloc[bar_idx]
+                if pd.isna(curr_fast) or pd.isna(curr_slow):
+                    return False
+                return bool(curr_fast <= curr_slow)
+
+            elif condition == "ema_fast_above_slow":
+                if ind_type != "ema":
+                    return False
+                curr_fast = ind_data["fast_ema"].iloc[bar_idx]
+                curr_slow = ind_data["slow_ema"].iloc[bar_idx]
+                if pd.isna(curr_fast) or pd.isna(curr_slow):
+                    return False
+                return bool(curr_fast > curr_slow)
+
+            elif condition == "ema_fast_below_slow":
+                if ind_type != "ema":
+                    return False
+                curr_fast = ind_data["fast_ema"].iloc[bar_idx]
+                curr_slow = ind_data["slow_ema"].iloc[bar_idx]
+                if pd.isna(curr_fast) or pd.isna(curr_slow):
+                    return False
+                return bool(curr_fast <= curr_slow)
+
+            elif condition == "macd_above_signal":
+                if ind_type != "macd":
+                    return False
+                curr_macd = ind_data["macd"].iloc[bar_idx]
+                curr_signal = ind_data["signal"].iloc[bar_idx]
+                if pd.isna(curr_macd) or pd.isna(curr_signal):
+                    return False
+                return bool(curr_macd > curr_signal)
+
+            elif condition == "macd_below_signal":
+                if ind_type != "macd":
+                    return False
+                curr_macd = ind_data["macd"].iloc[bar_idx]
+                curr_signal = ind_data["signal"].iloc[bar_idx]
+                if pd.isna(curr_macd) or pd.isna(curr_signal):
+                    return False
+                return bool(curr_macd <= curr_signal)
+
+            # Crossovers and other conditions need at least one prior bar.
+            elif bar_idx < 1:
+                return False
+
             if condition == "ma_cross_up":
                 if ind_type != "ma":
                     return False
@@ -497,7 +558,43 @@ class MultiIndicatorEngine:
         idx = self.df.index
 
         try:
-            if condition == "ma_cross_up":
+            if condition == "ma_fast_above_slow":
+                if ind_type != "ma":
+                    return pd.Series(False, index=idx)
+                fast, slow = ind_data["fast_ma"], ind_data["slow_ma"]
+                return (fast > slow) & fast.notna() & slow.notna()
+
+            elif condition == "ma_fast_below_slow":
+                if ind_type != "ma":
+                    return pd.Series(False, index=idx)
+                fast, slow = ind_data["fast_ma"], ind_data["slow_ma"]
+                return (fast <= slow) & fast.notna() & slow.notna()
+
+            elif condition == "ema_fast_above_slow":
+                if ind_type != "ema":
+                    return pd.Series(False, index=idx)
+                fast, slow = ind_data["fast_ema"], ind_data["slow_ema"]
+                return (fast > slow) & fast.notna() & slow.notna()
+
+            elif condition == "ema_fast_below_slow":
+                if ind_type != "ema":
+                    return pd.Series(False, index=idx)
+                fast, slow = ind_data["fast_ema"], ind_data["slow_ema"]
+                return (fast <= slow) & fast.notna() & slow.notna()
+
+            elif condition == "macd_above_signal":
+                if ind_type != "macd":
+                    return pd.Series(False, index=idx)
+                macd_line, sig = ind_data["macd"], ind_data["signal"]
+                return (macd_line > sig) & macd_line.notna() & sig.notna()
+
+            elif condition == "macd_below_signal":
+                if ind_type != "macd":
+                    return pd.Series(False, index=idx)
+                macd_line, sig = ind_data["macd"], ind_data["signal"]
+                return (macd_line <= sig) & macd_line.notna() & sig.notna()
+
+            elif condition == "ma_cross_up":
                 if ind_type != "ma":
                     return pd.Series(False, index=idx)
                 fast, slow = ind_data["fast_ma"], ind_data["slow_ma"]
@@ -714,6 +811,11 @@ def generate_multi_indicator_signals(
     """
     Generate entry signals based on multi-indicator rules.
 
+    Regime (level) conditions (e.g. ma_fast_above_slow) are evaluated per bar in
+    evaluate_rule_series; this function applies regime-edge masking so we emit at
+    most when the full entry rule transitions into true (including the first bar
+    where it becomes true after warmup). Cross-only rules are unchanged.
+
     Args:
         df: DataFrame with OHLCV data and DatetimeIndex
         indicators: List of indicator configurations
@@ -740,8 +842,16 @@ def generate_multi_indicator_signals(
         if short_rule and short_rule.get("conditions")
         else pd.Series(False, index=df.index)
     )
-    long_mask = long_series.fillna(False).values
-    short_mask = short_series.fillna(False).values
+    long_raw = long_series.fillna(False).to_numpy(dtype=bool)
+    short_raw = short_series.fillna(False).to_numpy(dtype=bool)
+    if entry_rule_contains_regime_condition(long_rule):
+        long_mask = regime_edge_mask(long_raw)
+    else:
+        long_mask = long_raw
+    if entry_rule_contains_regime_condition(short_rule):
+        short_mask = regime_edge_mask(short_raw)
+    else:
+        short_mask = short_raw
     close = df["close"].values
     index = df.index
 

@@ -20,6 +20,7 @@ from src.core.pnl import calculate_position_size, calculate_trade_pnl
 from src.core.simulator import calculate_metrics, normalize_status
 from src.strategies.ma_cross import generate_ma_signals
 from src.strategies.multi_indicator import (
+    MultiIndicatorEngine,
     generate_multi_indicator_signals,
 )
 
@@ -267,6 +268,52 @@ class TestMultiIndicatorRegression:
         signals = generate_multi_indicator_signals(df, indicators, entry_rules)
         current = [{"bar_idx": s["bar_idx"], "type": s["type"], "price": round(s["price"], 6)} for s in signals]
         _compare_or_create("multi_indicator_and_logic_seed99", current)
+
+
+class TestCrossVsRegimeSignalCounts:
+    """Regime-edge: raw per-bar regime mask can be true for many bars; emitted longs stay sparse."""
+
+    def test_regime_long_edges_less_than_raw_regime_mask(self):
+        df = create_deterministic_ohlcv(seed=42, n_bars=200)
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 10, "slow_period": 30}}]
+        regime_rules = {
+            "long": {"logic": "AND", "conditions": [{"condition": "ma_fast_above_slow", "indicatorId": "ma1"}]},
+            "short": {},
+        }
+        engine = MultiIndicatorEngine(df, indicators)
+        raw_true = int(engine.evaluate_rule_series(regime_rules["long"]).sum())
+        regime_signals = generate_multi_indicator_signals(df, indicators, regime_rules, engine=engine)
+        n_long = sum(1 for s in regime_signals if s["type"] == "LONG")
+        assert raw_true >= n_long
+        if raw_true > 1:
+            assert n_long < raw_true
+
+    def test_monotonic_uptrend_one_regime_long_many_in_trend_bars(self):
+        """Long uptrend: fast > slow for many bars after warmup; edge emits one long, raw mask many Trues."""
+        n = 120
+        prices = [100.0 + i * 0.2 for i in range(n)]
+        close = np.array(prices, dtype=float)
+        df = pd.DataFrame(
+            {
+                "open": close + 0.1,
+                "high": close + 0.5,
+                "low": close - 0.5,
+                "close": close,
+                "volume": [1000.0] * n,
+            },
+            index=pd.date_range("2024-01-01", periods=n, freq="D"),
+        )
+        indicators = [{"id": "ma1", "type": "ma", "params": {"fast_period": 5, "slow_period": 15}}]
+        regime_rules = {
+            "long": {"logic": "AND", "conditions": [{"condition": "ma_fast_above_slow", "indicatorId": "ma1"}]},
+            "short": {},
+        }
+        engine = MultiIndicatorEngine(df, indicators)
+        raw_true = int(engine.evaluate_rule_series(regime_rules["long"]).sum())
+        regime_signals = generate_multi_indicator_signals(df, indicators, regime_rules, engine=engine)
+        n_long = sum(1 for s in regime_signals if s["type"] == "LONG")
+        assert raw_true > 20
+        assert n_long == 1
 
 
 # ────────────── Regression: Indicator values ───────────────────

@@ -39,6 +39,11 @@ def calculate_metrics(
     """
     Compute aggregate performance metrics from a list of completed trades.
 
+    Strategy Lab uses a discrete trade loop (entries on signals, equity stepped at
+    trade exits). Total return, Sharpe (from the downsampled equity curve), and
+    related fields therefore differ from a fully vectorized or continuous
+    mark-to-every-bar backtest that applies the same indicator logic.
+
     Args:
         trades: List of trade objects/dicts that have ``.pnl`` and ``.status`` attributes.
         equity_curve: List of {"time": int, "value": float} dicts.
