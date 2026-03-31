@@ -1499,7 +1499,7 @@ const Index = () => {
         <div
           className={cn(
             "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
-            isAIPanelOpen ? "w-[28rem]" : "w-0",
+            isAIPanelOpen ? "w-[36rem]" : "w-0",
           )}
         >
           {aiChatElement}
@@ -1527,7 +1527,7 @@ const Index = () => {
         <div
           className={cn(
             "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
-            isLabOpen ? "w-[36rem]" : "w-0",
+            isLabOpen ? "w-[28rem]" : "w-0",
           )}
         >
           {strategyLabElement}

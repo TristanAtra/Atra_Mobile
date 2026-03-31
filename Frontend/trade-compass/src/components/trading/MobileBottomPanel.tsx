@@ -87,7 +87,12 @@ export function MobileBottomPanel({
 
       {/* ── Panel content (conditional render, no swipe carousel) ── */}
       {isOpen && (
-        <div className={cn("overflow-y-auto", isExpanded ? "flex-1" : "h-[45vh] shrink-0")}>
+        <div
+          className={cn(
+            "overflow-y-auto",
+            isExpanded ? "flex-1" : activeTab === "ai" ? "h-[55vh] shrink-0" : "h-[40vh] shrink-0",
+          )}
+        >
           {activeTab === "ai" && <div className="h-full">{aiChatElement}</div>}
           {activeTab === "lab" && <div className="h-full">{strategyLabElement}</div>}
         </div>
