@@ -853,7 +853,7 @@ export function AIChat({
             )}
           </Button>
         </form>
-        <p className="mt-1.5 text-center text-[11px] text-muted-foreground/55">
+        <p className="mt-1.5 text-center text-[11px] text-foreground">
           AI-generated analysis for educational purposes. Not financial advice.
         </p>
       </div>
