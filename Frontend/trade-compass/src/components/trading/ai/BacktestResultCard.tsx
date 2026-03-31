@@ -37,16 +37,16 @@ function Metric({ label, value, icon: Icon, variant }: MetricProps) {
     <div className="flex items-center gap-1.5">
       <Icon
         className={cn(
-          "h-3 w-3 shrink-0",
+          "h-3.5 w-3.5 shrink-0",
           variant === "bullish" && "text-bullish",
           variant === "bearish" && "text-bearish",
           variant === "neutral" && "text-muted-foreground",
         )}
       />
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <span
         className={cn(
-          "ml-auto font-mono text-[10px] font-medium tabular-nums",
+          "ml-auto font-mono text-xs font-medium tabular-nums",
           variant === "bullish" && "text-bullish",
           variant === "bearish" && "text-bearish",
           variant === "neutral" && "text-foreground",
@@ -68,7 +68,7 @@ export function BacktestResultCard({ result, onApply }: BacktestResultCardProps)
     <div className="my-1.5 rounded-lg border border-border/40 bg-card/60">
       {result.strategy_description && (
         <div className="border-b border-border/30 px-3 py-1.5">
-          <p className="text-[11px] font-medium text-foreground">{result.strategy_description}</p>
+          <p className="text-sm font-medium text-foreground">{result.strategy_description}</p>
         </div>
       )}
 
@@ -117,7 +117,7 @@ export function BacktestResultCard({ result, onApply }: BacktestResultCardProps)
             variant="outline"
             size="sm"
             onClick={onApply}
-            className="h-6 w-full gap-1.5 text-[10px]"
+            className="h-7 w-full gap-1.5 text-xs"
           >
             <ExternalLink className="h-3 w-3" />
             Apply to Chart & Strategy Lab

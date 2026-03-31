@@ -45,8 +45,8 @@ export function ToolCallCard({ toolCall }: ToolCallCardProps) {
         onClick={() => setExpanded((p) => !p)}
         className="flex w-full items-center gap-1.5 text-left"
       >
-        <Wrench className="h-3 w-3 shrink-0 text-muted-foreground" />
-        <span className="flex-1 text-[11px] text-muted-foreground">{label}</span>
+        <Wrench className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <span className="flex-1 text-sm text-muted-foreground">{label}</span>
         {toolCall.success ? (
           <CheckCircle2 className="h-3 w-3 shrink-0 text-bullish" />
         ) : (
@@ -66,15 +66,15 @@ export function ToolCallCard({ toolCall }: ToolCallCardProps) {
         <div className="mt-1.5 space-y-0.5 border-t border-border/20 pt-1.5">
           {argEntries.map(([key, val]) => (
             <div key={key} className="flex items-baseline gap-1.5">
-              <span className="text-[10px] capitalize text-muted-foreground/70">
+              <span className="text-xs capitalize text-muted-foreground/75">
                 {formatArgKey(key)}
               </span>
-              <span className="ml-auto max-w-[60%] truncate text-right font-mono text-[10px] text-foreground">
+              <span className="ml-auto max-w-[60%] truncate text-right font-mono text-xs text-foreground">
                 {formatArgValue(val)}
               </span>
             </div>
           ))}
-          {toolCall.error && <p className="mt-1 text-[10px] text-destructive">{toolCall.error}</p>}
+          {toolCall.error && <p className="mt-1 text-xs text-destructive">{toolCall.error}</p>}
         </div>
       )}
     </div>

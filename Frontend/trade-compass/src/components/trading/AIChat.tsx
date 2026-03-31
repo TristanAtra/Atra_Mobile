@@ -234,7 +234,7 @@ function FullAnalysisInline({
     return (
       <div className="flex items-center gap-2 rounded-lg border border-border/40 bg-card/40 px-3 py-2">
         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {modelMode === "reasoning"
             ? "Running multi-pass deep analysis…"
             : "Running full analysis…"}
@@ -255,7 +255,7 @@ function FullAnalysisInline({
     <div className="space-y-2">
       {modelMode === "reasoning" && (
         <div className="mb-3 flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-400">
             <Sparkles className="h-2.5 w-2.5" />
             Deep Analysis
           </span>
@@ -263,8 +263,8 @@ function FullAnalysisInline({
       )}
       <div className="flex items-center gap-1.5">
         <FileText className="h-3.5 w-3.5 text-primary" />
-        <span className="text-[11px] font-semibold text-foreground">Full Analysis Report</span>
-        <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+        <span className="text-sm font-semibold text-foreground">Full Analysis Report</span>
+        <span className="ml-auto font-mono text-xs text-muted-foreground">
           {result.symbol} {result.timeframe.toUpperCase()}
         </span>
       </div>
@@ -287,7 +287,7 @@ function FullAnalysisInline({
           )}
           <p
             className={cn(
-              "text-[11px] leading-snug",
+              "text-sm leading-relaxed",
               isBullish && "text-bullish",
               isBearish && "text-bearish",
               !isBullish && !isBearish && "text-foreground",
@@ -308,16 +308,16 @@ function FullAnalysisInline({
           <div key={i} className="rounded-lg border border-border/60 bg-card/50">
             <div className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5">
               <Icon className={cn("h-3 w-3", meta.color)} />
-              <span className="text-[10px] font-semibold text-foreground">{section.heading}</span>
+              <span className="text-xs font-semibold text-foreground">{section.heading}</span>
             </div>
-            <div className="px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
+            <div className="px-3 py-2 text-sm leading-relaxed text-foreground/90">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
                   p: ({ children }) => <p className="mb-1.5 last:mb-0">{children}</p>,
                   table: ({ children }) => (
                     <div className="my-1.5 overflow-x-auto rounded border border-border/30">
-                      <table className="w-full text-[10px]">{children}</table>
+                      <table className="w-full text-xs">{children}</table>
                     </div>
                   ),
                   thead: ({ children }) => (
@@ -342,7 +342,7 @@ function FullAnalysisInline({
         <button
           type="button"
           onClick={() => onRunFullAnalysis?.(modelMode)}
-          className="text-[10px] text-primary/70 underline-offset-2 hover:text-primary hover:underline"
+          className="text-xs text-primary/80 underline-offset-2 hover:text-primary hover:underline"
         >
           Re-run analysis
         </button>
@@ -369,7 +369,7 @@ function LoadingIndicator() {
           <Loader2 className="h-3 w-3 animate-spin text-primary" />
         </div>
       </div>
-      <span className="text-[11px] text-muted-foreground">{LOADING_STAGES[stageIdx]}</span>
+      <span className="text-sm text-muted-foreground">{LOADING_STAGES[stageIdx]}</span>
     </div>
   );
 }
@@ -388,8 +388,8 @@ function MessageBubble({
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-lg bg-primary/15 px-3 py-2">
-          <p className="text-[11px] leading-relaxed text-foreground">{message.content}</p>
+        <div className="max-w-[85%] rounded-lg bg-primary/15 px-3 py-2.5">
+          <p className="text-[15px] leading-6 text-foreground">{message.content}</p>
         </div>
       </div>
     );
@@ -445,60 +445,60 @@ function MessageBubble({
 
       {/* AI Markdown response */}
       {message.content && (
-        <div className="prose-ai rounded-lg border border-border/40 bg-card/40 px-3 py-2">
+        <div className="prose-ai rounded-lg border border-border/40 bg-card/40 px-3.5 py-2.5 text-[15px] leading-6 text-foreground/95">
           <ReactMarkdown
             components={{
               h1: ({ children }) => (
-                <h3 className="mb-1.5 mt-2 text-[12px] font-semibold text-foreground first:mt-0">
+                <h3 className="mb-2 mt-3 text-base font-semibold tracking-tight text-foreground first:mt-0">
                   {children}
                 </h3>
               ),
               h2: ({ children }) => (
-                <h4 className="mb-1 mt-2 text-[11px] font-semibold text-foreground first:mt-0">
+                <h4 className="mb-1.5 mt-2.5 text-[15px] font-semibold tracking-tight text-foreground first:mt-0">
                   {children}
                 </h4>
               ),
               h3: ({ children }) => (
-                <h5 className="mb-1 mt-1.5 text-[11px] font-semibold text-foreground first:mt-0">
+                <h5 className="mb-1.5 mt-2 text-sm font-semibold tracking-tight text-foreground first:mt-0">
                   {children}
                 </h5>
               ),
               p: ({ children }) => (
-                <p className="mb-1.5 text-[11px] leading-relaxed text-muted-foreground last:mb-0">
+                <p className="mb-2.5 text-[15px] leading-7 text-foreground/95 last:mb-0">
                   {children}
                 </p>
               ),
               ul: ({ children }) => (
-                <ul className="mb-1.5 ml-3 list-disc space-y-0.5 last:mb-0">{children}</ul>
+                <ul className="mb-2.5 ml-4 list-disc space-y-1 last:mb-0">{children}</ul>
               ),
               ol: ({ children }) => (
-                <ol className="mb-1.5 ml-3 list-decimal space-y-0.5 last:mb-0">{children}</ol>
+                <ol className="mb-2.5 ml-4 list-decimal space-y-1 last:mb-0">{children}</ol>
               ),
               li: ({ children }) => (
-                <li className="text-[11px] leading-relaxed text-muted-foreground">{children}</li>
+                <li className="text-[15px] leading-7 text-foreground/95">{children}</li>
               ),
               strong: ({ children }) => (
                 <strong className="font-semibold text-foreground">{children}</strong>
               ),
-              em: ({ children }) => <em className="italic">{children}</em>,
+              em: ({ children }) => <em className="italic text-foreground/90">{children}</em>,
               code: ({ children, className }) => {
                 const isBlock = className?.includes("language-");
                 if (isBlock) {
                   return (
-                    <code className="block overflow-x-auto rounded bg-muted/40 px-2 py-1.5 font-mono text-[10px] text-foreground">
+                    <code className="block overflow-x-auto rounded bg-muted/50 px-2.5 py-2 font-mono text-xs text-foreground">
                       {children}
                     </code>
                   );
                 }
                 return (
-                  <code className="rounded bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-foreground">
+                  <code className="rounded bg-muted/50 px-1.5 py-0.5 font-mono text-[0.8125rem] text-foreground">
                     {children}
                   </code>
                 );
               },
               table: ({ children }) => (
-                <div className="my-1.5 overflow-x-auto rounded border border-border/30">
-                  <table className="w-full text-[10px]">{children}</table>
+                <div className="my-2 overflow-x-auto rounded border border-border/30">
+                  <table className="w-full text-xs">{children}</table>
                 </div>
               ),
               thead: ({ children }) => (
@@ -631,7 +631,7 @@ export function AIChat({
   }, [lastUserGoal, modelMode, sendMessage, symbol, timeframe]);
 
   return (
-    <div className="flex h-full w-full flex-shrink-0 flex-col border-r border-border/50 bg-background">
+    <div className="flex h-full w-full flex-shrink-0 flex-col border-r border-border/50 bg-background antialiased [-webkit-font-smoothing:antialiased]">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-4 py-3">
         <div className="flex items-center gap-2 text-sm font-medium">
@@ -643,7 +643,7 @@ export function AIChat({
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 gap-1 px-1.5 text-[10px]"
+              className="h-7 gap-1 px-2 text-xs"
               onClick={() => onRunFullAnalysis?.(modelMode)}
               disabled={isFullAnalysisLoading}
               title="Run full 6-section analysis"
@@ -680,10 +680,10 @@ export function AIChat({
 
       {/* Chart context */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border/50 px-4 py-2">
-        <p className="text-[10px] text-muted-foreground">Chart context:</p>
-        <p className="font-mono text-xs font-semibold text-foreground">{symbol}</p>
-        <p className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</p>
-        <p className="text-[10px] text-muted-foreground/60">· Ask about any symbol</p>
+        <p className="text-xs text-muted-foreground">Chart context:</p>
+        <p className="font-mono text-sm font-semibold text-foreground">{symbol}</p>
+        <p className="text-xs text-muted-foreground">{timeframe.toUpperCase()}</p>
+        <p className="text-xs text-muted-foreground/70">· Ask about any symbol</p>
       </div>
 
       {/* Message area */}
@@ -692,8 +692,8 @@ export function AIChat({
           {/* Welcome: assistant-style intro + shortcuts (no user messages yet) */}
           {!hasMessages && !error && (
             <div className="space-y-2.5 pt-1">
-              <div className="max-w-[95%] rounded-lg border border-border/40 bg-card/40 px-3 py-2">
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <div className="max-w-[95%] rounded-lg border border-border/40 bg-card/40 px-3.5 py-2.5">
+                <p className="text-sm leading-relaxed text-foreground/90">
                   {WELCOME_ASSISTANT_COPY}
                 </p>
               </div>
@@ -705,7 +705,7 @@ export function AIChat({
                     size="sm"
                     disabled={isLoading}
                     onClick={() => handleQuickAction(action.goal)}
-                    className="h-6 px-2 text-[10px]"
+                    className="h-7 px-2.5 text-xs"
                   >
                     {action.label}
                   </Button>
@@ -736,12 +736,12 @@ export function AIChat({
 
           {/* Error with retry */}
           {error && !isLoading && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3.5 py-2.5">
               <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-destructive">Request failed</p>
-                  <p className="mt-0.5 text-[10px] text-destructive/80">{error.message}</p>
+                  <p className="text-sm font-medium text-destructive">Request failed</p>
+                  <p className="mt-0.5 text-xs text-destructive/85">{error.message}</p>
                 </div>
               </div>
               {lastUserGoal && (
@@ -749,7 +749,7 @@ export function AIChat({
                   variant="outline"
                   size="sm"
                   onClick={handleRetry}
-                  className="mt-2 h-6 w-full gap-1.5 text-[10px]"
+                  className="mt-2 h-7 w-full gap-1.5 text-xs"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Retry
@@ -779,7 +779,7 @@ export function AIChat({
           >
             <ToggleGroupItem
               value="standard"
-              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+              className="h-7 px-2.5 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
               title="Faster responses using the standard model"
             >
               <Sparkles className="mr-1 h-3 w-3" aria-hidden />
@@ -787,14 +787,14 @@ export function AIChat({
             </ToggleGroupItem>
             <ToggleGroupItem
               value="reasoning"
-              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+              className="h-7 px-2.5 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
               title="Deeper analysis; may be slower. Requires server-side Grok configuration."
             >
               <Brain className="mr-1 h-3 w-3" aria-hidden />
               Reasoning
             </ToggleGroupItem>
           </ToggleGroup>
-          <p className="text-[9px] leading-tight text-muted-foreground/80 sm:max-w-[14rem] sm:text-right">
+          <p className="text-[11px] leading-snug text-muted-foreground sm:max-w-[14rem] sm:text-right">
             {modelMode === "reasoning"
               ? "Uses the reasoning model when configured on the server."
               : "Default chat model."}
@@ -817,7 +817,7 @@ export function AIChat({
               size="sm"
               disabled={isLoading}
               onClick={() => handleQuickAction(action.goal)}
-              className="h-6 px-2 text-[10px]"
+              className="h-7 px-2.5 text-xs"
             >
               {action.label}
             </Button>
@@ -834,9 +834,9 @@ export function AIChat({
               onChange={(e) => setInput(e.target.value.slice(0, 500))}
               placeholder="Ask the AI analyst..."
               disabled={isLoading}
-              className="h-8 pr-12 text-xs"
+              className="h-9 pr-14 text-sm"
             />
-            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/50">
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground/60">
               {input.length}/500
             </span>
           </div>
@@ -844,7 +844,7 @@ export function AIChat({
             type="submit"
             size="sm"
             disabled={input.trim().length < 3 || isLoading}
-            className="h-8 w-8 shrink-0 p-0"
+            className="h-9 w-9 shrink-0 p-0"
           >
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -853,7 +853,7 @@ export function AIChat({
             )}
           </Button>
         </form>
-        <p className="mt-1.5 text-center text-[9px] text-muted-foreground/40">
+        <p className="mt-1.5 text-center text-[11px] text-muted-foreground/55">
           AI-generated analysis for educational purposes. Not financial advice.
         </p>
       </div>
