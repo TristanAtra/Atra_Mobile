@@ -30,7 +30,7 @@ import { Loader2 } from "lucide-react";
 import { cn, getPriceDecimals } from "@/lib/utils";
 import { logger } from "@/lib/logger";
 import { toChartTime } from "@/lib/chartTime";
-import { matchTradeForChartBar } from "@/lib/chartTradeMatch";
+import { buildChartBarTradeIndex, matchTradeForChartBarFromIndex } from "@/lib/chartTradeMatch";
 import { isDisplayablePrice } from "@/lib/chartDisplay";
 
 // Type for hovered candle info panel
@@ -43,6 +43,24 @@ interface HoveredCandleInfo {
   entryPrice?: number;
   exitPrice?: number;
   tradeType?: "LONG" | "SHORT";
+}
+
+function hoveredCandlePanelEqual(
+  a: HoveredCandleInfo | null,
+  b: HoveredCandleInfo | null,
+): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return (
+    a.time === b.time &&
+    a.open === b.open &&
+    a.high === b.high &&
+    a.low === b.low &&
+    a.close === b.close &&
+    a.entryPrice === b.entryPrice &&
+    a.exitPrice === b.exitPrice &&
+    a.tradeType === b.tradeType
+  );
 }
 
 interface TradingChartProps {
@@ -266,7 +284,26 @@ export function TradingChart({
   const donchianLowerRef = useRef<ISeriesApi<"Line"> | null>(null);
   const [mounted, setMounted] = useState(false);
   const [hoveredCandle, setHoveredCandle] = useState<HoveredCandleInfo | null>(null);
-  const tradesRef = useRef<Trade[] | undefined>(trades);
+  const lastHoveredPanelRef = useRef<HoveredCandleInfo | null>(null);
+  const tradeIndex = useMemo(() => buildChartBarTradeIndex(trades), [trades]);
+  const tradeIndexRef = useRef(tradeIndex);
+  tradeIndexRef.current = tradeIndex;
+
+  useEffect(() => {
+    setHoveredCandle((prev) => {
+      if (!prev) return prev;
+      const match = matchTradeForChartBarFromIndex(tradeIndex, prev.time);
+      const next: HoveredCandleInfo = {
+        ...prev,
+        entryPrice: match?.entryOnBar ? match.trade.entry_price : undefined,
+        exitPrice: match?.exitOnBar ? match.trade.exit_price : undefined,
+        tradeType: match?.trade.type,
+      };
+      if (hoveredCandlePanelEqual(prev, next)) return prev;
+      lastHoveredPanelRef.current = next;
+      return next;
+    });
+  }, [tradeIndex]);
   const obvDataRef = useRef<IndicatorDataPoint[] | undefined>(undefined);
   const isInitializingRef = useRef(true);
   const lastVisibleRangeRef = useRef<{ from: number; to: number } | null>(null);
@@ -301,11 +338,6 @@ export function TradingChart({
           : level.price * (1 + resistanceOffset / 100),
     }));
   }, [swingLevels, supportOffset, resistanceOffset]);
-
-  // Keep trades ref in sync with prop
-  useEffect(() => {
-    tradesRef.current = trades;
-  }, [trades]);
 
   // Trigger mount after initial render
   useEffect(() => {
@@ -499,6 +531,8 @@ export function TradingChart({
     // OHLC panel: `param.time` is chart bar time (see @/lib/chartTime). Trade timestamps must be converted with toChartTime before comparison.
     chart.subscribeCrosshairMove((param) => {
       if (!param.time || !param.point || param.point.x < 0 || param.point.y < 0) {
+        if (hoveredCandlePanelEqual(lastHoveredPanelRef.current, null)) return;
+        lastHoveredPanelRef.current = null;
         setHoveredCandle(null);
         return;
       }
@@ -507,10 +541,10 @@ export function TradingChart({
       if (!seriesData) return;
 
       const chartTime = param.time as number;
-      const match = matchTradeForChartBar(tradesRef.current, chartTime);
+      const match = matchTradeForChartBarFromIndex(tradeIndexRef.current, chartTime);
 
       if ("open" in seriesData) {
-        setHoveredCandle({
+        const next: HoveredCandleInfo = {
           time: chartTime,
           open: (seriesData as CandlestickData).open,
           high: (seriesData as CandlestickData).high,
@@ -519,10 +553,13 @@ export function TradingChart({
           entryPrice: match?.entryOnBar ? match.trade.entry_price : undefined,
           exitPrice: match?.exitOnBar ? match.trade.exit_price : undefined,
           tradeType: match?.trade.type,
-        });
+        };
+        if (hoveredCandlePanelEqual(lastHoveredPanelRef.current, next)) return;
+        lastHoveredPanelRef.current = next;
+        setHoveredCandle(next);
       } else if ("value" in seriesData) {
         const price = (seriesData as LineData).value;
-        setHoveredCandle({
+        const next: HoveredCandleInfo = {
           time: chartTime,
           open: price,
           high: price,
@@ -531,7 +568,10 @@ export function TradingChart({
           entryPrice: match?.entryOnBar ? match.trade.entry_price : undefined,
           exitPrice: match?.exitOnBar ? match.trade.exit_price : undefined,
           tradeType: match?.trade.type,
-        });
+        };
+        if (hoveredCandlePanelEqual(lastHoveredPanelRef.current, next)) return;
+        lastHoveredPanelRef.current = next;
+        setHoveredCandle(next);
       }
     });
 

@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { matchTradeForChartBar } from "@/lib/chartTradeMatch";
+import {
+  buildChartBarTradeIndex,
+  matchTradeForChartBar,
+  matchTradeForChartBarFromIndex,
+} from "@/lib/chartTradeMatch";
 import { fromChartTime } from "@/lib/chartTime";
 import type { Trade } from "@/types/trading";
 
@@ -98,5 +102,47 @@ describe("matchTradeForChartBar", () => {
     const t2 = makeTrade({ id: "n", entry_time: apiOnBar, exit_time: fromChartTime(T0 + 2) });
     const m = matchTradeForChartBar([t2, t1], T0);
     expect(m!.trade.id).toBe("m");
+  });
+});
+
+describe("matchTradeForChartBarFromIndex vs matchTradeForChartBar", () => {
+  it("returns the same result for overlapping synthetic trades at several bars", () => {
+    const apiOnBar = fromChartTime(T0);
+    const trades = [
+      makeTrade({
+        id: "exit-only",
+        entry_time: fromChartTime(T0 - 86_400),
+        exit_time: apiOnBar,
+      }),
+      makeTrade({
+        id: "entry-only",
+        entry_time: apiOnBar,
+        exit_time: fromChartTime(T0 + 86_400),
+      }),
+      makeTrade({
+        id: "z",
+        entry_time: fromChartTime(T0 - 100_000),
+        exit_time: apiOnBar,
+      }),
+      makeTrade({
+        id: "y",
+        entry_time: fromChartTime(T0 - 99_000),
+        exit_time: apiOnBar,
+      }),
+    ];
+    const index = buildChartBarTradeIndex(trades);
+    const chartTimes = new Set<number>();
+    for (const t of trades) {
+      chartTimes.add(fromChartTime(t.entry_time));
+      chartTimes.add(fromChartTime(t.exit_time));
+    }
+    chartTimes.add(T0);
+    chartTimes.add(fromChartTime(T0 + 86_400));
+
+    for (const ct of chartTimes) {
+      const full = matchTradeForChartBar(trades, ct);
+      const indexed = matchTradeForChartBarFromIndex(index, ct);
+      expect(indexed).toEqual(full);
+    }
   });
 });
