@@ -29,9 +29,9 @@ import type { IndicatorDataPoint } from "@/types/indicators";
 import { Loader2 } from "lucide-react";
 import { cn, getPriceDecimals } from "@/lib/utils";
 import { logger } from "@/lib/logger";
-
-// New York timezone offset: UTC-5 (5 hours = 18000 seconds)
-const NY_OFFSET_SECONDS = -5 * 60 * 60;
+import { toChartTime } from "@/lib/chartTime";
+import { matchTradeForChartBar } from "@/lib/chartTradeMatch";
+import { isDisplayablePrice } from "@/lib/chartDisplay";
 
 // Type for hovered candle info panel
 interface HoveredCandleInfo {
@@ -496,7 +496,7 @@ export function TradingChart({
     levelSeriesRef.current = [];
     overlaySeriesRef.current = [];
 
-    // Subscribe to crosshair move for OHLC panel
+    // OHLC panel: `param.time` is chart bar time (see @/lib/chartTime). Trade timestamps must be converted with toChartTime before comparison.
     chart.subscribeCrosshairMove((param) => {
       if (!param.time || !param.point || param.point.x < 0 || param.point.y < 0) {
         setHoveredCandle(null);
@@ -506,33 +506,31 @@ export function TradingChart({
       const seriesData = param.seriesData.get(mainSeries);
       if (!seriesData) return;
 
-      const time = param.time as number;
-      const matchingTrade = tradesRef.current?.find(
-        (t) => t.entry_time === time || t.exit_time === time,
-      );
+      const chartTime = param.time as number;
+      const match = matchTradeForChartBar(tradesRef.current, chartTime);
 
       if ("open" in seriesData) {
         setHoveredCandle({
-          time,
+          time: chartTime,
           open: (seriesData as CandlestickData).open,
           high: (seriesData as CandlestickData).high,
           low: (seriesData as CandlestickData).low,
           close: (seriesData as CandlestickData).close,
-          entryPrice: matchingTrade?.entry_time === time ? matchingTrade.entry_price : undefined,
-          exitPrice: matchingTrade?.exit_time === time ? matchingTrade.exit_price : undefined,
-          tradeType: matchingTrade?.type,
+          entryPrice: match?.entryOnBar ? match.trade.entry_price : undefined,
+          exitPrice: match?.exitOnBar ? match.trade.exit_price : undefined,
+          tradeType: match?.trade.type,
         });
       } else if ("value" in seriesData) {
         const price = (seriesData as LineData).value;
         setHoveredCandle({
-          time,
+          time: chartTime,
           open: price,
           high: price,
           low: price,
           close: price,
-          entryPrice: matchingTrade?.entry_time === time ? matchingTrade.entry_price : undefined,
-          exitPrice: matchingTrade?.exit_time === time ? matchingTrade.exit_price : undefined,
-          tradeType: matchingTrade?.type,
+          entryPrice: match?.entryOnBar ? match.trade.entry_price : undefined,
+          exitPrice: match?.exitOnBar ? match.trade.exit_price : undefined,
+          tradeType: match?.trade.type,
         });
       }
     });
@@ -541,14 +539,14 @@ export function TradingChart({
     if (data.length > 0) {
       if (chartType === "line") {
         const lineChartData: LineData[] = data.map((c) => ({
-          time: (c.time + NY_OFFSET_SECONDS) as any,
+          time: toChartTime(c.time) as any,
           value: c.close,
         }));
         const sortedLineData = sortAndDeduplicateData(lineChartData, (d) => d.value);
         (mainSeries as ISeriesApi<"Line">).setData(sortedLineData);
       } else {
         const ohlcData: CandlestickData[] = data.map((c) => ({
-          time: (c.time + NY_OFFSET_SECONDS) as any,
+          time: toChartTime(c.time) as any,
           open: c.open,
           high: c.high,
           low: c.low,
@@ -583,7 +581,7 @@ export function TradingChart({
     // Helper: add an invisible reference series to an indicator chart so it shares
     // the same time-point count as the main chart.  This ensures logical-range sync
     // keeps all charts vertically aligned AND preserves whitespace when panning.
-    const refData = data.map((c) => ({ time: (c.time + NY_OFFSET_SECONDS) as any }));
+    const refData = data.map((c) => ({ time: toChartTime(c.time) as any }));
     const addReferenceTimeSeries = (indicatorChart: IChartApi, key: string) => {
       const refSeries = indicatorChart.addLineSeries({
         lastValueVisible: false,
@@ -625,7 +623,7 @@ export function TradingChart({
         if (atrData && atrData.length > 0) {
           const lineData: LineData[] = atrData
             .filter((d) => d.value !== undefined)
-            .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+            .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
           const maxPoints = getMaxSeriesPoints(containerRef.current);
           const preparedLineData = prepareLineSeriesData(lineData, (d) => d.value, maxPoints);
           atrSeries.setData(preparedLineData);
@@ -716,15 +714,15 @@ export function TradingChart({
         if (rsiData && rsiData.length > 0) {
           const lineData: LineData[] = rsiData
             .filter((d) => d.value !== undefined)
-            .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+            .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
           const maxPoints = getMaxSeriesPoints(containerRef.current);
           const preparedLineData = prepareLineSeriesData(lineData, (d) => d.value, maxPoints);
           rsiSeries.setData(preparedLineData);
 
           // Reference lines spanning the data at custom levels
           if (data.length > 0) {
-            const minTime = data[0].time + NY_OFFSET_SECONDS;
-            const maxTime = data[data.length - 1].time + NY_OFFSET_SECONDS;
+            const minTime = toChartTime(data[0].time);
+            const maxTime = toChartTime(data[data.length - 1].time);
             // Reference lines are always sorted (minTime < maxTime)
             rsiOversold.setData([
               { time: minTime as any, value: rsiParams.oversold },
@@ -814,15 +812,15 @@ export function TradingChart({
         if (williamsData && williamsData.length > 0) {
           const lineData: LineData[] = williamsData
             .filter((d) => d.value !== undefined)
-            .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+            .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
           const maxPoints = getMaxSeriesPoints(containerRef.current);
           const preparedLineData = prepareLineSeriesData(lineData, (d) => d.value, maxPoints);
           williamsSeries.setData(preparedLineData);
 
           // Reference lines spanning the data at custom levels
           if (data.length > 0) {
-            const minTime = data[0].time + NY_OFFSET_SECONDS;
-            const maxTime = data[data.length - 1].time + NY_OFFSET_SECONDS;
+            const minTime = toChartTime(data[0].time);
+            const maxTime = toChartTime(data[data.length - 1].time);
             // Reference lines are always sorted (minTime < maxTime)
             williamsOversold.setData([
               { time: minTime as any, value: williamsParams.oversold },
@@ -904,7 +902,7 @@ export function TradingChart({
         if (obvData && obvData.length > 0) {
           const lineData: LineData[] = obvData
             .filter((d) => d.value !== undefined)
-            .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+            .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
           const maxPoints = getMaxSeriesPoints(containerRef.current);
           const preparedLineData = prepareLineSeriesData(lineData, (d) => d.value, maxPoints);
           obvSeries.setData(preparedLineData);
@@ -1015,7 +1013,7 @@ export function TradingChart({
           const histData = macdData
             .filter((d) => d.histogram !== undefined)
             .map((d) => ({
-              time: (d.time + NY_OFFSET_SECONDS) as any,
+              time: toChartTime(d.time) as any,
               value: d.histogram!,
               color:
                 d.histogram! >= 0
@@ -1028,7 +1026,7 @@ export function TradingChart({
 
           const macdLineData = macdData
             .filter((d) => d.macd !== undefined)
-            .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.macd! }));
+            .map((d) => ({ time: toChartTime(d.time) as any, value: d.macd! }));
           const preparedMacdLineData = prepareLineSeriesData(
             macdLineData,
             (d) => d.value,
@@ -1038,7 +1036,7 @@ export function TradingChart({
 
           const signalData = macdData
             .filter((d) => d.signal !== undefined)
-            .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.signal! }));
+            .map((d) => ({ time: toChartTime(d.time) as any, value: d.signal! }));
           const preparedSignalData = prepareLineSeriesData(signalData, (d) => d.value, maxPoints);
           signalSeries.setData(preparedSignalData);
         }
@@ -1555,7 +1553,7 @@ export function TradingChart({
 
     if (chartType === "line") {
       const lineChartData: LineData[] = data.map((c) => ({
-        time: (c.time + NY_OFFSET_SECONDS) as any,
+        time: toChartTime(c.time) as any,
         value: c.close,
       }));
       const sortedLineData = sortAndDeduplicateData(lineChartData, (d) => d.value);
@@ -1563,7 +1561,7 @@ export function TradingChart({
       (seriesRef.current as ISeriesApi<"Line">).setData(sortedLineData);
     } else {
       const chartData: CandlestickData[] = data.map((c) => ({
-        time: (c.time + NY_OFFSET_SECONDS) as any,
+        time: toChartTime(c.time) as any,
         open: c.open,
         high: c.high,
         low: c.low,
@@ -1592,7 +1590,7 @@ export function TradingChart({
   // Update reference series on indicator charts when candle data changes (e.g. lazy loading)
   useEffect(() => {
     if (data.length === 0 || indicatorRefSeriesRef.current.size === 0) return;
-    const refData = data.map((c) => ({ time: (c.time + NY_OFFSET_SECONDS) as any }));
+    const refData = data.map((c) => ({ time: toChartTime(c.time) as any }));
     indicatorRefSeriesRef.current.forEach((series) => {
       try {
         series.setData(refData);
@@ -1615,7 +1613,7 @@ export function TradingChart({
     if (rsiData && rsiData.length > 0) {
       const lineData: LineData[] = rsiData
         .filter((d) => d.value !== undefined)
-        .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+        .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
       const maxPoints = getMaxSeriesPoints(containerRef.current);
       const preparedLineData = prepareLineSeriesData(lineData, (d) => d.value, maxPoints);
       rsiSeries.setData(preparedLineData);
@@ -1625,8 +1623,8 @@ export function TradingChart({
 
     // Reference lines spanning the visible candle window
     if (data.length > 0) {
-      const minTime = data[0].time + NY_OFFSET_SECONDS;
-      const maxTime = data[data.length - 1].time + NY_OFFSET_SECONDS;
+      const minTime = toChartTime(data[0].time);
+      const maxTime = toChartTime(data[data.length - 1].time);
       // Reference lines are always sorted (minTime < maxTime)
       rsiOversold.setData([
         { time: minTime as any, value: rsiParams.oversold },
@@ -1659,7 +1657,7 @@ export function TradingChart({
     if (williamsData && williamsData.length > 0) {
       const lineData: LineData[] = williamsData
         .filter((d) => d.value !== undefined)
-        .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+        .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
       const maxPoints = getMaxSeriesPoints(containerRef.current);
       const preparedLineData = prepareLineSeriesData(lineData, (d) => d.value, maxPoints);
       williamsSeries.setData(preparedLineData);
@@ -1670,8 +1668,8 @@ export function TradingChart({
 
     // Always update reference lines when params change
     if (data.length > 0) {
-      const minTime = data[0].time + NY_OFFSET_SECONDS;
-      const maxTime = data[data.length - 1].time + NY_OFFSET_SECONDS;
+      const minTime = toChartTime(data[0].time);
+      const maxTime = toChartTime(data[data.length - 1].time);
       // Reference lines are always sorted (minTime < maxTime)
       williamsOversold.setData([
         { time: minTime as any, value: williamsParams.oversold },
@@ -1704,12 +1702,12 @@ export function TradingChart({
     if (obvData && obvData.length > 0) {
       let lineData: LineData[] = obvData
         .filter((d) => d.value !== undefined)
-        .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+        .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
 
       // Check if OBV data is missing the latest candle
       // If candle data has more recent timestamps than OBV data, extend OBV line
       if (data.length > 0 && lineData.length > 0) {
-        const latestCandleTime = data[data.length - 1].time + NY_OFFSET_SECONDS;
+        const latestCandleTime = toChartTime(data[data.length - 1].time);
         const latestObvTime = lineData[lineData.length - 1].time as number;
 
         // Check if latest candle timestamp already exists in OBV data
@@ -1751,7 +1749,7 @@ export function TradingChart({
     if (atrData && atrData.length > 0) {
       const lineData: LineData[] = atrData
         .filter((d) => d.value !== undefined)
-        .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+        .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
       const maxPoints = getMaxSeriesPoints(containerRef.current);
       const preparedLineData = prepareLineSeriesData(lineData, (d) => d.value, maxPoints);
       atrSeries.setData(preparedLineData);
@@ -1775,7 +1773,7 @@ export function TradingChart({
       const histData = macdData
         .filter((d) => d.histogram !== undefined)
         .map((d) => ({
-          time: (d.time + NY_OFFSET_SECONDS) as any,
+          time: toChartTime(d.time) as any,
           value: d.histogram!,
           color:
             d.histogram! >= 0
@@ -1788,13 +1786,13 @@ export function TradingChart({
 
       const macdLineData = macdData
         .filter((d) => d.macd !== undefined)
-        .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.macd! }));
+        .map((d) => ({ time: toChartTime(d.time) as any, value: d.macd! }));
       const preparedMacdLineData = prepareLineSeriesData(macdLineData, (d) => d.value, maxPoints);
       macdLineSeries.setData(preparedMacdLineData);
 
       const signalData = macdData
         .filter((d) => d.signal !== undefined)
-        .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.signal! }));
+        .map((d) => ({ time: toChartTime(d.time) as any, value: d.signal! }));
       const preparedSignalData = prepareLineSeriesData(signalData, (d) => d.value, maxPoints);
       signalSeries.setData(preparedSignalData);
     } else {
@@ -1842,11 +1840,11 @@ export function TradingChart({
 
         const fastData: LineData[] = indData
           .filter((d) => d.value !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
 
         const slowData: LineData[] = indData
           .filter((d) => d.alt !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.alt! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.alt! }));
 
         const maxPoints = getMaxSeriesPoints(containerRef.current);
         const preparedFastData = prepareLineSeriesData(fastData, (d) => d.value, maxPoints);
@@ -1875,11 +1873,11 @@ export function TradingChart({
 
         const fastData: LineData[] = indData
           .filter((d) => d.value !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.value! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.value! }));
 
         const slowData: LineData[] = indData
           .filter((d) => d.alt !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.alt! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.alt! }));
 
         const maxPoints = getMaxSeriesPoints(containerRef.current);
         const preparedFastData = prepareLineSeriesData(fastData, (d) => d.value, maxPoints);
@@ -1928,15 +1926,15 @@ export function TradingChart({
         // Filter and map data for each band
         const upperData: LineData[] = bollingerData
           .filter((d) => d.upper !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.upper! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.upper! }));
 
         const middleData: LineData[] = bollingerData
           .filter((d) => d.middle !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.middle! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.middle! }));
 
         const lowerData: LineData[] = bollingerData
           .filter((d) => d.lower !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.lower! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.lower! }));
 
         // Upper band (red/pink)
         if (upperData.length > 0) {
@@ -2024,15 +2022,15 @@ export function TradingChart({
         // Filter and map data for each band
         const upperData: LineData[] = donchianData
           .filter((d) => d.upper !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.upper! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.upper! }));
 
         const middleData: LineData[] = donchianData
           .filter((d) => d.middle !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.middle! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.middle! }));
 
         const lowerData: LineData[] = donchianData
           .filter((d) => d.lower !== undefined)
-          .map((d) => ({ time: (d.time + NY_OFFSET_SECONDS) as any, value: d.lower! }));
+          .map((d) => ({ time: toChartTime(d.time) as any, value: d.lower! }));
 
         // Upper band (teal)
         if (upperData.length > 0) {
@@ -2114,12 +2112,12 @@ export function TradingChart({
       // Handle case where start_ts === end_ts (single point, no duplicate)
       if (level.start_ts === level.end_ts) {
         // Single point
-        series.setData([{ time: (level.start_ts + NY_OFFSET_SECONDS) as any, value: level.price }]);
+        series.setData([{ time: toChartTime(level.start_ts) as any, value: level.price }]);
       } else {
         // Two points, ensure sorted
         const points = [
-          { time: (level.start_ts + NY_OFFSET_SECONDS) as any, value: level.price },
-          { time: (level.end_ts + NY_OFFSET_SECONDS) as any, value: level.price },
+          { time: toChartTime(level.start_ts) as any, value: level.price },
+          { time: toChartTime(level.end_ts) as any, value: level.price },
         ].sort((a, b) => (a.time as number) - (b.time as number));
         series.setData(points);
       }
@@ -2154,14 +2152,14 @@ export function TradingChart({
 
             return [
               {
-                time: (t.entry_time + NY_OFFSET_SECONDS) as any,
+                time: toChartTime(t.entry_time) as any,
                 position: t.type === "LONG" ? ("belowBar" as const) : ("aboveBar" as const),
                 color: t.type === "LONG" ? "#22c55e" : "#ef4444",
                 shape: t.type === "LONG" ? ("arrowUp" as const) : ("arrowDown" as const),
                 text: t.type === "LONG" ? "Buy" : "Sell",
               },
               {
-                time: (t.exit_time + NY_OFFSET_SECONDS) as any,
+                time: toChartTime(t.exit_time) as any,
                 position: t.type === "LONG" ? ("aboveBar" as const) : ("belowBar" as const),
                 color: t.pnl >= 0 ? "#22c55e" : "#ef4444",
                 shape: "circle" as const,
@@ -2200,7 +2198,7 @@ export function TradingChart({
 
         if (crossUp) {
           emaMarkers.push({
-            time: (curr.time + NY_OFFSET_SECONDS) as any,
+            time: toChartTime(curr.time) as any,
             position: "belowBar" as const,
             color: INDICATOR_COLORS.ema_fast,
             shape: "triangleUp" as const,
@@ -2208,7 +2206,7 @@ export function TradingChart({
           });
         } else if (crossDown) {
           emaMarkers.push({
-            time: (curr.time + NY_OFFSET_SECONDS) as any,
+            time: toChartTime(curr.time) as any,
             position: "aboveBar" as const,
             color: INDICATOR_COLORS.ema_slow,
             shape: "triangleDown" as const,
@@ -2292,7 +2290,7 @@ export function TradingChart({
             )}
 
             {/* Trade Entry/Exit if present */}
-            {hoveredCandle.entryPrice && (
+            {isDisplayablePrice(hoveredCandle.entryPrice) && (
               <span className="border-l border-border/50 pl-4">
                 <span className="text-muted-foreground">Entry:</span>{" "}
                 <span
@@ -2302,7 +2300,7 @@ export function TradingChart({
                 </span>
               </span>
             )}
-            {hoveredCandle.exitPrice && (
+            {isDisplayablePrice(hoveredCandle.exitPrice) && (
               <span>
                 <span className="text-muted-foreground">Exit:</span>{" "}
                 <span className="text-yellow-400">

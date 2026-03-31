@@ -11,13 +11,13 @@ import {
 import type { Candle, AssetClass } from "@/types/trading";
 import { Loader2 } from "lucide-react";
 import { cn, getPriceDecimals } from "@/lib/utils";
+import { toChartTime } from "@/lib/chartTime";
 
-const NY_OFFSET_SECONDS = -5 * 60 * 60;
 const LINE_COLOR = "#3b82f6";
 
 function toLineData(candles: Candle[]): LineData[] {
   return candles.map((c) => ({
-    time: (c.time + NY_OFFSET_SECONDS) as UTCTimestamp,
+    time: toChartTime(c.time) as UTCTimestamp,
     value: c.close,
   }));
 }
