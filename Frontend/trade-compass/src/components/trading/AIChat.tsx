@@ -71,6 +71,9 @@ const INITIAL_ACTIONS: QuickAction[] = [
   },
 ];
 
+const WELCOME_ASSISTANT_COPY =
+  "Ask about this chart, explore strategies, run backtests, or compare results. Use a shortcut below or type your own question.";
+
 const FOLLOWUP_ACTIONS: QuickAction[] = [
   { label: "Run a backtest", goal: "Run a backtest using the strategy you suggested" },
   { label: "Optimize parameters", goal: "Optimize the strategy parameters to improve performance" },
@@ -675,69 +678,38 @@ export function AIChat({
         </div>
       </div>
 
-      {/* Chart context + model mode */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[10px] text-muted-foreground">Chart context:</p>
-          <p className="font-mono text-xs font-semibold text-foreground">{symbol}</p>
-          <p className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</p>
-          <p className="text-[10px] text-muted-foreground/60">· Ask about any symbol</p>
-        </div>
-        <div className="flex flex-col items-end gap-0.5">
-          <ToggleGroup
-            type="single"
-            value={modelMode}
-            onValueChange={(v: string) => {
-              if (v === "standard" || v === "reasoning") {
-                setModelMode(v);
-                track("ai_chat_model_mode_changed", { model_mode: v });
-              }
-            }}
-            variant="outline"
-            size="sm"
-            className="min-h-0 gap-0 rounded-md p-0.5"
-            aria-label="AI model mode"
-          >
-            <ToggleGroupItem
-              value="standard"
-              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-              title="Faster responses using the standard model"
-            >
-              <Sparkles className="mr-1 h-3 w-3" aria-hidden />
-              Standard
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="reasoning"
-              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-              title="Deeper analysis; may be slower. Requires server-side Grok configuration."
-            >
-              <Brain className="mr-1 h-3 w-3" aria-hidden />
-              Reasoning
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <p className="max-w-[12rem] text-right text-[9px] leading-tight text-muted-foreground/80">
-            {modelMode === "reasoning"
-              ? "Uses the reasoning model when configured on the server."
-              : "Default chat model."}
-          </p>
-        </div>
+      {/* Chart context */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/50 px-4 py-2">
+        <p className="text-[10px] text-muted-foreground">Chart context:</p>
+        <p className="font-mono text-xs font-semibold text-foreground">{symbol}</p>
+        <p className="text-[10px] text-muted-foreground">{timeframe.toUpperCase()}</p>
+        <p className="text-[10px] text-muted-foreground/60">· Ask about any symbol</p>
       </div>
 
       {/* Message area */}
       <ScrollArea className="flex-1">
         <div ref={scrollRef} className="space-y-3 px-4 py-3">
-          {/* Empty state */}
+          {/* Welcome: assistant-style intro + shortcuts (no user messages yet) */}
           {!hasMessages && !error && (
-            <div className="flex flex-col items-center gap-3 py-8">
-              <div className="rounded-full bg-muted p-3">
-                <Sparkles className="h-5 w-5 text-muted-foreground" />
-              </div>
-              <div className="text-center">
-                <p className="text-xs font-medium text-foreground">AI Trading Analyst</p>
-                <p className="mt-1 max-w-[14rem] text-[10px] text-muted-foreground">
-                  Ask questions, get analysis, run backtests, and compare strategies — all through
-                  conversation.
+            <div className="space-y-2.5 pt-1">
+              <div className="max-w-[95%] rounded-lg border border-border/40 bg-card/40 px-3 py-2">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  {WELCOME_ASSISTANT_COPY}
                 </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {INITIAL_ACTIONS.map((action) => (
+                  <Button
+                    key={action.label}
+                    variant="outline"
+                    size="sm"
+                    disabled={isLoading}
+                    onClick={() => handleQuickAction(action.goal)}
+                    className="h-6 px-2 text-[10px]"
+                  >
+                    {action.label}
+                  </Button>
+                ))}
               </div>
             </div>
           )}
@@ -788,26 +760,70 @@ export function AIChat({
         </div>
       </ScrollArea>
 
-      {/* Quick actions — contextual, always visible */}
-      <div
-        className={cn(
-          "flex flex-wrap gap-1.5 border-t border-border/50 px-4 py-2",
-          isLoading && "pointer-events-none opacity-50",
-        )}
-      >
-        {quickActions.map((action) => (
-          <Button
-            key={action.label}
+      {/* Model mode — above input (replaces prior chip row placement) */}
+      <div className="shrink-0 border-t border-border/50 px-4 py-2">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <ToggleGroup
+            type="single"
+            value={modelMode}
+            onValueChange={(v: string) => {
+              if (v === "standard" || v === "reasoning") {
+                setModelMode(v);
+                track("ai_chat_model_mode_changed", { model_mode: v });
+              }
+            }}
             variant="outline"
             size="sm"
-            disabled={isLoading}
-            onClick={() => handleQuickAction(action.goal)}
-            className="h-6 px-2 text-[10px]"
+            className="min-h-0 w-fit gap-0 rounded-md p-0.5"
+            aria-label="AI model mode"
           >
-            {action.label}
-          </Button>
-        ))}
+            <ToggleGroupItem
+              value="standard"
+              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+              title="Faster responses using the standard model"
+            >
+              <Sparkles className="mr-1 h-3 w-3" aria-hidden />
+              Standard
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="reasoning"
+              className="h-6 px-2 text-[10px] data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+              title="Deeper analysis; may be slower. Requires server-side Grok configuration."
+            >
+              <Brain className="mr-1 h-3 w-3" aria-hidden />
+              Reasoning
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <p className="text-[9px] leading-tight text-muted-foreground/80 sm:max-w-[14rem] sm:text-right">
+            {modelMode === "reasoning"
+              ? "Uses the reasoning model when configured on the server."
+              : "Default chat model."}
+          </p>
+        </div>
       </div>
+
+      {/* Contextual quick actions once the user has sent a message */}
+      {hasMessages && (
+        <div
+          className={cn(
+            "flex flex-wrap gap-1.5 border-t border-border/50 px-4 py-2",
+            isLoading && "pointer-events-none opacity-50",
+          )}
+        >
+          {quickActions.map((action) => (
+            <Button
+              key={action.label}
+              variant="outline"
+              size="sm"
+              disabled={isLoading}
+              onClick={() => handleQuickAction(action.goal)}
+              className="h-6 px-2 text-[10px]"
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      )}
 
       {/* Input */}
       <div className="shrink-0 border-t border-border/50 px-4 py-3">
