@@ -18,16 +18,20 @@ import {
   type AssetClass,
   type ChartIndicatorSync,
   type IndicatorConfig,
-  type MultiIndicatorType,
   type TradeRule,
   type MultiIndicatorBacktestParams,
   INDICATOR_INFO,
   DEFAULT_INDICATOR_PARAMS,
-  INDICATOR_SIGNALS,
 } from "@/types/trading";
 import { cn } from "@/lib/utils";
 import { logger } from "@/lib/logger";
-import { useHistoricalParams, type HistoricalParamsRow } from "@/hooks/useHistoricalParams";
+import { useHistoricalParams } from "@/hooks/useHistoricalParams";
+import {
+  defaultEntryRulesForIndicator,
+  defaultExitRulesForIndicator,
+  mapBackendStrategyToIndicatorType,
+  pickBestHistoricalRow,
+} from "@/utils/quickStartRules";
 import { IndicatorSelector } from "./IndicatorSelector";
 import { RuleBuilder, ExitRuleBuilder } from "./RuleBuilder";
 import { BacktestResults } from "./BacktestResults";
@@ -332,43 +336,6 @@ function formatQuickStartDateRange(dataStart: string, dataEnd: string): string {
   return `${fmt.format(a)} → ${fmt.format(b)}`;
 }
 
-function mapBackendStrategyToIndicatorType(bestStrategy: string): MultiIndicatorType | null {
-  const u = bestStrategy.trim().toUpperCase();
-  if (u === "MA") return "ma";
-  if (u === "MACD") return "macd";
-  return null;
-}
-
-function pickBestHistoricalRow(rows: HistoricalParamsRow[]): HistoricalParamsRow | null {
-  const supported = rows.filter((r) => mapBackendStrategyToIndicatorType(r.best_strategy) !== null);
-  if (supported.length === 0) return null;
-  return supported.reduce((best, row) => (row.sharpe_ratio > best.sharpe_ratio ? row : best));
-}
-
-function defaultEntryRulesForIndicator(
-  indicatorId: string,
-  type: MultiIndicatorType,
-): { longRule: TradeRule; shortRule: TradeRule } {
-  const signals = INDICATOR_SIGNALS[type] ?? [];
-  const longSig = signals.find((s) => s.direction === "long");
-  const shortSig = signals.find((s) => s.direction === "short");
-  const empty = (): TradeRule => ({ conditions: [], logic: "AND" as const });
-  if (!longSig || !shortSig) {
-    return { longRule: empty(), shortRule: empty() };
-  }
-  const ts = Date.now();
-  return {
-    longRule: {
-      conditions: [{ id: `qs-long-${ts}`, indicatorId, condition: longSig.value }],
-      logic: "AND",
-    },
-    shortRule: {
-      conditions: [{ id: `qs-short-${ts}`, indicatorId, condition: shortSig.value }],
-      logic: "AND",
-    },
-  };
-}
-
 export function StrategyLab({
   symbol,
   timeframe,
@@ -416,6 +383,8 @@ export function StrategyLab({
   const [quickStartBanner, setQuickStartBanner] = useState<{
     barsTested: number;
     dateRangeLabel: string;
+    /** Set when Quick Start applied default indicator exit rules (opposite-signal exit was on). */
+    exitsAutoFilled?: boolean;
   } | null>(null);
   const [quickStartNoData, setQuickStartNoData] = useState(false);
   const [quickStartFetching, setQuickStartFetching] = useState(false);
@@ -685,6 +654,7 @@ export function StrategyLab({
       setQuickStartBanner({
         barsTested: row.bars_tested,
         dateRangeLabel: formatQuickStartDateRange(row.data_start, row.data_end),
+        exitsAutoFilled: oppositeSignal,
       });
 
       onIndicatorsChange([nextIndicator]);
@@ -692,6 +662,17 @@ export function StrategyLab({
       setTradeShort(true);
       setLongRule(nextLong);
       setShortRule(nextShort);
+      if (oppositeSignal) {
+        const { longExitRule: nextLongExit, shortExitRule: nextShortExit } =
+          defaultExitRulesForIndicator(id, indicatorType);
+        setLongExitRule(nextLongExit);
+        setShortExitRule(nextShortExit);
+        toast.success("Quick Start applied default exit conditions", {
+          description:
+            'Close long and close short rules were filled for "Exit on indicator signal". Adjust on Step 2 if needed.',
+          duration: 4500,
+        });
+      }
       setCurrentStep(2);
       quickStartRunRef.current = true;
       setQuickStartPendingRun(true);
@@ -713,6 +694,9 @@ export function StrategyLab({
     setTradeShort,
     setLongRule,
     setShortRule,
+    setLongExitRule,
+    setShortExitRule,
+    oppositeSignal,
     setCurrentStep,
   ]);
 
@@ -776,11 +760,11 @@ export function StrategyLab({
                 ? "Wait for the current backtest to finish."
                 : !symbol.trim() || !timeframe.trim()
                   ? "Select a symbol and timeframe."
-                  : "Auto-fill & run backtest from historical analysis"}
+                  : "Fill strategy from historical analysis, add opposite-signal exits when enabled, and run the backtest."}
             </TooltipContent>
           </Tooltip>
           <span className="hidden text-[10px] text-muted-foreground sm:block">
-            Auto-fill from historical analysis
+            Historical params, entries, optional exits, then run
           </span>
         </div>
         <Button
@@ -1084,6 +1068,13 @@ export function StrategyLab({
                     Parameters from historical analysis of {quickStartBanner.barsTested} bars (
                     {quickStartBanner.dateRangeLabel}). Past performance does not indicate future
                     results.
+                    {quickStartBanner.exitsAutoFilled ? (
+                      <>
+                        {" "}
+                        With &quot;Exit on indicator signal&quot; on, default close long and close
+                        short conditions were added for this indicator (edit on Step 2 if needed).
+                      </>
+                    ) : null}
                   </p>
                   <Button
                     type="button"

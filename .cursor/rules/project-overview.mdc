@@ -40,6 +40,7 @@ Frontend/trade-compass/
 ├── src/components/ui/       # shadcn/ui components
 ├── src/hooks/               # useBacktest, useIndicators, useMarketDataPaginated, etc.
 ├── src/lib/                 # authFetch, supabase, logger, utils
+├── src/utils/               # quickStartRules (Strategy Lab Quick Start defaults), aiStrategyMapping, etc.
 ├── src/pages/               # Route pages
 └── src/types/               # TypeScript type definitions
 ```
