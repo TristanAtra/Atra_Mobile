@@ -14,11 +14,20 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import pandas as pd
 from pydantic import ValidationError
 
 from src.core.ai.context_builder import prepare_market_context
 from src.core.backtest_service import run_legacy_backtest, run_multi_indicator_backtest
 from src.core.dependencies import shared_data_provider, shared_news_provider
+from src.core.indicators import (
+    calculate_atr,
+    calculate_bollinger,
+    calculate_ema,
+    calculate_macd,
+    calculate_rsi,
+    calculate_sma,
+)
 from src.core.validation import VALID_TIMEFRAMES
 from src.models.schemas import BacktestRequest, MultiIndicatorBacktestParams
 
@@ -51,6 +60,14 @@ def _validate_timeframe(timeframe: str) -> str:
     return timeframe
 
 
+def _last_valid(series: pd.Series) -> float | None:
+    """Return the last non-NaN value in a pandas Series, or None."""
+    valid = series.dropna()
+    if valid.empty:
+        return None
+    return float(valid.iloc[-1])
+
+
 def tool_get_market_context(symbol: str, timeframe: str) -> dict[str, Any]:
     """Fetch OHLCV data and return structured market context for analysis."""
     try:
@@ -71,6 +88,186 @@ def tool_get_market_context(symbol: str, timeframe: str) -> dict[str, Any]:
         "bars_available": len(df),
         "news_articles": len(news_articles),
         "context": context,
+    }
+
+
+def tool_scan_symbols(symbols: list[str], timeframe: str) -> dict[str, Any]:
+    """Scan multiple symbols and return a summary with price, RSI, trend, and S/R proximity."""
+    try:
+        timeframe = _validate_timeframe(timeframe)
+    except ValueError as exc:
+        return {"error": str(exc)}
+
+    symbols = symbols[:10]
+    results: list[dict[str, Any]] = []
+
+    for raw_symbol in symbols:
+        try:
+            symbol = _validate_symbol(raw_symbol)
+        except ValueError:
+            continue
+
+        df = shared_data_provider.get_data_stale_first(symbol, timeframe)
+        if df is None or df.empty:
+            results.append({"symbol": symbol, "error": "no data"})
+            continue
+
+        close = df["close"]
+        current_price = float(close.iloc[-1])
+
+        # RSI
+        rsi_series = calculate_rsi(close, 14)
+        rsi_val = _last_valid(rsi_series)
+
+        # SMA50 and trend
+        sma50_series = calculate_sma(close, 50)
+        sma50_val = _last_valid(sma50_series)
+        if sma50_val is None:
+            trend = "insufficient_data"
+        elif current_price > sma50_val:
+            trend = "above_sma50"
+        else:
+            trend = "below_sma50"
+
+        # Support/Resistance from 20-bar window
+        window = df.tail(20)
+        resistance = float(window["high"].max())
+        support = float(window["low"].min())
+        near_support = abs((current_price - support) / support * 100) < 2.0
+        near_resistance = abs((resistance - current_price) / current_price * 100) < 2.0
+
+        results.append({
+            "symbol": symbol,
+            "price": current_price,
+            "rsi": rsi_val,
+            "trend": trend,
+            "support": support,
+            "resistance": resistance,
+            "near_support": near_support,
+            "near_resistance": near_resistance,
+        })
+
+    return {"scanned": len(results), "symbols": results}
+
+
+def tool_score_setup(symbol: str, timeframe: str) -> dict[str, Any]:
+    """Score a trading setup using deterministic technical indicators."""
+    try:
+        symbol = _validate_symbol(symbol)
+        timeframe = _validate_timeframe(timeframe)
+    except ValueError as exc:
+        return {"error": str(exc)}
+
+    df = shared_data_provider.get_data_stale_first(symbol, timeframe)
+    if df is None or df.empty:
+        return {"error": f"No market data available for {symbol} ({timeframe})."}
+    if len(df) < 50:
+        return {"error": f"Insufficient data (need at least 50 bars, got {len(df)}) for {symbol} ({timeframe})."}
+
+    close = df["close"]
+    current_price = float(close.iloc[-1])
+
+    # Compute indicators
+    sma20 = calculate_sma(close, 20)
+    sma50 = calculate_sma(close, 50)
+    ema21 = calculate_ema(close, 21)
+    rsi = calculate_rsi(close, 14)
+    macd_line, signal_line, histogram = calculate_macd(close)
+    upper, _, lower = calculate_bollinger(close)
+    atr = calculate_atr(df)
+
+    # Get last values (default to 0.0 if all NaN)
+    sma20_val = _last_valid(sma20) or 0.0
+    sma50_val = _last_valid(sma50) or 0.0
+    ema21_val = _last_valid(ema21) or 0.0
+    rsi_val = _last_valid(rsi) or 50.0
+    macd_val = _last_valid(macd_line) or 0.0
+    signal_val = _last_valid(signal_line) or 0.0
+    hist_val = _last_valid(histogram) or 0.0
+    upper_val = _last_valid(upper) or 0.0
+    lower_val = _last_valid(lower) or 0.0
+    atr_val = _last_valid(atr) or 0.0
+
+    # Values N bars ago for comparisons
+    hist_3ago = float(histogram.iloc[-4]) if len(histogram) >= 4 and not pd.isna(histogram.iloc[-4]) else 0.0
+    sma20_10ago = float(sma20.iloc[-11]) if len(sma20) >= 11 and not pd.isna(sma20.iloc[-11]) else None
+    upper_10ago = float(upper.iloc[-11]) if len(upper) >= 11 and not pd.isna(upper.iloc[-11]) else None
+    lower_10ago = float(lower.iloc[-11]) if len(lower) >= 11 and not pd.isna(lower.iloc[-11]) else None
+    band_width = upper_val - lower_val
+    band_width_10ago = (upper_10ago - lower_10ago) if upper_10ago is not None and lower_10ago is not None else None
+    atr_10ago = float(atr.iloc[-11]) if len(atr) >= 11 and not pd.isna(atr.iloc[-11]) else None
+
+    # --- Trend score (1-5) ---
+    trend_raw = 0
+    if current_price > sma20_val:
+        trend_raw += 1
+    if current_price > sma50_val:
+        trend_raw += 1
+    if current_price > ema21_val:
+        trend_raw += 1
+    if sma20_val > sma50_val:
+        trend_raw += 1
+    if sma20_10ago is not None and sma20_val > sma20_10ago:
+        trend_raw += 1
+    trend_score = max(1, min(5, trend_raw))
+
+    # --- Momentum score (1-5) ---
+    momentum_raw = 0
+    if 50 <= rsi_val <= 70:
+        momentum_raw += 2
+    elif 30 <= rsi_val < 50:
+        momentum_raw += 1
+    if macd_val > signal_val:
+        momentum_raw += 1
+    if hist_val > 0:
+        momentum_raw += 1
+    if abs(hist_val) > abs(hist_3ago):
+        momentum_raw += 1
+    momentum_score = max(1, min(5, momentum_raw))
+
+    # --- Volatility score (1-5) ---
+    volatility_raw = 0
+    boll_position_pct = ((current_price - lower_val) / band_width * 100) if band_width > 0 else 50.0
+    if 20 <= boll_position_pct <= 80:
+        volatility_raw += 2
+    elif 0 <= boll_position_pct <= 100:
+        volatility_raw += 1
+    atr_pct = (atr_val / current_price * 100) if current_price > 0 else 0.0
+    if atr_pct < 5:
+        volatility_raw += 1
+    if band_width_10ago is not None and band_width < band_width_10ago:
+        volatility_raw += 1
+    if atr_10ago is not None:
+        if atr_val <= atr_10ago * 1.5:
+            volatility_raw += 1
+    else:
+        volatility_raw += 1
+    volatility_score = max(1, min(5, volatility_raw))
+
+    # --- Overall score (1-10) ---
+    overall_raw = round((trend_score * 0.4 + momentum_score * 0.35 + volatility_score * 0.25) * 2)
+    overall_score = max(1, min(10, overall_raw))
+
+    return {
+        "symbol": symbol,
+        "timeframe": timeframe,
+        "trend_score": trend_score,
+        "momentum_score": momentum_score,
+        "volatility_score": volatility_score,
+        "overall_score": overall_score,
+        "details": {
+            "price": current_price,
+            "sma20": sma20_val,
+            "sma50": sma50_val,
+            "ema21": ema21_val,
+            "rsi": rsi_val,
+            "macd": macd_val,
+            "macd_signal": signal_val,
+            "macd_histogram": hist_val,
+            "bollinger_position_pct": round(boll_position_pct, 2),
+            "atr": atr_val,
+            "atr_pct": round(atr_pct, 2),
+        },
     }
 
 
@@ -602,6 +799,59 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "scan_symbols",
+            "description": (
+                "Scan multiple symbols and return a summary table with price, RSI, trend direction "
+                "(vs SMA50), and proximity to support/resistance. Use this when the user wants to "
+                "compare or screen multiple stocks. Max 10 symbols per call."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "symbols": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "List of trading symbols to scan (max 10). Example: ['AAPL', 'MSFT', 'GOOGL']",
+                    },
+                    "timeframe": {
+                        "type": "string",
+                        "enum": ["1m", "5m", "15m", "1h", "4h", "1d", "1w"],
+                        "description": "Chart timeframe for the scan",
+                    },
+                },
+                "required": ["symbols", "timeframe"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "score_setup",
+            "description": (
+                "Score a trading setup using technical indicators. Returns trend (1-5), momentum (1-5), "
+                "volatility (1-5), and overall (1-10) scores with detailed indicator values. "
+                "Use this to evaluate the quality of a setup before entering a trade."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "symbol": {
+                        "type": "string",
+                        "description": "Trading symbol, e.g. AAPL, MSFT, EURUSD",
+                    },
+                    "timeframe": {
+                        "type": "string",
+                        "enum": ["1m", "5m", "15m", "1h", "4h", "1d", "1w"],
+                        "description": "Chart timeframe for analysis",
+                    },
+                },
+                "required": ["symbol", "timeframe"],
+            },
+        },
+    },
 ]
 
 
@@ -616,6 +866,8 @@ TOOL_FUNCTIONS: dict[str, Any] = {
     "list_strategies": tool_list_strategies,
     "compare_results": tool_compare_results,
     "get_news": tool_get_news,
+    "scan_symbols": tool_scan_symbols,
+    "score_setup": tool_score_setup,
 }
 
 

@@ -1,17 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Atra">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0e2321"/>
-      <stop offset="100%" stop-color="#071615"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="6.4" fill="url(#bg)"/>
-  <!-- Rising chart line: flat-start, small dip, sharp rise to top-right -->
-  <polyline
-    points="3,23 8,25.5 13,22 26,6"
-    fill="none" stroke="#33c9a0" stroke-width="3"
-    stroke-linejoin="round" stroke-linecap="round"/>
-  <!-- Live indicator: white ring + teal center -->
-  <circle cx="26" cy="6" r="4.2" fill="#f4faf8"/>
-  <circle cx="26" cy="6" r="2.2" fill="#33c9a0"/>
+  <!-- Upright A (legs) -->
+  <line x1="16" y1="7" x2="6" y2="28" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="16" y1="7" x2="26" y2="28" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Inverted A (arms) -->
+  <line x1="16" y1="21" x2="3" y2="4" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="16" y1="21" x2="29" y2="4" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/>
 </svg>

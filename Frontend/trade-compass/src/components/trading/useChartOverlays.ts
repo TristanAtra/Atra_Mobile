@@ -4,7 +4,7 @@
 //   - Delegates swing-level segments and markers to useChartMarkers
 // Extracted from TradingChart.tsx.
 
-import { useEffect, type MutableRefObject } from "react";
+import { useEffect, useMemo, type MutableRefObject } from "react";
 import type { IChartApi, ISeriesApi, LineData } from "lightweight-charts";
 import type { Candle, Trade, SwingLevel, IndicatorType } from "@/types/trading";
 import type { IndicatorDataPoint } from "@/types/indicators";
@@ -75,7 +75,10 @@ export function useChartOverlays({
   showBollinger,
   showDonchian,
 }: UseChartOverlaysParams): void {
-  const overlayIndicators = activeIndicators.filter((i) => ["ema", "sma"].includes(i));
+  const overlayIndicators = useMemo(
+    () => activeIndicators.filter((i) => ["ema", "sma"].includes(i)),
+    [activeIndicators],
+  );
 
   // ---- EMA / SMA overlay lines ----
   useEffect(() => {

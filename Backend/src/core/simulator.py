@@ -6,6 +6,20 @@ Extracted from the duplicated code in api.py run_legacy_backtest / run_multi_ind
 
 import numpy as np
 
+# Approximate number of OHLCV bars per calendar year for each timeframe.
+# Stock market hours: 252 trading days x 6.5 h = 1638 hourly bars/year.
+# Used to annualise the Sharpe ratio correctly per timeframe.
+_BARS_PER_YEAR: dict[str, float] = {
+    "1m": 252 * 390,   # 98 280  (252 days x 390 min/day)
+    "5m": 252 * 78,    # 19 656
+    "15m": 252 * 26,   # 6 552
+    "30m": 252 * 13,   # 3 276
+    "1h": 252 * 6.5,   # 1 638
+    "4h": 252 * 1.625, # 409.5
+    "1d": 252,
+    "1w": 52,
+}
+
 
 def normalize_status(status: str, price_diff_raw: float) -> str:
     """
@@ -35,6 +49,8 @@ def calculate_metrics(
     initial_capital: float,
     final_balance: float,
     max_drawdown: float,
+    timeframe: str | None = None,
+    num_bars: int = 0,
 ) -> dict:
     """
     Compute aggregate performance metrics from a list of completed trades.
@@ -50,6 +66,12 @@ def calculate_metrics(
         initial_capital: Starting capital.
         final_balance: Ending balance after all trades.
         max_drawdown: Maximum drawdown as a fraction (0-1).
+        timeframe: Chart timeframe string (e.g. "1h", "15m", "1d").  Used to pick
+            the correct annualisation factor for the Sharpe ratio.  Defaults to
+            daily (252 bars/year) when None.
+        num_bars: Total bars in the backtest window.  Combined with the equity-curve
+            length (one point per trade) to estimate how many trade-returns occur
+            per year.  When 0 the equity-curve length is used as-is.
 
     Returns:
         Dict with keys: win_rate, total_return, profit_factor, sharpe_ratio,
@@ -75,6 +97,8 @@ def calculate_metrics(
         profit_factor = 0.0
 
     # Sharpe ratio (annualized from equity curve returns)
+    # Equity-curve points are one per trade exit, not one per bar.  We estimate
+    # how many trade-returns occur per year by scaling to the backtest bar count.
     sharpe_ratio = 0.0
     if len(equity_curve) > 1:
         returns = []
@@ -85,10 +109,18 @@ def calculate_metrics(
                 returns.append((curr_value - prev_value) / prev_value)
 
         if returns:
+            n_returns = len(returns)
+            bars_per_year = _BARS_PER_YEAR.get(timeframe or "", 252)
+            # Denominator: total bars tested (fall back to n_returns when not provided
+            # so the annualisation defaults to sqrt(bars_per_year), matching old behaviour).
+            total_bars = num_bars if num_bars > 0 else n_returns
+            trades_per_year = (n_returns / total_bars) * bars_per_year
+            ann_factor = max(trades_per_year, 1.0)
+
             mean_ret = np.mean(returns)
             std_ret = np.std(returns)
             if std_ret > 0:
-                sharpe_ratio = mean_ret / std_ret * np.sqrt(252)
+                sharpe_ratio = mean_ret / std_ret * np.sqrt(ann_factor)
             elif mean_ret > 0:
                 sharpe_ratio = 100.0
 

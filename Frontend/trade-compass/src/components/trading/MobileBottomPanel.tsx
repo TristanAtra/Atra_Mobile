@@ -56,7 +56,7 @@ export function MobileBottomPanel({
           )}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          AI Chat
+          Analyst
         </button>
         <button
           type="button"

@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atra Logo Concepts</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0a0a0a;
+    color: #e0e0e0;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 60px;
+  }
+
+  .concepts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .concept-card {
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 16px;
+    padding: 40px;
+    transition: border-color 0.3s;
+  }
+
+  .concept-card:hover {
+    border-color: #444;
+  }
+
+  .concept-number {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 8px;
+  }
+
+  .concept-name {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  .concept-desc {
+    font-size: 0.82rem;
+    color: #777;
+    margin-bottom: 30px;
+    line-height: 1.5;
+  }
+
+  .logo-display {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+    margin-bottom: 24px;
+  }
+
+  .logo-display svg {
+    max-width: 280px;
+    height: auto;
+  }
+
+  .variants {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    padding-top: 20px;
+    border-top: 1px solid #1a1a1a;
+  }
+
+  .variant {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .variant-label {
+    font-size: 0.65rem;
+    color: #555;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .variant svg {
+    width: 60px;
+    height: 60px;
+  }
+
+  .section-divider {
+    text-align: center;
+    margin: 60px 0;
+    color: #333;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .wordmark-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .full-width-card {
+    grid-column: 1 / -1;
+  }
+</style>
+</head>
+<body>
+
+<h1>ATRA</h1>
+<p class="subtitle">Logo Concept Explorations &mdash; April 2026</p>
+
+<div class="concepts-grid">
+
+  <!-- CONCEPT 1: Geometric Interlocking A's -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 01</div>
+    <div class="concept-name">Interlocking Peaks</div>
+    <div class="concept-desc">
+      Two geometric A's &mdash; one upright, one inverted &mdash; interlock to form a diamond at the center.
+      References bull/bear duality in markets. Clean, sharp, modern.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Upright A -->
+        <polygon points="100,20 55,160 70,160 100,72 130,160 145,160"
+          fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+        <!-- Crossbar of upright A -->
+        <line x1="72" y1="125" x2="128" y2="125" stroke="#ffffff" stroke-width="4"/>
+
+        <!-- Inverted A -->
+        <polygon points="100,180 55,40 70,40 100,128 130,40 145,40"
+          fill="none" stroke="#4ECDC4" stroke-width="4" stroke-linejoin="round"/>
+        <!-- Crossbar of inverted A -->
+        <line x1="72" y1="75" x2="128" y2="75" stroke="#4ECDC4" stroke-width="4"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,6 14,48 21,48 30,22 39,48 46,48" fill="#fff" opacity="0.9"/>
+          <polygon points="30,54 14,12 21,12 30,38 39,12 46,12" fill="#4ECDC4" opacity="0.7"/>
+        </svg>
+        <span class="variant-label">Filled</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,6 14,48 21,48 30,22 39,48 46,48"
+            fill="none" stroke="#fff" stroke-width="1.5"/>
+          <polygon points="30,54 14,12 21,12 30,38 39,12 46,12"
+            fill="none" stroke="#4ECDC4" stroke-width="1.5"/>
+        </svg>
+        <span class="variant-label">Outline</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,6 14,48 21,48 30,22 39,48 46,48" fill="#fff"/>
+          <polygon points="30,54 14,12 21,12 30,38 39,12 46,12" fill="#fff" opacity="0.4"/>
+        </svg>
+        <span class="variant-label">Mono</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT 2: Diamond Monogram -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 02</div>
+    <div class="concept-name">Diamond Monogram</div>
+    <div class="concept-desc">
+      The two A's merge into a single diamond/rhombus shape. The negative space creates
+      an hourglass. Evokes precision, balance, and the passage of time in markets.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="grad2" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#4ECDC4;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#1a6b66;stop-opacity:1" />
+          </linearGradient>
+        </defs>
+        <!-- Outer diamond -->
+        <polygon points="100,10 180,100 100,190 20,100"
+          fill="none" stroke="url(#grad2)" stroke-width="5" stroke-linejoin="round"/>
+        <!-- Inner horizontal line -->
+        <line x1="45" y1="100" x2="155" y2="100" stroke="#fff" stroke-width="3" opacity="0.6"/>
+        <!-- Upper A peak hint -->
+        <polyline points="70,100 100,35 130,100"
+          fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+        <!-- Lower inverted A -->
+        <polyline points="70,100 100,165 130,100"
+          fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity="0.5"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,3 57,30 30,57 3,30" fill="#4ECDC4"/>
+          <polyline points="18,30 30,10 42,30" fill="none" stroke="#0a0a0a" stroke-width="2.5"/>
+          <polyline points="18,30 30,50 42,30" fill="none" stroke="#0a0a0a" stroke-width="2.5" opacity="0.4"/>
+          <line x1="12" y1="30" x2="48" y2="30" stroke="#0a0a0a" stroke-width="1.5"/>
+        </svg>
+        <span class="variant-label">Filled</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,3 57,30 30,57 3,30"
+            fill="none" stroke="#4ECDC4" stroke-width="2"/>
+          <polyline points="18,30 30,10 42,30" fill="none" stroke="#fff" stroke-width="1.5"/>
+          <polyline points="18,30 30,50 42,30" fill="none" stroke="#fff" stroke-width="1.5" opacity="0.4"/>
+          <line x1="12" y1="30" x2="48" y2="30" stroke="#fff" stroke-width="1" opacity="0.5"/>
+        </svg>
+        <span class="variant-label">Outline</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,3 57,30 30,57 3,30" fill="#fff"/>
+          <polyline points="18,30 30,10 42,30" fill="none" stroke="#0a0a0a" stroke-width="2.5"/>
+          <polyline points="18,30 30,50 42,30" fill="none" stroke="#0a0a0a" stroke-width="2.5" opacity="0.4"/>
+          <line x1="12" y1="30" x2="48" y2="30" stroke="#0a0a0a" stroke-width="1.5"/>
+        </svg>
+        <span class="variant-label">Mono</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT 3: Market Arrows -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 03</div>
+    <div class="concept-name">Market Arrows</div>
+    <div class="concept-desc">
+      Two A's become directional arrows &mdash; up (bullish) and down (bearish).
+      They share a center crossbar, forming the letter H negative space between them.
+      Directly communicates "trading" at first glance.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Up arrow / A -->
+        <path d="M100,15 L60,95 L80,95 L80,105 L120,105 L120,95 L140,95 Z"
+          fill="#22c55e" opacity="0.9"/>
+        <!-- Crossbar shared -->
+        <rect x="70" y="95" width="60" height="10" fill="#fff" opacity="0.3" rx="2"/>
+        <!-- Down arrow / inverted A -->
+        <path d="M100,185 L60,105 L80,105 L80,95 L120,95 L120,105 L140,105 Z"
+          fill="#ef4444" opacity="0.7"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <path d="M30,5 L16,28 L24,28 L24,32 L36,32 L36,28 L44,28 Z" fill="#22c55e"/>
+          <path d="M30,55 L16,32 L24,32 L24,28 L36,28 L36,32 L44,32 Z" fill="#ef4444"/>
+        </svg>
+        <span class="variant-label">Color</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <path d="M30,5 L16,28 L24,28 L24,32 L36,32 L36,28 L44,28 Z" fill="#fff"/>
+          <path d="M30,55 L16,32 L24,32 L24,28 L36,28 L36,32 L44,32 Z" fill="#fff" opacity="0.4"/>
+        </svg>
+        <span class="variant-label">Mono</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <path d="M30,5 L16,28 L24,28 L24,32 L36,32 L36,28 L44,28 Z"
+            fill="none" stroke="#22c55e" stroke-width="1.5"/>
+          <path d="M30,55 L16,32 L24,32 L24,28 L36,28 L36,32 L44,32 Z"
+            fill="none" stroke="#ef4444" stroke-width="1.5"/>
+        </svg>
+        <span class="variant-label">Outline</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT 4: Overlapping Transparency -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 04</div>
+    <div class="concept-name">Transparent Overlap</div>
+    <div class="concept-desc">
+      Two bold A letterforms overlap with transparency, creating a third blended color
+      at the intersection. Modern SaaS aesthetic. The overlap zone is the "insight" &mdash;
+      where data meets analysis.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="upA">
+            <polygon points="100,15 45,170 70,170 100,85 130,170 155,170"/>
+          </clipPath>
+          <clipPath id="downA">
+            <polygon points="100,185 45,30 70,30 100,115 130,30 155,30"/>
+          </clipPath>
+        </defs>
+        <!-- Upright A -->
+        <polygon points="100,15 45,170 70,170 100,85 130,170 155,170"
+          fill="#6366f1" opacity="0.7"/>
+        <!-- Crossbar -->
+        <rect x="65" y="120" width="70" height="8" fill="#6366f1" opacity="0.7" rx="2"/>
+
+        <!-- Inverted A -->
+        <polygon points="100,185 45,30 70,30 100,115 130,30 155,30"
+          fill="#4ECDC4" opacity="0.55"/>
+        <!-- Crossbar inverted -->
+        <rect x="65" y="72" width="70" height="8" fill="#4ECDC4" opacity="0.55" rx="2"/>
+
+        <!-- Overlap highlight -->
+        <polygon points="100,85 70,170 70,30 100,115 130,30 130,170"
+          fill="#fff" opacity="0.08"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,5 13,52 21,52 30,26 39,52 47,52" fill="#6366f1" opacity="0.8"/>
+          <polygon points="30,55 13,8 21,8 30,34 39,8 47,8" fill="#4ECDC4" opacity="0.6"/>
+        </svg>
+        <span class="variant-label">Color</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,5 13,52 21,52 30,26 39,52 47,52" fill="#fff" opacity="0.7"/>
+          <polygon points="30,55 13,8 21,8 30,34 39,8 47,8" fill="#fff" opacity="0.35"/>
+        </svg>
+        <span class="variant-label">Mono</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,5 13,52 21,52 30,26 39,52 47,52" fill="#6366f1"/>
+          <polygon points="30,55 13,8 21,8 30,34 39,8 47,8" fill="#22c55e" opacity="0.6"/>
+        </svg>
+        <span class="variant-label">Alt Color</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT 5: Minimal Stacked -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 05</div>
+    <div class="concept-name">Stacked Prism</div>
+    <div class="concept-desc">
+      Closest to your original sketch. Two thick-stroke A's stacked and overlapping,
+      one right-side up, one inverted. Brush-like weight, creating an X-pattern
+      with a void at center. Raw, confident, distinctive.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Upright A - thick strokes -->
+        <line x1="100" y1="20" x2="50" y2="170" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+        <line x1="100" y1="20" x2="150" y2="170" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+        <!-- Crossbar -->
+        <line x1="68" y1="115" x2="132" y2="115" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+
+        <!-- Inverted A - thick strokes -->
+        <line x1="100" y1="180" x2="50" y2="30" stroke="#4ECDC4" stroke-width="14" stroke-linecap="round" opacity="0.7"/>
+        <line x1="100" y1="180" x2="150" y2="30" stroke="#4ECDC4" stroke-width="14" stroke-linecap="round" opacity="0.7"/>
+        <!-- Crossbar inverted -->
+        <line x1="68" y1="85" x2="132" y2="85" stroke="#4ECDC4" stroke-width="10" stroke-linecap="round" opacity="0.7"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="6" x2="14" y2="52" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="30" y1="6" x2="46" y2="52" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="19" y1="36" x2="41" y2="36" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="30" y1="54" x2="14" y2="8" stroke="#4ECDC4" stroke-width="4.5" stroke-linecap="round" opacity="0.7"/>
+          <line x1="30" y1="54" x2="46" y2="8" stroke="#4ECDC4" stroke-width="4.5" stroke-linecap="round" opacity="0.7"/>
+          <line x1="19" y1="24" x2="41" y2="24" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+        </svg>
+        <span class="variant-label">Standard</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="6" x2="14" y2="52" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="30" y1="6" x2="46" y2="52" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="19" y1="36" x2="41" y2="36" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="30" y1="54" x2="14" y2="8" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity="0.35"/>
+          <line x1="30" y1="54" x2="46" y2="8" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity="0.35"/>
+          <line x1="19" y1="24" x2="41" y2="24" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+        </svg>
+        <span class="variant-label">Mono</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="6" x2="14" y2="52" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="30" y1="6" x2="46" y2="52" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="30" y1="54" x2="14" y2="8" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+          <line x1="30" y1="54" x2="46" y2="8" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+        </svg>
+        <span class="variant-label">No Bars</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT 6: Abstract Shield/Compass -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 06</div>
+    <div class="concept-name">Compass Mark</div>
+    <div class="concept-desc">
+      A single "A" letterform embedded in a compass-like shape, nodding to
+      "Trade Compass" (the frontend codename). The four points suggest N/S/E/W
+      navigation through markets. Elegant, app-icon friendly.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="grad6" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#4ECDC4" />
+            <stop offset="100%" style="stop-color:#6366f1" />
+          </linearGradient>
+        </defs>
+        <!-- Outer compass circle -->
+        <circle cx="100" cy="100" r="85" fill="none" stroke="url(#grad6)" stroke-width="3"/>
+        <!-- Four compass ticks -->
+        <line x1="100" y1="8" x2="100" y2="28" stroke="#fff" stroke-width="2.5" opacity="0.5"/>
+        <line x1="100" y1="172" x2="100" y2="192" stroke="#fff" stroke-width="2.5" opacity="0.5"/>
+        <line x1="8" y1="100" x2="28" y2="100" stroke="#fff" stroke-width="2.5" opacity="0.5"/>
+        <line x1="172" y1="100" x2="192" y2="100" stroke="#fff" stroke-width="2.5" opacity="0.5"/>
+        <!-- A letterform inside -->
+        <polygon points="100,35 60,150 76,150 100,82 124,150 140,150"
+          fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+        <line x1="74" y1="125" x2="126" y2="125" stroke="#ffffff" stroke-width="4"/>
+        <!-- North needle accent -->
+        <polygon points="96,22 100,10 104,22" fill="#4ECDC4"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="30" cy="30" r="26" fill="#4ECDC4"/>
+          <polygon points="30,11 18,46 23,46 30,25 37,46 42,46"
+            fill="none" stroke="#0a0a0a" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="22" y1="38" x2="38" y2="38" stroke="#0a0a0a" stroke-width="2"/>
+        </svg>
+        <span class="variant-label">Filled</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="30" cy="30" r="26" fill="none" stroke="#4ECDC4" stroke-width="1.5"/>
+          <polygon points="30,11 18,46 23,46 30,25 37,46 42,46"
+            fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="22" y1="38" x2="38" y2="38" stroke="#fff" stroke-width="1.5"/>
+        </svg>
+        <span class="variant-label">Outline</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="52" height="52" rx="12" fill="#4ECDC4"/>
+          <polygon points="30,12 18,46 23,46 30,26 37,46 42,46"
+            fill="none" stroke="#0a0a0a" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="22" y1="38" x2="38" y2="38" stroke="#0a0a0a" stroke-width="2"/>
+        </svg>
+        <span class="variant-label">App Icon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT 7: Woven / Celtic knot style -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 07</div>
+    <div class="concept-name">Woven A's</div>
+    <div class="concept-desc">
+      The two A's weave over and under each other at each crossing point, like a knot.
+      Suggests interconnection, complexity managed elegantly. A distinctive mark that
+      works well at any size. Nod to algorithmic interplay.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <mask id="weaveMask1">
+            <rect width="200" height="200" fill="white"/>
+            <!-- Cut out sections where teal goes OVER white -->
+            <ellipse cx="75" cy="65" rx="18" ry="22" fill="black"/>
+            <ellipse cx="125" cy="135" rx="18" ry="22" fill="black"/>
+          </mask>
+          <mask id="weaveMask2">
+            <rect width="200" height="200" fill="white"/>
+            <!-- Cut out sections where white goes OVER teal -->
+            <ellipse cx="125" cy="65" rx="18" ry="22" fill="black"/>
+            <ellipse cx="75" cy="135" rx="18" ry="22" fill="black"/>
+          </mask>
+        </defs>
+
+        <!-- White A (upright) - with weave mask -->
+        <g mask="url(#weaveMask1)">
+          <line x1="100" y1="18" x2="48" y2="172" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="100" y1="18" x2="152" y2="172" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="66" y1="120" x2="134" y2="120" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+        </g>
+
+        <!-- Teal A (inverted) - with weave mask -->
+        <g mask="url(#weaveMask2)">
+          <line x1="100" y1="182" x2="48" y2="28" stroke="#4ECDC4" stroke-width="12" stroke-linecap="round"/>
+          <line x1="100" y1="182" x2="152" y2="28" stroke="#4ECDC4" stroke-width="12" stroke-linecap="round"/>
+          <line x1="66" y1="80" x2="134" y2="80" stroke="#4ECDC4" stroke-width="8" stroke-linecap="round"/>
+        </g>
+
+        <!-- Re-draw the "over" segments -->
+        <!-- Teal over white at top-left and bottom-right -->
+        <line x1="88" y1="50" x2="68" y2="80" stroke="#4ECDC4" stroke-width="12" stroke-linecap="round"/>
+        <line x1="112" y1="150" x2="132" y2="120" stroke="#4ECDC4" stroke-width="12" stroke-linecap="round"/>
+
+        <!-- White over teal at top-right and bottom-left -->
+        <line x1="112" y1="50" x2="132" y2="80" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+        <line x1="88" y1="150" x2="68" y2="120" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="6" x2="14" y2="52" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+          <line x1="30" y1="6" x2="46" y2="52" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+          <line x1="30" y1="54" x2="14" y2="8" stroke="#4ECDC4" stroke-width="4" stroke-linecap="round"/>
+          <line x1="30" y1="54" x2="46" y2="8" stroke="#4ECDC4" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <span class="variant-label">Simple</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="6" x2="14" y2="52" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+          <line x1="30" y1="6" x2="46" y2="52" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+          <line x1="30" y1="54" x2="14" y2="8" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+          <line x1="30" y1="54" x2="46" y2="8" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+        </svg>
+        <span class="variant-label">Mono</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT 8: Lettermark with candlestick -->
+  <div class="concept-card">
+    <div class="concept-number">Concept 08</div>
+    <div class="concept-name">Candlestick A</div>
+    <div class="concept-desc">
+      A single bold "A" with the left leg styled as a candlestick chart wick.
+      Instantly communicates "financial/trading" while being minimal and
+      typographic. Works as favicon, app icon, and full wordmark.
+    </div>
+    <div class="logo-display">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Main A structure -->
+        <!-- Left leg (candlestick) -->
+        <line x1="65" y1="170" x2="65" y2="8" stroke="#4ECDC4" stroke-width="3" opacity="0.6"/>
+        <!-- Candle body on left leg -->
+        <rect x="55" y="40" width="20" height="50" fill="#4ECDC4" rx="2"/>
+        <!-- Right leg -->
+        <line x1="65" y1="90" x2="145" y2="170" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+        <!-- Apex connection -->
+        <line x1="65" y1="40" x2="145" y2="170" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity="0"/>
+        <!-- Redrawn right leg from apex of candle -->
+        <line x1="65" y1="40" x2="140" y2="170" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+        <!-- Left leg from bottom of candle -->
+        <line x1="65" y1="90" x2="65" y2="170" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+        <!-- Crossbar -->
+        <line x1="65" y1="135" x2="118" y2="135" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+
+        <!-- Small wick above -->
+        <line x1="65" y1="8" x2="65" y2="40" stroke="#4ECDC4" stroke-width="3"/>
+        <!-- Small wick below candle -->
+        <line x1="65" y1="90" x2="65" y2="105" stroke="#4ECDC4" stroke-width="3" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="variants">
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="3" x2="20" y2="52" stroke="#4ECDC4" stroke-width="1"/>
+          <rect x="16" y="12" width="8" height="18" fill="#4ECDC4" rx="1"/>
+          <line x1="20" y1="30" x2="20" y2="52" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="20" y1="12" x2="44" y2="52" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="20" y1="42" x2="36" y2="42" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span class="variant-label">Color</span>
+      </div>
+      <div class="variant">
+        <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="3" x2="20" y2="52" stroke="#fff" stroke-width="1" opacity="0.4"/>
+          <rect x="16" y="12" width="8" height="18" fill="#fff" opacity="0.4" rx="1"/>
+          <line x1="20" y1="30" x2="20" y2="52" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="20" y1="12" x2="44" y2="52" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="20" y1="42" x2="36" y2="42" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span class="variant-label">Mono</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Wordmark section -->
+<div class="section-divider">&mdash;&mdash;&mdash; Wordmark Pairings &mdash;&mdash;&mdash;</div>
+
+<div class="concepts-grid">
+  <div class="concept-card full-width-card">
+    <div class="concept-number">Wordmarks</div>
+    <div class="concept-name">Logo + Text Pairings</div>
+    <div class="concept-desc">
+      How each mark pairs with the "ATRA" wordmark. These use Inter for demonstration &mdash;
+      final typeface would be selected during refinement.
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 50px; justify-content: center; padding: 30px 0;">
+
+      <!-- Wordmark 1 -->
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <svg viewBox="0 0 60 60" width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,5 13,52 21,52 30,26 39,52 47,52" fill="#fff" opacity="0.9"/>
+          <polygon points="30,55 13,8 21,8 30,34 39,8 47,8" fill="#4ECDC4" opacity="0.7"/>
+        </svg>
+        <span style="font-size: 1.8rem; font-weight: 300; letter-spacing: 0.25em; color: #fff;">ATRA</span>
+      </div>
+
+      <!-- Wordmark 2 -->
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <svg viewBox="0 0 60 60" width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="30,3 57,30 30,57 3,30" fill="#4ECDC4"/>
+          <polyline points="18,30 30,10 42,30" fill="none" stroke="#0a0a0a" stroke-width="2.5"/>
+          <polyline points="18,30 30,50 42,30" fill="none" stroke="#0a0a0a" stroke-width="2.5" opacity="0.4"/>
+          <line x1="12" y1="30" x2="48" y2="30" stroke="#0a0a0a" stroke-width="1.5"/>
+        </svg>
+        <span style="font-size: 1.8rem; font-weight: 600; letter-spacing: 0.15em; color: #fff;">ATRA</span>
+      </div>
+
+      <!-- Wordmark 3 -->
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <svg viewBox="0 0 60 60" width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+          <path d="M30,5 L16,28 L24,28 L24,32 L36,32 L36,28 L44,28 Z" fill="#22c55e"/>
+          <path d="M30,55 L16,32 L24,32 L24,28 L36,28 L36,32 L44,32 Z" fill="#ef4444"/>
+        </svg>
+        <span style="font-size: 1.8rem; font-weight: 700; letter-spacing: 0.1em; color: #fff;">atra</span>
+      </div>
+
+      <!-- Wordmark 4 -->
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <svg viewBox="0 0 60 60" width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="52" height="52" rx="12" fill="#4ECDC4"/>
+          <polygon points="30,12 18,46 23,46 30,26 37,46 42,46"
+            fill="none" stroke="#0a0a0a" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="22" y1="38" x2="38" y2="38" stroke="#0a0a0a" stroke-width="2"/>
+        </svg>
+        <span style="font-size: 1.8rem; font-weight: 500; letter-spacing: 0.2em; color: #fff;">Atra</span>
+      </div>
+
+      <!-- Wordmark 5 - Candlestick -->
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <svg viewBox="0 0 60 60" width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+          <line x1="20" y1="3" x2="20" y2="52" stroke="#4ECDC4" stroke-width="1"/>
+          <rect x="16" y="12" width="8" height="18" fill="#4ECDC4" rx="1"/>
+          <line x1="20" y1="30" x2="20" y2="52" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="20" y1="12" x2="44" y2="52" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="20" y1="42" x2="36" y2="42" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span style="font-size: 1.8rem; font-weight: 300; letter-spacing: 0.3em; color: #fff;">ATRA</span>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div style="text-align: center; margin-top: 60px; padding-bottom: 40px;">
+  <p style="color: #333; font-size: 0.75rem; letter-spacing: 0.15em;">
+    Open this file in a browser to view all concepts &bull; SVG &mdash; infinitely scalable
+  </p>
+</div>
+
+</body>
+</html>

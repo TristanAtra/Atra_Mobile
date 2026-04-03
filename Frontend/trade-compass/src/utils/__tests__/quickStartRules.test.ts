@@ -5,6 +5,8 @@ import {
   defaultExitRulesForIndicator,
   mapBackendStrategyToIndicatorType,
   pickBestHistoricalRow,
+  quickStartEntryRulesForIndicator,
+  quickStartExitRulesForIndicator,
 } from "../quickStartRules";
 
 function row(
@@ -108,5 +110,63 @@ describe("defaultExitRulesForIndicator", () => {
     expect(entry.longRule.conditions[0]?.indicatorId).toBe(id);
     expect(exit.longExitRule.conditions[0]?.indicatorId).toBe(id);
     expect(exit.shortExitRule.conditions[0]?.indicatorId).toBe(id);
+  });
+});
+
+describe("quickStartEntryRulesForIndicator", () => {
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("uses regime signals for ma (not crossover events)", () => {
+    const { longRule, shortRule } = quickStartEntryRulesForIndicator("ind-1", "ma");
+    expect(longRule.conditions).toEqual([
+      { id: "qs-long-1700000000000", indicatorId: "ind-1", condition: "ma_fast_above_slow" },
+    ]);
+    expect(shortRule.conditions).toEqual([
+      { id: "qs-short-1700000000000", indicatorId: "ind-1", condition: "ma_fast_below_slow" },
+    ]);
+  });
+
+  it("uses regime signals for macd", () => {
+    const { longRule, shortRule } = quickStartEntryRulesForIndicator("ind-1", "macd");
+    expect(longRule.conditions[0]?.condition).toBe("macd_above_signal");
+    expect(shortRule.conditions[0]?.condition).toBe("macd_below_signal");
+  });
+
+  it("falls back to default (crossover) signals for unmapped types", () => {
+    const { longRule, shortRule } = quickStartEntryRulesForIndicator("ind-1", "rsi");
+    expect(longRule.conditions[0]?.condition).toBe("rsi_oversold");
+    expect(shortRule.conditions[0]?.condition).toBe("rsi_overbought");
+  });
+});
+
+describe("quickStartExitRulesForIndicator", () => {
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("close-long uses opposite regime signal for ma", () => {
+    const { longExitRule, shortExitRule } = quickStartExitRulesForIndicator("ind-1", "ma");
+    expect(longExitRule.conditions[0]?.condition).toBe("ma_fast_below_slow");
+    expect(shortExitRule.conditions[0]?.condition).toBe("ma_fast_above_slow");
+  });
+
+  it("close-long uses opposite regime signal for macd", () => {
+    const { longExitRule, shortExitRule } = quickStartExitRulesForIndicator("ind-1", "macd");
+    expect(longExitRule.conditions[0]?.condition).toBe("macd_below_signal");
+    expect(shortExitRule.conditions[0]?.condition).toBe("macd_above_signal");
+  });
+
+  it("falls back to default exit for unmapped types", () => {
+    const { longExitRule, shortExitRule } = quickStartExitRulesForIndicator("x", "sr");
+    expect(longExitRule.conditions[0]?.condition).toBe("sr_breakout_down");
+    expect(shortExitRule.conditions[0]?.condition).toBe("sr_breakout_up");
   });
 });

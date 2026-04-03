@@ -417,11 +417,9 @@ export function useDashboardState() {
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [saveAppState]);
 
-  // Compute indicator data locally from candles (no backend indicator API calls)
-  const { data: indicatorData } = useLocalIndicators(
-    activeIndicators,
-    candles,
-    {
+  // Memoize indicator params so useLocalIndicators doesn't recompute on every render
+  const indicatorCustomParams = useMemo(
+    () => ({
       sma: smaParams,
       rsi: rsiParams,
       macd: macdParams,
@@ -431,7 +429,25 @@ export function useDashboardState() {
       donchian: donchianParams,
       williams: williamsParams,
       obv: obvParams,
-    },
+    }),
+    [
+      smaParams,
+      rsiParams,
+      macdParams,
+      bollingerParams,
+      emaParams,
+      atrParams,
+      donchianParams,
+      williamsParams,
+      obvParams,
+    ],
+  );
+
+  // Compute indicator data locally from candles (no backend indicator API calls)
+  const { data: indicatorData } = useLocalIndicators(
+    activeIndicators,
+    candles,
+    indicatorCustomParams,
     indicatorRange,
   );
 
@@ -875,17 +891,17 @@ export function useDashboardState() {
 
   // Full sync: Replace all chart indicators with Strategy Lab configuration
   const handleSyncAllIndicators = useCallback((sync: ChartIndicatorSync) => {
-    if (sync.clearExisting) {
-      setActiveIndicators([]);
-      setShowSRLines(false);
-    }
-
+    // Build the complete indicator list and S/R state before applying, so the
+    // chart never transitions through an empty-indicators state (which caused
+    // visible flicker/shaking).
+    const newIndicators: string[] = [];
+    let newShowSR = false;
     const indicatorNames: string[] = [];
 
     sync.indicators.forEach((ind) => {
       switch (ind.type) {
         case "ma":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "sma"), "sma"]);
+          if (!newIndicators.includes("sma")) newIndicators.push("sma");
           setSmaParams({
             fast: ind.params.fast_period ?? 10,
             slow: ind.params.slow_period ?? 20,
@@ -894,7 +910,7 @@ export function useDashboardState() {
           break;
 
         case "ema":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "ema"), "ema"]);
+          if (!newIndicators.includes("ema")) newIndicators.push("ema");
           setEmaParams({
             fast: ind.params.fast_period ?? 12,
             slow: ind.params.slow_period ?? 26,
@@ -903,7 +919,7 @@ export function useDashboardState() {
           break;
 
         case "rsi":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "rsi"), "rsi"]);
+          if (!newIndicators.includes("rsi")) newIndicators.push("rsi");
           setRsiParams({
             period: ind.params.rsi_period!,
             overbought: ind.params.overbought!,
@@ -914,14 +930,14 @@ export function useDashboardState() {
 
         case "sr": {
           const srSens = Math.max(0.1, Math.min(1, ind.params.sensitivity ?? 0.5));
-          setShowSRLines(true);
+          newShowSR = true;
           setSensitivity(srSens);
           indicatorNames.push(`S/R(${srSens})`);
           break;
         }
 
         case "macd":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "macd"), "macd"]);
+          if (!newIndicators.includes("macd")) newIndicators.push("macd");
           setMacdParams({
             fast: ind.params.fast_ema!,
             slow: ind.params.slow_ema!,
@@ -933,7 +949,7 @@ export function useDashboardState() {
           break;
 
         case "boll":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "bollinger"), "bollinger"]);
+          if (!newIndicators.includes("bollinger")) newIndicators.push("bollinger");
           setBollingerParams({
             period: ind.params.bb_period!,
             std: ind.params.bb_std!,
@@ -942,7 +958,7 @@ export function useDashboardState() {
           break;
 
         case "atr":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "atr"), "atr"]);
+          if (!newIndicators.includes("atr")) newIndicators.push("atr");
           setAtrParams({
             period: ind.params.atr_period ?? 14,
           });
@@ -950,7 +966,7 @@ export function useDashboardState() {
           break;
 
         case "donchian":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "donchian"), "donchian"]);
+          if (!newIndicators.includes("donchian")) newIndicators.push("donchian");
           setDonchianParams({
             period: ind.params.dc_period ?? 20,
           });
@@ -958,7 +974,7 @@ export function useDashboardState() {
           break;
 
         case "williams":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "williams"), "williams"]);
+          if (!newIndicators.includes("williams")) newIndicators.push("williams");
           setWilliamsParams({
             period: ind.params.wr_period ?? 14,
             oversold: ind.params.oversold ?? -80,
@@ -967,12 +983,20 @@ export function useDashboardState() {
           indicatorNames.push(`Williams %R(${ind.params.wr_period})`);
           break;
         case "obv":
-          setActiveIndicators((prev) => [...prev.filter((i) => i !== "obv"), "obv"]);
+          if (!newIndicators.includes("obv")) newIndicators.push("obv");
           setObvParams({});
           indicatorNames.push("OBV");
           break;
       }
     });
+
+    // Single state update — no intermediate empty state that causes chart flicker
+    setActiveIndicators(newIndicators);
+    if (sync.clearExisting) {
+      setShowSRLines(newShowSR);
+    } else if (newShowSR) {
+      setShowSRLines(true);
+    }
 
     if (indicatorNames.length > 0) {
       toast.info("Chart synced with Strategy Lab", {

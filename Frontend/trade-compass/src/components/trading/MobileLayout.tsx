@@ -177,7 +177,7 @@ export function MobileLayout({
       {/* ── Mobile Header ─────────────────────────────────────── */}
       <header className="flex flex-shrink-0 items-center gap-1.5 border-b border-border/50 px-2 py-1.5">
         <div className="pr-1">
-          <AtraLogo iconSize={20} textSize="text-xs" />
+          <AtraLogo iconSize={24} textSize="text-xs" />
         </div>
 
         <Button

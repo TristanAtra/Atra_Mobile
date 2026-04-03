@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atra Logo v2 — Human Figure with Two A's</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0a0a0a;
+    color: #e0e0e0;
+    padding: 40px 20px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #555;
+    margin-bottom: 60px;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.6;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 36px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .card {
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 16px;
+    padding: 36px;
+    transition: border-color 0.3s;
+  }
+  .card:hover { border-color: #444; }
+  .card-num {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 6px;
+  }
+  .card-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .card-desc {
+    font-size: 0.78rem;
+    color: #666;
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+  .logo-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 220px;
+    margin-bottom: 20px;
+  }
+  .logo-area svg { max-width: 240px; height: auto; }
+  .sizes {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    align-items: flex-end;
+    padding-top: 18px;
+    border-top: 1px solid #1a1a1a;
+  }
+  .size-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .size-label {
+    font-size: 0.6rem;
+    color: #444;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .section-label {
+    text-align: center;
+    margin: 60px 0 30px;
+    color: #333;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  .wordmarks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px;
+    justify-content: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 0;
+  }
+  .wm {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .wm-text {
+    font-size: 1.8rem;
+    color: #fff;
+  }
+  .bg-white {
+    background: #fff;
+  }
+  .bg-white .card-title,
+  .bg-white .card-num,
+  .bg-white .card-desc { color: #111; }
+  .bg-white .card-desc { color: #777; }
+  .bg-white { border-color: #ddd; }
+</style>
+</head>
+<body>
+
+<h1>ATRA &mdash; Human Figure</h1>
+<p class="subtitle">
+  Two A's: upright (long legs = body) + inverted (short legs = raised arms).
+  Mono style. All variations on the same core idea.
+</p>
+
+<div class="grid">
+
+  <!-- OPTION A: Clean lines, no crossbars -->
+  <div class="card">
+    <div class="card-num">Option A</div>
+    <div class="card-title">Pure Lines</div>
+    <div class="card-desc">
+      No crossbars. The cleanest read of the human silhouette.
+      Four strokes only. The two A apexes meet at a shared center point.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg">
+        <!-- Inverted A (arms) - shorter legs, apex pointing down -->
+        <line x1="100" y1="130" x2="45" y2="20" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+        <line x1="100" y1="130" x2="155" y2="20" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+        <!-- Upright A (body/legs) - longer legs, apex pointing up -->
+        <line x1="100" y1="110" x2="40" y2="270" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+        <line x1="100" y1="110" x2="160" y2="270" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 200 280" width="80" height="112" xmlns="http://www.w3.org/2000/svg">
+          <line x1="100" y1="130" x2="45" y2="20" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="100" y1="130" x2="155" y2="20" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="40" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="160" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 200 280" width="36" height="50" xmlns="http://www.w3.org/2000/svg">
+          <line x1="100" y1="130" x2="45" y2="20" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="130" x2="155" y2="20" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="40" y2="270" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="160" y2="270" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION B: With crossbars -->
+  <div class="card">
+    <div class="card-num">Option B</div>
+    <div class="card-title">Classic Crossbars</div>
+    <div class="card-desc">
+      Both A's keep their crossbars, making the letterforms more recognizable.
+      The crossbars create a "belt" region in the torso area.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg">
+        <!-- Inverted A (arms) -->
+        <line x1="100" y1="130" x2="45" y2="20" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="100" y1="130" x2="155" y2="20" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <!-- Inverted A crossbar -->
+        <line x1="62" y1="58" x2="138" y2="58" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+        <!-- Upright A (legs) -->
+        <line x1="100" y1="110" x2="40" y2="270" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="100" y1="110" x2="160" y2="270" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <!-- Upright A crossbar -->
+        <line x1="58" y1="210" x2="142" y2="210" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 200 280" width="80" height="112" xmlns="http://www.w3.org/2000/svg">
+          <line x1="100" y1="130" x2="45" y2="20" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="100" y1="130" x2="155" y2="20" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="62" y1="58" x2="138" y2="58" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="40" y2="270" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="160" y2="270" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="58" y1="210" x2="142" y2="210" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 200 280" width="36" height="50" xmlns="http://www.w3.org/2000/svg">
+          <line x1="100" y1="130" x2="45" y2="20" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="100" y1="130" x2="155" y2="20" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="62" y1="58" x2="138" y2="58" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="40" y2="270" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="100" y1="110" x2="160" y2="270" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+          <line x1="58" y1="210" x2="142" y2="210" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION C: Arms angled more upward, triumphant pose -->
+  <div class="card">
+    <div class="card-num">Option C</div>
+    <div class="card-title">Triumphant Pose</div>
+    <div class="card-desc">
+      Arms angled more steeply upward, like a victory pose.
+      Wider stance on the legs. Conveys confidence and success.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 220 280" xmlns="http://www.w3.org/2000/svg">
+        <!-- Inverted A (arms) - steeper angle, shorter -->
+        <line x1="110" y1="125" x2="40" y2="10" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+        <line x1="110" y1="125" x2="180" y2="10" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+        <!-- Upright A (legs) - wider spread, longer -->
+        <line x1="110" y1="115" x2="30" y2="270" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+        <line x1="110" y1="115" x2="190" y2="270" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 220 280" width="80" height="102" xmlns="http://www.w3.org/2000/svg">
+          <line x1="110" y1="125" x2="40" y2="10" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="110" y1="125" x2="180" y2="10" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="110" y1="115" x2="30" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+          <line x1="110" y1="115" x2="190" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 220 280" width="36" height="46" xmlns="http://www.w3.org/2000/svg">
+          <line x1="110" y1="125" x2="40" y2="10" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+          <line x1="110" y1="125" x2="180" y2="10" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+          <line x1="110" y1="115" x2="30" y2="270" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+          <line x1="110" y1="115" x2="190" y2="270" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION D: With head circle -->
+  <div class="card">
+    <div class="card-num">Option D</div>
+    <div class="card-title">With Head</div>
+    <div class="card-desc">
+      A small circle at the junction point hints at a head, making the human
+      figure more explicit. Still abstract enough to read as two A's.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+        <!-- Head -->
+        <circle cx="100" cy="105" r="16" fill="none" stroke="#ffffff" stroke-width="8"/>
+        <!-- Inverted A (arms) - from below head -->
+        <line x1="100" y1="145" x2="42" y2="30" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="100" y1="145" x2="158" y2="30" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <!-- Upright A (legs) -->
+        <line x1="100" y1="135" x2="38" y2="285" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="100" y1="135" x2="162" y2="285" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 200 300" width="72" height="108" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="105" r="16" fill="none" stroke="#fff" stroke-width="8"/>
+          <line x1="100" y1="145" x2="42" y2="30" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="100" y1="145" x2="158" y2="30" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="100" y1="135" x2="38" y2="285" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="100" y1="135" x2="162" y2="285" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 200 300" width="33" height="50" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="105" r="18" fill="none" stroke="#fff" stroke-width="12"/>
+          <line x1="100" y1="145" x2="42" y2="30" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="145" x2="158" y2="30" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="135" x2="38" y2="285" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="135" x2="162" y2="285" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION E: Overlapping apexes with gap -->
+  <div class="card">
+    <div class="card-num">Option E</div>
+    <div class="card-title">Split Center</div>
+    <div class="card-desc">
+      The two A apexes don't touch &mdash; there's a small gap between them,
+      creating a "waist" that strengthens the human figure reading.
+      Upper crossbar acts like shoulders.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+        <!-- Inverted A (arms) - apex lower -->
+        <line x1="100" y1="148" x2="42" y2="25" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="100" y1="148" x2="158" y2="25" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <!-- Inverted A crossbar (shoulders) -->
+        <line x1="58" y1="60" x2="142" y2="60" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+
+        <!-- Upright A (legs) - apex higher -->
+        <line x1="100" y1="132" x2="35" y2="285" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="100" y1="132" x2="165" y2="285" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <!-- Upright A crossbar (knees) -->
+        <line x1="52" y1="225" x2="148" y2="225" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 200 300" width="72" height="108" xmlns="http://www.w3.org/2000/svg">
+          <line x1="100" y1="148" x2="42" y2="25" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="100" y1="148" x2="158" y2="25" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="58" y1="60" x2="142" y2="60" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+          <line x1="100" y1="132" x2="35" y2="285" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="100" y1="132" x2="165" y2="285" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="52" y1="225" x2="148" y2="225" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 200 300" width="33" height="50" xmlns="http://www.w3.org/2000/svg">
+          <line x1="100" y1="148" x2="42" y2="25" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="148" x2="158" y2="25" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="58" y1="60" x2="142" y2="60" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+          <line x1="100" y1="132" x2="35" y2="285" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="100" y1="132" x2="165" y2="285" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="52" y1="225" x2="148" y2="225" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION F: Thick geometric, filled triangles -->
+  <div class="card">
+    <div class="card-num">Option F</div>
+    <div class="card-title">Bold Geometric</div>
+    <div class="card-desc">
+      Filled triangular A-shapes instead of lines. Bolder, more icon-like.
+      The negative space between them creates the human silhouette.
+      Strongest at small sizes.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 200 290" xmlns="http://www.w3.org/2000/svg">
+        <!-- Inverted A (arms) - filled -->
+        <polygon points="100,140 35,15 52,15 100,110 148,15 165,15"
+          fill="#ffffff"/>
+        <!-- Upright A (legs) - filled -->
+        <polygon points="100,120 30,280 50,280 100,155 150,280 170,280"
+          fill="#ffffff"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 200 290" width="72" height="104" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="100,140 35,15 52,15 100,110 148,15 165,15" fill="#fff"/>
+          <polygon points="100,120 30,280 50,280 100,155 150,280 170,280" fill="#fff"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 200 290" width="36" height="52" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="100,140 35,15 52,15 100,110 148,15 165,15" fill="#fff"/>
+          <polygon points="100,120 30,280 50,280 100,155 150,280 170,280" fill="#fff"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION G: Tapered strokes (thick to thin) -->
+  <div class="card">
+    <div class="card-num">Option G</div>
+    <div class="card-title">Tapered Strokes</div>
+    <div class="card-desc">
+      Strokes taper from thick (center body) to thin (fingertips and feet).
+      Creates a sense of energy radiating outward. More organic and dynamic.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 200 290" xmlns="http://www.w3.org/2000/svg">
+        <!-- Left arm (tapered) -->
+        <polygon points="96,130 90,120 38,18 48,15" fill="#ffffff"/>
+        <!-- Right arm (tapered) -->
+        <polygon points="104,130 110,120 162,18 152,15" fill="#ffffff"/>
+        <!-- Left leg (tapered) -->
+        <polygon points="94,125 88,140 28,278 42,280" fill="#ffffff"/>
+        <!-- Right leg (tapered) -->
+        <polygon points="106,125 112,140 172,278 158,280" fill="#ffffff"/>
+        <!-- Center body mass -->
+        <ellipse cx="100" cy="130" rx="12" ry="14" fill="#ffffff"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 200 290" width="72" height="104" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="96,130 90,120 38,18 48,15" fill="#fff"/>
+          <polygon points="104,130 110,120 162,18 152,15" fill="#fff"/>
+          <polygon points="94,125 88,140 28,278 42,280" fill="#fff"/>
+          <polygon points="106,125 112,140 172,278 158,280" fill="#fff"/>
+          <ellipse cx="100" cy="130" rx="12" ry="14" fill="#fff"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 200 290" width="36" height="52" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="96,130 90,120 38,18 48,15" fill="#fff"/>
+          <polygon points="104,130 110,120 162,18 152,15" fill="#fff"/>
+          <polygon points="94,125 88,140 28,278 42,280" fill="#fff"/>
+          <polygon points="106,125 112,140 172,278 158,280" fill="#fff"/>
+          <ellipse cx="100" cy="130" rx="12" ry="14" fill="#fff"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION H: Asymmetric / dynamic pose -->
+  <div class="card">
+    <div class="card-num">Option H</div>
+    <div class="card-title">Dynamic Pose</div>
+    <div class="card-desc">
+      Slightly asymmetric &mdash; one arm higher than the other, one leg wider.
+      Feels more human, less robotic. Suggests movement and action.
+      Still clearly two overlapping A's.
+    </div>
+    <div class="logo-area">
+      <svg viewBox="0 0 210 290" xmlns="http://www.w3.org/2000/svg">
+        <!-- Inverted A (arms) - left arm higher -->
+        <line x1="105" y1="130" x2="35" y2="8" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="105" y1="130" x2="168" y2="28" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <!-- Upright A (legs) - right leg wider -->
+        <line x1="105" y1="118" x2="42" y2="272" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <line x1="105" y1="118" x2="178" y2="278" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="sizes">
+      <div class="size-item">
+        <svg viewBox="0 0 210 290" width="72" height="100" xmlns="http://www.w3.org/2000/svg">
+          <line x1="105" y1="130" x2="35" y2="8" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="105" y1="130" x2="168" y2="28" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="105" y1="118" x2="42" y2="272" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="105" y1="118" x2="178" y2="278" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Medium</span>
+      </div>
+      <div class="size-item">
+        <svg viewBox="0 0 210 290" width="36" height="50" xmlns="http://www.w3.org/2000/svg">
+          <line x1="105" y1="130" x2="35" y2="8" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="105" y1="130" x2="168" y2="28" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="105" y1="118" x2="42" y2="272" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+          <line x1="105" y1="118" x2="178" y2="278" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+        </svg>
+        <span class="size-label">Favicon</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Wordmark pairings -->
+<div class="section-label">&mdash; Wordmark Pairings &mdash;</div>
+
+<div class="wordmarks">
+  <!-- Option A + light weight -->
+  <div class="wm">
+    <svg viewBox="0 0 200 280" width="40" height="56" xmlns="http://www.w3.org/2000/svg">
+      <line x1="100" y1="130" x2="45" y2="20" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+      <line x1="100" y1="130" x2="155" y2="20" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+      <line x1="100" y1="110" x2="40" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+      <line x1="100" y1="110" x2="160" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+    </svg>
+    <span class="wm-text" style="font-weight: 300; letter-spacing: 0.3em;">ATRA</span>
+  </div>
+
+  <!-- Option C + medium weight -->
+  <div class="wm">
+    <svg viewBox="0 0 220 280" width="40" height="51" xmlns="http://www.w3.org/2000/svg">
+      <line x1="110" y1="125" x2="40" y2="10" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+      <line x1="110" y1="125" x2="180" y2="10" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+      <line x1="110" y1="115" x2="30" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+      <line x1="110" y1="115" x2="190" y2="270" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+    </svg>
+    <span class="wm-text" style="font-weight: 600; letter-spacing: 0.15em;">ATRA</span>
+  </div>
+
+  <!-- Option G tapered + lowercase -->
+  <div class="wm">
+    <svg viewBox="0 0 200 290" width="38" height="55" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="96,130 90,120 38,18 48,15" fill="#fff"/>
+      <polygon points="104,130 110,120 162,18 152,15" fill="#fff"/>
+      <polygon points="94,125 88,140 28,278 42,280" fill="#fff"/>
+      <polygon points="106,125 112,140 172,278 158,280" fill="#fff"/>
+      <ellipse cx="100" cy="130" rx="12" ry="14" fill="#fff"/>
+    </svg>
+    <span class="wm-text" style="font-weight: 400; letter-spacing: 0.2em;">atra</span>
+  </div>
+
+  <!-- Option F bold + title case -->
+  <div class="wm">
+    <svg viewBox="0 0 200 290" width="38" height="55" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="100,140 35,15 52,15 100,110 148,15 165,15" fill="#fff"/>
+      <polygon points="100,120 30,280 50,280 100,155 150,280 170,280" fill="#fff"/>
+    </svg>
+    <span class="wm-text" style="font-weight: 700; letter-spacing: 0.1em;">Atra</span>
+  </div>
+</div>
+
+<!-- Dark vs Light comparison -->
+<div class="section-label">&mdash; Light Background Test &mdash;</div>
+
+<div class="grid" style="max-width: 900px;">
+  <div class="card bg-white">
+    <div class="card-num">Light mode</div>
+    <div class="card-title" style="color:#111;">On White</div>
+    <div class="card-desc">How the marks look inverted on light backgrounds.</div>
+    <div style="display: flex; gap: 40px; justify-content: center; padding: 20px 0;">
+      <svg viewBox="0 0 200 280" width="70" height="98" xmlns="http://www.w3.org/2000/svg">
+        <line x1="100" y1="130" x2="45" y2="20" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+        <line x1="100" y1="130" x2="155" y2="20" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+        <line x1="100" y1="110" x2="40" y2="270" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+        <line x1="100" y1="110" x2="160" y2="270" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+      </svg>
+      <svg viewBox="0 0 220 280" width="70" height="89" xmlns="http://www.w3.org/2000/svg">
+        <line x1="110" y1="125" x2="40" y2="10" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+        <line x1="110" y1="125" x2="180" y2="10" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+        <line x1="110" y1="115" x2="30" y2="270" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+        <line x1="110" y1="115" x2="190" y2="270" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+      </svg>
+      <svg viewBox="0 0 200 290" width="66" height="96" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="100,140 35,15 52,15 100,110 148,15 165,15" fill="#111"/>
+        <polygon points="100,120 30,280 50,280 100,155 150,280 170,280" fill="#111"/>
+      </svg>
+      <svg viewBox="0 0 200 290" width="66" height="96" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="96,130 90,120 38,18 48,15" fill="#111"/>
+        <polygon points="104,130 110,120 162,18 152,15" fill="#111"/>
+        <polygon points="94,125 88,140 28,278 42,280" fill="#111"/>
+        <polygon points="106,125 112,140 172,278 158,280" fill="#111"/>
+        <ellipse cx="100" cy="130" rx="12" ry="14" fill="#111"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<div style="text-align: center; margin-top: 60px; padding-bottom: 40px;">
+  <p style="color: #333; font-size: 0.72rem; letter-spacing: 0.12em;">
+    All concepts are SVG &bull; infinitely scalable &bull; single-color mono
+  </p>
+</div>
+
+</body>
+</html>

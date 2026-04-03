@@ -4,7 +4,7 @@ Covers _flip_rule_conditions, run_legacy_backtest, and run_multi_indicator_backt
 Uses mocked DataProvider so no external calls are made.
 """
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
@@ -543,3 +543,78 @@ class TestRunMultiIndicatorBacktest:
             result = run_multi_indicator_backtest(base_request)
 
         assert isinstance(result, BacktestResult)
+
+    def test_same_bar_entry_after_signal_exit(self, df, base_request):
+        """A new trade can open at the same bar where the previous trade's signal exit fires.
+
+        This is the always-in-market model used by the optimizer: regime flips
+        cause the current trade to exit and the opposite-direction trade to enter
+        on the same bar.
+        """
+        # LONG enters at bar 10, SHORT enters at bar 30
+        signals = [
+            {"time": df.index[10], "type": "LONG", "price": float(df.iloc[10]["close"])},
+            {"time": df.index[30], "type": "SHORT", "price": float(df.iloc[30]["close"])},
+        ]
+        base_request["lookback_bars"] = 150
+        base_request["exit_rules"] = {
+            "tp": None,
+            "sl": None,
+            "opposite_signal": True,
+            "signal_exit_long": {
+                "conditions": [{"id": "c1", "indicatorId": "sma1", "condition": "ma_cross_down"}],
+                "logic": "OR",
+            },
+            "signal_exit_short": {
+                "conditions": [{"id": "c2", "indicatorId": "sma1", "condition": "ma_cross_up"}],
+                "logic": "OR",
+            },
+        }
+
+        mock_engine = MagicMock()
+
+        def evaluate_rule_side_effect(rule: dict, row_idx: int) -> bool:
+            # Signal exit for LONG fires at bar 30 (same bar as SHORT entry)
+            cond = rule["conditions"][0]["condition"]
+            if cond == "ma_cross_down":
+                return row_idx == 30
+            if cond == "ma_cross_up":
+                return row_idx == 60
+            return False
+
+        mock_engine.evaluate_rule.side_effect = evaluate_rule_side_effect
+
+        with (
+            patch("src.core.backtest_service.shared_data_provider") as mock_dp,
+            patch("src.core.backtest_service.generate_multi_indicator_signals", return_value=signals),
+            patch("src.core.backtest_service.MultiIndicatorEngine", return_value=mock_engine),
+        ):
+            mock_dp.fetch_data.return_value = df
+            result = run_multi_indicator_backtest(base_request)
+
+        assert result.total_trades == 2
+        trade_types = {t.type for t in result.trades}
+        assert "LONG" in trade_types
+        assert "SHORT" in trade_types
+
+    def test_overlapping_trade_still_prevented(self, df, base_request):
+        """Trades whose entry time is strictly before the previous trade's exit are skipped."""
+        # LONG enters at bar 10, SHORT enters at bar 15; LONG exits at bar 20 via max_holding
+        signals = [
+            {"time": df.index[10], "type": "LONG", "price": float(df.iloc[10]["close"])},
+            {"time": df.index[15], "type": "SHORT", "price": float(df.iloc[15]["close"])},
+        ]
+        base_request["lookback_bars"] = 150
+        base_request["exit_rules"] = {"tp": None, "sl": None, "max_holding_candles": 10}
+
+        with (
+            patch("src.core.backtest_service.shared_data_provider") as mock_dp,
+            patch("src.core.backtest_service.generate_multi_indicator_signals", return_value=signals),
+            patch("src.core.backtest_service.MultiIndicatorEngine"),
+        ):
+            mock_dp.fetch_data.return_value = df
+            result = run_multi_indicator_backtest(base_request)
+
+        # SHORT at bar 15 should be skipped (LONG holds until bar 20)
+        assert result.total_trades == 1
+        assert result.trades[0].type == "LONG"

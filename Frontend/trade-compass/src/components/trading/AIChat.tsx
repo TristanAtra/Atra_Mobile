@@ -30,6 +30,8 @@ import { track } from "@/lib/analytics";
 import { useAIConversation } from "@/hooks/useAIConversation";
 import { BacktestResultCard } from "@/components/trading/ai/BacktestResultCard";
 import { ToolCallCard } from "@/components/trading/ai/ToolCallCard";
+import { AnalystCapabilities } from "@/components/trading/ai/AnalystCapabilities";
+import { ComingSoonBanner } from "@/components/trading/ai/ComingSoonBanner";
 import type {
   AgentModelMode,
   AIStrategyConfig,
@@ -60,38 +62,48 @@ interface QuickAction {
 }
 
 const INITIAL_ACTIONS: QuickAction[] = [
-  { label: "Analyze this chart", goal: "Analyze the current chart and give me your assessment" },
   {
-    label: "Suggest a strategy",
+    label: "Run a full market read",
+    goal: "Analyze the current chart and give me your full assessment",
+  },
+  {
+    label: "Find a strategy for this setup",
     goal: "Suggest a trading strategy based on current market conditions",
   },
   {
-    label: "Compare strategies",
+    label: "Test multiple approaches",
     goal: "Compare different strategies and tell me which performs best",
+  },
+  {
+    label: "Scan for setups",
+    goal: "Scan my watchlist symbols and tell me which ones have the most interesting setups right now",
   },
 ];
 
 const WELCOME_ASSISTANT_COPY =
-  "Ask about this chart, explore strategies, run backtests, or compare results. Use a shortcut below or type your own question.";
+  "I'm your market analyst. I can read charts, run backtests, score setups, and compare strategies. Pick a shortcut below or ask me anything.";
 
 const FOLLOWUP_ACTIONS: QuickAction[] = [
-  { label: "Run a backtest", goal: "Run a backtest using the strategy you suggested" },
-  { label: "Optimize parameters", goal: "Optimize the strategy parameters to improve performance" },
+  { label: "Backtest this idea", goal: "Run a backtest using the strategy you suggested" },
+  {
+    label: "Optimize the parameters",
+    goal: "Optimize the strategy parameters to improve performance",
+  },
   {
     label: "Compare Long vs Short",
     goal: "Compare long-only vs short-only performance for this strategy",
   },
   {
-    label: "Explain the results",
+    label: "Break down these results",
     goal: "Explain the backtest results and what they mean for trading",
   },
 ];
 
 const LOADING_STAGES = [
-  "Thinking...",
-  "Analyzing your request...",
-  "Gathering information...",
-  "Preparing response...",
+  "Reading the chart...",
+  "Scanning market data...",
+  "Running analysis...",
+  "Writing up findings...",
 ];
 
 const VALID_INDICATOR_TYPES = new Set<MultiIndicatorType>([
@@ -418,29 +430,37 @@ function MessageBubble({
 
       {/* Backtest result cards */}
       {message.backtestResults && message.backtestResults.length > 0 && (
-        <div>
-          {message.backtestResults.map((br, i) => {
-            const backtestToolCalls = (message.toolCalls ?? []).filter(
-              (tc) =>
-                tc.tool_name === "run_backtest" || tc.tool_name === "run_multi_indicator_backtest",
-            );
-            const matchingToolCall = backtestToolCalls[i] ?? backtestToolCalls[0];
+        <>
+          <div>
+            {message.backtestResults.map((br, i) => {
+              const backtestToolCalls = (message.toolCalls ?? []).filter(
+                (tc) =>
+                  tc.tool_name === "run_backtest" ||
+                  tc.tool_name === "run_multi_indicator_backtest",
+              );
+              const matchingToolCall = backtestToolCalls[i] ?? backtestToolCalls[0];
 
-            const handleApply =
-              onApplyStrategy && matchingToolCall
-                ? () => {
-                    const indicators = mapToolCallToIndicators(matchingToolCall);
-                    const { entryRules, exitRules } = mapToolCallToRules(matchingToolCall);
-                    const backtestResult = buildBacktestResult(br);
-                    onApplyStrategy({ indicators, backtestResult, entryRules, exitRules });
-                  }
-                : undefined;
+              const handleApply =
+                onApplyStrategy && matchingToolCall
+                  ? () => {
+                      const indicators = mapToolCallToIndicators(matchingToolCall);
+                      const { entryRules, exitRules } = mapToolCallToRules(matchingToolCall);
+                      const backtestResult = buildBacktestResult(br);
+                      onApplyStrategy({ indicators, backtestResult, entryRules, exitRules });
+                    }
+                  : undefined;
 
-            return (
-              <BacktestResultCard key={`${message.id}-bt-${i}`} result={br} onApply={handleApply} />
-            );
-          })}
-        </div>
+              return (
+                <BacktestResultCard
+                  key={`${message.id}-bt-${i}`}
+                  result={br}
+                  onApply={handleApply}
+                />
+              );
+            })}
+          </div>
+          <ComingSoonBanner />
+        </>
       )}
 
       {/* AI Markdown response */}
@@ -636,7 +656,7 @@ export function AIChat({
       <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-4 py-3">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="h-4 w-4 text-primary" />
-          AI Chat
+          Analyst
         </div>
         <div className="flex items-center gap-1">
           {onRunFullAnalysis && (
@@ -697,6 +717,7 @@ export function AIChat({
                   {WELCOME_ASSISTANT_COPY}
                 </p>
               </div>
+              <AnalystCapabilities />
               <div className="flex flex-wrap gap-1.5">
                 {INITIAL_ACTIONS.map((action) => (
                   <Button
@@ -832,7 +853,7 @@ export function AIChat({
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value.slice(0, 500))}
-              placeholder="Ask the AI analyst..."
+              placeholder="Ask the analyst..."
               disabled={isLoading}
               className="h-9 pr-14 text-sm"
             />

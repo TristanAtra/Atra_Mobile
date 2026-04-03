@@ -102,6 +102,35 @@ class TestCalculateMetrics:
         m = calculate_metrics(trades, eq, 10000, 10070, 0.003)
         assert m["win_rate"] == 50.0
 
+    def test_sharpe_hourly_higher_than_daily(self):
+        """1h timeframe should yield a higher Sharpe than 1d for the same trade returns."""
+        trades = [_make_trade(50, "WIN"), _make_trade(50, "WIN"), _make_trade(-20, "LOSS")]
+        eq = [
+            {"time": 1, "value": 10000},
+            {"time": 2, "value": 10050},
+            {"time": 3, "value": 10100},
+            {"time": 4, "value": 10080},
+        ]
+        # num_bars=2000 for both so the trade-density scaling is equal;
+        # difference comes entirely from bars_per_year (1638 vs 252).
+        m_1h = calculate_metrics(trades, eq, 10000, 10080, 0.0, timeframe="1h", num_bars=2000)
+        m_1d = calculate_metrics(trades, eq, 10000, 10080, 0.0, timeframe="1d", num_bars=2000)
+        assert m_1h["sharpe_ratio"] > m_1d["sharpe_ratio"]
+
+    def test_sharpe_no_timeframe_defaults_to_252(self):
+        """When timeframe=None, annualisation should equal sqrt(252) factor (legacy behaviour)."""
+        trades = [_make_trade(100, "WIN"), _make_trade(-30, "LOSS"), _make_trade(80, "WIN")]
+        eq = [
+            {"time": 1, "value": 10000},
+            {"time": 2, "value": 10100},
+            {"time": 3, "value": 10070},
+            {"time": 4, "value": 10150},
+        ]
+        # With num_bars=0 the annualisation falls back to 252 (n_returns/n_returns * 252 = 252).
+        m_default = calculate_metrics(trades, eq, 10000, 10150, 0.0)
+        m_daily = calculate_metrics(trades, eq, 10000, 10150, 0.0, timeframe="1d", num_bars=3)
+        assert m_default["sharpe_ratio"] == pytest.approx(m_daily["sharpe_ratio"], rel=0.01)
+
 
 # ──────────── downsample_equity_curve ────────────────
 

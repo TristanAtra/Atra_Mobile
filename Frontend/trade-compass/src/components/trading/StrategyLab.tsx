@@ -27,10 +27,10 @@ import { cn } from "@/lib/utils";
 import { logger } from "@/lib/logger";
 import { useHistoricalParams } from "@/hooks/useHistoricalParams";
 import {
-  defaultEntryRulesForIndicator,
-  defaultExitRulesForIndicator,
   mapBackendStrategyToIndicatorType,
   pickBestHistoricalRow,
+  quickStartEntryRulesForIndicator,
+  quickStartExitRulesForIndicator,
 } from "@/utils/quickStartRules";
 import { IndicatorSelector } from "./IndicatorSelector";
 import { RuleBuilder, ExitRuleBuilder } from "./RuleBuilder";
@@ -385,6 +385,8 @@ export function StrategyLab({
     dateRangeLabel: string;
     /** Set when Quick Start applied default indicator exit rules (opposite-signal exit was on). */
     exitsAutoFilled?: boolean;
+    /** Metrics stored by the standalone optimizer — shown as a reference next to the replay results. */
+    optimizerMetrics?: { totalReturn: number; sharpeRatio: number; maxDrawdown: number };
   } | null>(null);
   const [quickStartNoData, setQuickStartNoData] = useState(false);
   const [quickStartFetching, setQuickStartFetching] = useState(false);
@@ -646,15 +648,44 @@ export function StrategyLab({
         params: baseParams,
       };
 
-      const { longRule: nextLong, shortRule: nextShort } = defaultEntryRulesForIndicator(
+      // Use regime signals (ma_fast_above_slow, macd_above_signal, …) to match
+      // the optimizer's continuous-position model instead of one-off crossover events.
+      const { longRule: nextLong, shortRule: nextShort } = quickStartEntryRulesForIndicator(
         id,
         indicatorType,
       );
 
+      // Match optimizer lookback: use stored bars_tested (typically 2000)
+      const barsTested = row.bars_tested;
+      if (barsTested && barsTested >= 100) {
+        setLookbackBarsInput(String(barsTested));
+      }
+
+      // Optimizer runs with no TP/SL and no max-holding limit
+      setTp(null);
+      setSl(null);
+      setMaxHoldingCandles(undefined);
+
+      // Force opposite-signal exit ON: the optimizer always flips between long/short
+      setOppositeSignal(true);
+
+      const { longExitRule: nextLongExit, shortExitRule: nextShortExit } =
+        quickStartExitRulesForIndicator(id, indicatorType);
+
       setQuickStartBanner({
         barsTested: row.bars_tested,
         dateRangeLabel: formatQuickStartDateRange(row.data_start, row.data_end),
-        exitsAutoFilled: oppositeSignal,
+        exitsAutoFilled: true,
+        optimizerMetrics:
+          isFiniteNumber(row.total_return) &&
+          isFiniteNumber(row.sharpe_ratio) &&
+          isFiniteNumber(row.max_drawdown)
+            ? {
+                totalReturn: row.total_return,
+                sharpeRatio: row.sharpe_ratio,
+                maxDrawdown: row.max_drawdown,
+              }
+            : undefined,
       });
 
       onIndicatorsChange([nextIndicator]);
@@ -662,17 +693,13 @@ export function StrategyLab({
       setTradeShort(true);
       setLongRule(nextLong);
       setShortRule(nextShort);
-      if (oppositeSignal) {
-        const { longExitRule: nextLongExit, shortExitRule: nextShortExit } =
-          defaultExitRulesForIndicator(id, indicatorType);
-        setLongExitRule(nextLongExit);
-        setShortExitRule(nextShortExit);
-        toast.success("Quick Start applied default exit conditions", {
-          description:
-            'Close long and close short rules were filled for "Exit on indicator signal". Adjust on Step 2 if needed.',
-          duration: 4500,
-        });
-      }
+      setLongExitRule(nextLongExit);
+      setShortExitRule(nextShortExit);
+      toast.success("Quick Start applied regime signals with opposite-signal exit", {
+        description:
+          "Entry/exit rules match the optimizer's always-in-market model. Adjust on Step 2 if needed.",
+        duration: 4500,
+      });
       setCurrentStep(2);
       quickStartRunRef.current = true;
       setQuickStartPendingRun(true);
@@ -696,7 +723,11 @@ export function StrategyLab({
     setShortRule,
     setLongExitRule,
     setShortExitRule,
-    oppositeSignal,
+    setTp,
+    setSl,
+    setOppositeSignal,
+    setMaxHoldingCandles,
+    setLookbackBarsInput,
     setCurrentStep,
   ]);
 
@@ -1056,30 +1087,59 @@ export function StrategyLab({
             <div className="space-y-3 border-t border-border/50 pt-2">
               <p className="text-sm font-medium text-muted-foreground">Backtest results</p>
               {quickStartBanner && (
-                <div className="flex items-start gap-2 rounded-md border border-border/40 bg-muted/20 px-2 py-1.5 text-[11px] leading-snug text-muted-foreground">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
-                  <p className="min-w-0 flex-1">
-                    Parameters from historical analysis of {quickStartBanner.barsTested} bars (
-                    {quickStartBanner.dateRangeLabel}). Past performance does not indicate future
-                    results.
-                    {quickStartBanner.exitsAutoFilled ? (
-                      <>
-                        {" "}
-                        With &quot;Exit on indicator signal&quot; on, default close long and close
-                        short conditions were added for this indicator (edit on Step 2 if needed).
-                      </>
-                    ) : null}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-5 w-5 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-                    onClick={() => setQuickStartBanner(null)}
-                    aria-label="Dismiss historical analysis note"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
+                <div className="rounded-md border border-border/40 bg-muted/20 px-2 py-1.5 text-[11px] leading-snug text-muted-foreground">
+                  <div className="flex items-start gap-2">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p>
+                        Parameters from historical analysis of {quickStartBanner.barsTested} bars (
+                        {quickStartBanner.dateRangeLabel}). Strategy Lab re-runs with its trade
+                        simulator — minor differences from the optimizer are expected. Past
+                        performance does not indicate future results.
+                      </p>
+                      {quickStartBanner.optimizerMetrics && (
+                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 rounded border border-border/30 bg-background/30 px-2 py-1">
+                          <span className="shrink-0 font-medium text-foreground/60">
+                            Optimizer tested:
+                          </span>
+                          <span>
+                            Return{" "}
+                            <span
+                              className={
+                                quickStartBanner.optimizerMetrics.totalReturn >= 0
+                                  ? "text-bullish"
+                                  : "text-bearish"
+                              }
+                            >
+                              {formatSignedPct(quickStartBanner.optimizerMetrics.totalReturn)}
+                            </span>
+                          </span>
+                          <span>
+                            Sharpe{" "}
+                            <span className="text-foreground/80">
+                              {quickStartBanner.optimizerMetrics.sharpeRatio.toFixed(2)}
+                            </span>
+                          </span>
+                          <span>
+                            Drawdown{" "}
+                            <span className="text-bearish">
+                              -{quickStartBanner.optimizerMetrics.maxDrawdown.toFixed(2)}%
+                            </span>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-5 w-5 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                      onClick={() => setQuickStartBanner(null)}
+                      aria-label="Dismiss historical analysis note"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
                 </div>
               )}
               <BacktestResults result={result} symbol={symbol} assetClass={assetClass} />

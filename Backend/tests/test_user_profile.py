@@ -92,12 +92,12 @@ class TestBuildUserContextBlock:
         )
         result = build_user_context_block(profile)
 
-        assert "## User Context" in result
-        assert "intermediate" in result
-        assert "swing trading" in result
-        assert "medium" in result
+        assert "## User Personalization" in result
+        assert "INTERMEDIATE" in result
+        assert "Analysis Focus" in result
+        assert "Risk Framing" in result
         assert "stocks" in result
-        assert "professional" in result
+        assert "Communication" in result
 
     def test_partial_profile_only_includes_set_fields(self):
         from src.core.ai.prompts import build_user_context_block
@@ -106,10 +106,10 @@ class TestBuildUserContextBlock:
         profile = UserProfile(experience_level="beginner")
         result = build_user_context_block(profile)
 
-        assert "## User Context" in result
-        assert "beginner" in result
-        assert "Trading style" not in result
-        assert "Risk tolerance" not in result
+        assert "## User Personalization" in result
+        assert "BEGINNER" in result
+        assert "Analysis Focus" not in result
+        assert "Risk Framing" not in result
 
     def test_day_trading_style_mapped_correctly(self):
         from src.core.ai.prompts import build_user_context_block
@@ -117,7 +117,7 @@ class TestBuildUserContextBlock:
 
         profile = UserProfile(trading_style="day_trading")
         result = build_user_context_block(profile)
-        assert "day trading" in result
+        assert "intraday" in result
 
     def test_long_term_style_mapped_correctly(self):
         from src.core.ai.prompts import build_user_context_block
@@ -125,7 +125,7 @@ class TestBuildUserContextBlock:
 
         profile = UserProfile(trading_style="long_term")
         result = build_user_context_block(profile)
-        assert "long-term investing" in result
+        assert "weekly and monthly" in result
 
 
 # ──────────────────────────────────────────────────────────────
@@ -139,7 +139,7 @@ class TestPromptWithProfile:
 
         prompt = get_qa_prompt()
         assert "technical analyst assistant" in prompt
-        assert "## User Context" not in prompt
+        assert "## User Personalization" not in prompt
 
     def test_get_qa_prompt_with_profile_prepends_context(self):
         from src.core.ai.prompts import get_qa_prompt
@@ -148,17 +148,17 @@ class TestPromptWithProfile:
         profile = UserProfile(experience_level="advanced", communication_tone="casual")
         prompt = get_qa_prompt(profile=profile)
 
-        assert "## User Context" in prompt
-        assert "advanced" in prompt
-        assert "casual" in prompt
+        assert "## User Personalization" in prompt
+        assert "ADVANCED" in prompt
+        assert "conversational" in prompt
         assert "technical analyst assistant" in prompt
 
     def test_get_agent_prompt_without_profile(self):
         from src.core.ai.prompts import get_agent_prompt
 
         prompt = get_agent_prompt()
-        assert "expert trading analyst" in prompt
-        assert "## User Context" not in prompt
+        assert "dedicated trading analyst" in prompt
+        assert "## User Personalization" not in prompt
 
     def test_get_agent_prompt_with_profile_prepends_context(self):
         from src.core.ai.prompts import get_agent_prompt
@@ -167,10 +167,10 @@ class TestPromptWithProfile:
         profile = UserProfile(experience_level="beginner", risk_tolerance="low")
         prompt = get_agent_prompt(profile=profile)
 
-        assert "## User Context" in prompt
-        assert "beginner" in prompt
-        assert "low" in prompt
-        assert "expert trading analyst" in prompt
+        assert "## User Personalization" in prompt
+        assert "BEGINNER" in prompt
+        assert "LOW risk tolerance" in prompt
+        assert "dedicated trading analyst" in prompt
 
     def test_user_context_block_appears_before_main_prompt(self):
         """User context should be first so the LLM reads it before role instructions."""
@@ -180,8 +180,8 @@ class TestPromptWithProfile:
         profile = UserProfile(experience_level="intermediate")
         prompt = get_agent_prompt(profile=profile)
 
-        ctx_pos = prompt.index("## User Context")
-        role_pos = prompt.index("expert trading analyst")
+        ctx_pos = prompt.index("## User Personalization")
+        role_pos = prompt.index("dedicated trading analyst")
         assert ctx_pos < role_pos
 
 

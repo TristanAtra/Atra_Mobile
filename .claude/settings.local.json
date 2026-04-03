@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c ':*)",
+      "Bash(grep -v \"^$\")",
+      "Bash(xargs grep:*)",
+      "Bash(start \"\" \"e:\\\\00_Atra\\\\Atra_SaaS_v1\\\\logo-concepts.html\")",
+      "Bash(start \"\" \"e:\\\\00_Atra\\\\Atra_SaaS_v1\\\\logo-concepts-v2.html\")",
+      "Bash(start \"\" \"e:\\\\00_Atra\\\\Atra_SaaS_v1\\\\logo-concepts-v3.html\")",
+      "Bash(start \"\" \"e:\\\\00_Atra\\\\Atra_SaaS_v1\\\\logo-final.html\")",
+      "Bash(start \"\" \"e:\\\\00_Atra\\\\Atra_SaaS_v1\\\\logo-thickness.html\")",
+      "Bash(where magick:*)",
+      "Bash(where convert:*)",
+      "Bash(where npx:*)",
+      "Read(//e:/00_Atra/**)",
+      "Read(//c/Users/chanai/.claude/plans/**)"
+    ]
+  }
+}

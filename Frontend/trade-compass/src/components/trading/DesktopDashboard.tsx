@@ -76,7 +76,7 @@ export function DesktopDashboard({
       {/* ── Desktop Header ─────────────────────────────────────────── */}
       <header className="flex flex-shrink-0 items-center gap-2 border-b border-border/50 p-2">
         <div className="border-r border-border/50 pr-3">
-          <AtraLogo iconSize={22} textSize="text-sm" />
+          <AtraLogo iconSize={28} textSize="text-sm" />
         </div>
 
         <div className="border-r border-border/50 pr-1">
@@ -101,7 +101,7 @@ export function DesktopDashboard({
             className="h-7 gap-1.5 px-2 text-xs"
           >
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span>AI</span>
+            <span>Analyst</span>
           </Button>
         </div>
 

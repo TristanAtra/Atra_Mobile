@@ -107,7 +107,7 @@ def run_legacy_backtest(request: BacktestRequest):
 
     for sig in signals:
         try:
-            if sig["time"] <= last_exit_time:
+            if sig["time"] < last_exit_time:
                 continue  # One trade at a time
             if sig["time"] not in df.index:
                 continue
@@ -294,14 +294,22 @@ def run_legacy_backtest(request: BacktestRequest):
                     status=status,
                 )
             )
-            equity_curve.append({"time": int(sig["time"].timestamp()), "value": balance})
+            equity_curve.append({"time": int(exit_time.timestamp()), "value": balance})
 
         except Exception:
             continue
 
     trades.sort(key=lambda x: x.entry_time)
 
-    metrics = calculate_metrics(trades, equity_curve, request.initial_balance, balance, max_drawdown)
+    metrics = calculate_metrics(
+        trades,
+        equity_curve,
+        request.initial_balance,
+        balance,
+        max_drawdown,
+        timeframe=request.timeframe,
+        num_bars=len(df),
+    )
 
     return BacktestResult(
         total_trades=len(trades),
@@ -540,7 +548,7 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
 
     for sig in signals:
         try:
-            if sig["time"] <= last_exit_time:
+            if sig["time"] < last_exit_time:
                 continue  # One trade at a time
             if sig["time"] not in df.index:
                 continue
@@ -659,7 +667,7 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
                         else signal_exit_rule
                     )
                     if effective_exit_rule:
-                        for i in range(0, min(first_exit_pos + 1, len(future_df))):
+                        for i in range(0, min(first_exit_pos, len(future_df))):
                             row = future_df.iloc[i]
                             row_idx = df.index.get_loc(row.name)
                             if engine.evaluate_rule(effective_exit_rule, row_idx):
@@ -712,7 +720,7 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
                     status=status,
                 )
             )
-            equity_curve.append({"time": int(sig["time"].timestamp()), "value": balance})
+            equity_curve.append({"time": int(exit_time.timestamp()), "value": balance})
 
         except Exception as e:
             logger.error(f"Error processing signal: {e}")
@@ -721,7 +729,15 @@ def run_multi_indicator_backtest(req_data: dict[str, Any]) -> BacktestResult:
     # Calculate metrics (same as legacy)
     trades.sort(key=lambda x: x.entry_time)
 
-    metrics = calculate_metrics(trades, equity_curve, initial_capital, balance, max_drawdown)
+    metrics = calculate_metrics(
+        trades,
+        equity_curve,
+        initial_capital,
+        balance,
+        max_drawdown,
+        timeframe=timeframe,
+        num_bars=len(df),
+    )
 
     return BacktestResult(
         total_trades=len(trades),
