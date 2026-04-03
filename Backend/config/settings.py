@@ -96,16 +96,12 @@ AI_REASONING_MODEL = _AI_REASONING_RAW.strip()
 _MODELS_DEFAULT_TEMPERATURE_ONLY = frozenset({"gpt-5-mini"})
 AI_TEMPERATURE = 1.0 if AI_STANDARD_MODEL in _MODELS_DEFAULT_TEMPERATURE_ONLY else 0.3
 _REASONING_MODELS_DEFAULT_TEMP_ONLY = frozenset({"gpt-5-mini"})
-AI_REASONING_TEMPERATURE = (
-    1.0 if AI_REASONING_MODEL in _REASONING_MODELS_DEFAULT_TEMP_ONLY else 0.3
-)
+AI_REASONING_TEMPERATURE = 1.0 if AI_REASONING_MODEL in _REASONING_MODELS_DEFAULT_TEMP_ONLY else 0.3
 AI_PROMPT_VERSION = os.getenv("AI_PROMPT_VERSION", "v1").strip()
 AI_LOG_RESPONSES = os.getenv("AI_LOG_RESPONSES", "false").lower() == "true"
 # Agent tool-calling loop wall-clock cap (seconds). Reasoning models are often slower.
 AI_AGENT_TIMEOUT_SECONDS = max(60, int(os.getenv("AI_AGENT_TIMEOUT_SECONDS", "180")))
-AI_AGENT_REASONING_TIMEOUT_SECONDS = max(
-    60, int(os.getenv("AI_AGENT_REASONING_TIMEOUT_SECONDS", "300"))
-)
+AI_AGENT_REASONING_TIMEOUT_SECONDS = max(60, int(os.getenv("AI_AGENT_REASONING_TIMEOUT_SECONDS", "300")))
 
 # --- NEWS (Polygon.io News API v2) ---
 # Uses the same POLYGON_API_KEY — no additional key required.

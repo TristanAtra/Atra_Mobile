@@ -37,8 +37,8 @@ def _get_client():
         from supabase import create_client
 
         return create_client(url, key)
-    except Exception as e:
-        logger.warning("Supabase client init failed for historical store: %s", e)
+    except Exception:
+        logger.warning("Supabase client init failed for historical store", exc_info=True)
         return None
 
 
@@ -73,8 +73,8 @@ def read(symbol: str, timeframe: str) -> pd.DataFrame | None:
             .limit(INITIAL_LOAD_LIMIT)
             .execute()
         )
-    except Exception as e:
-        logger.warning("Supabase read failed for %s %s: %s", symbol, timeframe, e)
+    except Exception:
+        logger.exception("Supabase read failed for %s %s", symbol, timeframe)
         return None
     if not r.data or len(r.data) == 0:
         return None
@@ -113,8 +113,8 @@ def read_range(
             .limit(RANGE_QUERY_LIMIT)
             .execute()
         )
-    except Exception as e:
-        logger.warning("Supabase read_range failed for %s %s: %s", symbol, timeframe, e)
+    except Exception:
+        logger.exception("Supabase read_range failed for %s %s", symbol, timeframe)
         return pd.DataFrame(columns=OHLCV_COLUMNS)
     if not r.data:
         return pd.DataFrame(columns=OHLCV_COLUMNS)
@@ -145,8 +145,8 @@ def read_tail(symbol: str, timeframe: str, to_ts: int, limit: int) -> pd.DataFra
             .limit(limit)
             .execute()
         )
-    except Exception as e:
-        logger.warning("Supabase read_tail failed for %s %s: %s", symbol, timeframe, e)
+    except Exception:
+        logger.exception("Supabase read_tail failed for %s %s", symbol, timeframe)
         return pd.DataFrame(columns=OHLCV_COLUMNS)
     if not r.data:
         return pd.DataFrame(columns=OHLCV_COLUMNS)
@@ -198,8 +198,8 @@ def upsert_bars(symbol: str, timeframe: str, df: pd.DataFrame) -> None:
                 on_conflict="symbol,timeframe,ts",
             ).execute()
         logger.debug("Supabase upsert_bars %s %s: %d rows", symbol, timeframe, len(rows))
-    except Exception as e:
-        logger.warning("Supabase upsert_bars failed for %s %s: %s", symbol, timeframe, e)
+    except Exception:
+        logger.exception("Supabase upsert_bars failed for %s %s", symbol, timeframe)
 
 
 def has_data(symbol: str, timeframe: str) -> bool:
@@ -210,8 +210,8 @@ def has_data(symbol: str, timeframe: str) -> bool:
     try:
         r = client.table(TABLE_NAME).select("ts").eq("symbol", symbol).eq("timeframe", timeframe).limit(1).execute()
         return bool(r.data and len(r.data) > 0)
-    except Exception as e:
-        logger.warning("Supabase has_data check failed for %s %s: %s", symbol, timeframe, e)
+    except Exception:
+        logger.exception("Supabase has_data check failed for %s %s", symbol, timeframe)
         return False
 
 
@@ -223,8 +223,8 @@ def delete(symbol: str, timeframe: str) -> None:
     try:
         client.table(TABLE_NAME).delete().eq("symbol", symbol).eq("timeframe", timeframe).execute()
         logger.debug("Supabase delete %s %s", symbol, timeframe)
-    except Exception as e:
-        logger.warning("Supabase delete failed for %s %s: %s", symbol, timeframe, e)
+    except Exception:
+        logger.exception("Supabase delete failed for %s %s", symbol, timeframe)
 
 
 def stats() -> dict[str, Any]:
@@ -255,8 +255,8 @@ def stats() -> dict[str, Any]:
         base["symbol_folders"] = base.get("series_count") or 0
         base["parquet_files"] = base.get("series_count") or 0
         return base
-    except Exception as e:
-        logger.debug("get_ohlcv_stats RPC not available or failed: %s", e)
+    except Exception:
+        logger.debug("get_ohlcv_stats RPC not available or failed", exc_info=True)
         base["row_count"] = None
         base["series_count"] = None
         base["symbol_folders"] = 0

@@ -4,8 +4,12 @@ THE PRO ENGINE: Uses TradingView Lightweight Charts (via dash_tvlwc).
 FIXED: Correct API usage (Parallel lists for Data, Types, Options, and Markers).
 """
 
+import logging
+
 import dash_tvlwc as tvlwc
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 
 def create_main_chart(
@@ -72,8 +76,8 @@ def create_main_chart(
                             "text": f"EXIT ({t['Reason']}) @ {t['Exit Price']:.2f}",
                         }
                     )
-            except:
-                pass
+            except (KeyError, ValueError, TypeError) as e:
+                logger.warning("Skipping malformed trade marker: %s", e)
     s_markers.append(candle_markers)
 
     # --- SERIES 2: MOVING AVERAGES ---

@@ -51,12 +51,7 @@ def get_user_profile(request: Request) -> UserProfileResponse:
         raise HTTPException(status_code=503, detail="Profile service unavailable")
 
     try:
-        result = (
-            client.table("user_trading_profile")
-            .select("*")
-            .eq("user_id", user_id)
-            .execute()
-        )
+        result = client.table("user_trading_profile").select("*").eq("user_id", user_id).execute()
     except Exception as exc:
         logger.exception("Failed to fetch user profile for %s: %s", user_id, exc)
         raise HTTPException(status_code=500, detail="Failed to fetch profile") from exc
@@ -99,11 +94,7 @@ def put_user_profile(request: Request, body: UserProfileRequest) -> UserProfileR
         upsert_data["communication_tone"] = body.communication_tone
 
     try:
-        result = (
-            client.table("user_trading_profile")
-            .upsert(upsert_data, on_conflict="user_id")
-            .execute()
-        )
+        result = client.table("user_trading_profile").upsert(upsert_data, on_conflict="user_id").execute()
     except Exception as exc:
         logger.exception("Failed to upsert user profile for %s: %s", user_id, exc)
         raise HTTPException(status_code=500, detail="Failed to save profile") from exc

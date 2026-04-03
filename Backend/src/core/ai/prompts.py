@@ -617,10 +617,6 @@ def get_full_analysis_prompt(
     model_mode: AgentModelMode = "standard",
 ) -> str:
     """Return the full analysis system prompt, optionally personalized."""
-    base = (
-        FULL_ANALYSIS_REASONING_SYSTEM_PROMPT
-        if model_mode == "reasoning"
-        else FULL_ANALYSIS_SYSTEM_PROMPT
-    )
+    base = FULL_ANALYSIS_REASONING_SYSTEM_PROMPT if model_mode == "reasoning" else FULL_ANALYSIS_SYSTEM_PROMPT
     context = build_user_context_block(profile)
     return f"{context}\n\n{base}" if context else base

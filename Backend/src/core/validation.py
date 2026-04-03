@@ -42,10 +42,7 @@ def validate_timeframe(timeframe: str) -> str:
     """
     timeframe = timeframe.strip().lower()
     if timeframe not in VALID_TIMEFRAMES:
-        raise ValueError(
-            f"Invalid timeframe {timeframe!r}. "
-            f"Must be one of: {', '.join(sorted(VALID_TIMEFRAMES))}"
-        )
+        raise ValueError(f"Invalid timeframe {timeframe!r}. Must be one of: {', '.join(sorted(VALID_TIMEFRAMES))}")
     return timeframe
 
 

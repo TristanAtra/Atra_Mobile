@@ -57,9 +57,7 @@ class TestLLMClientMultiTurn:
         with patch("src.core.ai.llm_client.openai.OpenAI") as mock_openai_cls:
             mock_client = MagicMock()
             mock_openai_cls.return_value = mock_client
-            mock_client.chat.completions.create.return_value.choices = [
-                MagicMock(message=MagicMock(content="Result"))
-            ]
+            mock_client.chat.completions.create.return_value.choices = [MagicMock(message=MagicMock(content="Result"))]
 
             client = OpenAIClient(api_key="test-key", model="gpt-4o-mini")
             history = [
@@ -82,9 +80,7 @@ class TestLLMClientMultiTurn:
         with patch("src.core.ai.llm_client.openai.OpenAI") as mock_openai_cls:
             mock_client = MagicMock()
             mock_openai_cls.return_value = mock_client
-            mock_client.chat.completions.create.return_value.choices = [
-                MagicMock(message=MagicMock(content="ok"))
-            ]
+            mock_client.chat.completions.create.return_value.choices = [MagicMock(message=MagicMock(content="ok"))]
 
             client = OpenAIClient(api_key="k", model="m")
             history = [{"role": "user", "content": str(i)} for i in range(15)]
@@ -101,9 +97,7 @@ class TestLLMClientMultiTurn:
         with patch("src.core.ai.llm_client.openai.OpenAI") as mock_openai_cls:
             mock_client = MagicMock()
             mock_openai_cls.return_value = mock_client
-            mock_client.chat.completions.create.return_value.choices = [
-                MagicMock(message=MagicMock(content="simple"))
-            ]
+            mock_client.chat.completions.create.return_value.choices = [MagicMock(message=MagicMock(content="simple"))]
 
             client = OpenAIClient(api_key="k", model="m")
             result = client.chat("system", "user msg")
@@ -136,9 +130,7 @@ class TestAskChartMultiTurn:
         mock_llm.chat.assert_called_once()
         mock_llm.chat_with_history.assert_not_called()
 
-    def test_multi_turn_uses_chat_with_history(
-        self, ohlcv_df: pd.DataFrame, mock_llm: MagicMock
-    ) -> None:
+    def test_multi_turn_uses_chat_with_history(self, ohlcv_df: pd.DataFrame, mock_llm: MagicMock) -> None:
         history = [
             {"role": "user", "content": "What is support?"},
             {"role": "assistant", "content": "Around 100."},
@@ -154,9 +146,7 @@ class TestAskChartMultiTurn:
 
             from src.core.ai.analyst import ask_chart_question
 
-            result = ask_chart_question(
-                "AAPL", "1d", "Is that level holding?", mock_llm, conversation_history=history
-            )
+            result = ask_chart_question("AAPL", "1d", "Is that level holding?", mock_llm, conversation_history=history)
 
         assert result == "Mocked history answer."
         mock_llm.chat_with_history.assert_called_once()
@@ -225,9 +215,7 @@ class TestProfilePromptInjection:
         assert "FULL_ANALYSIS_REASONING" not in prompt  # constant name not leaked
         assert "peer critique" not in prompt.lower()  # critique/refine are separate constants
 
-    def test_generate_full_analysis_passes_profile_to_prompt(
-        self, ohlcv_df: pd.DataFrame, mock_llm: MagicMock
-    ) -> None:
+    def test_generate_full_analysis_passes_profile_to_prompt(self, ohlcv_df: pd.DataFrame, mock_llm: MagicMock) -> None:
         profile = UserProfile(experience_level="beginner")
 
         with (

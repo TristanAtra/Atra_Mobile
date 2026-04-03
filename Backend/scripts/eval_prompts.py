@@ -41,9 +41,7 @@ def discover_symbols(max_symbols: int = 5) -> list[str]:
     if not HISTORICAL_DATA_DIR.exists():
         logger.error("historical_data/ directory not found")
         return []
-    symbols = sorted(
-        d.name for d in HISTORICAL_DATA_DIR.iterdir() if d.is_dir()
-    )
+    symbols = sorted(d.name for d in HISTORICAL_DATA_DIR.iterdir() if d.is_dir())
     return symbols[:max_symbols]
 
 
@@ -140,11 +138,7 @@ def run_evaluation(
         sys.exit(1)
 
     client = OpenAI(api_key=api_key)
-    model = (
-        os.environ.get("AI_STANDARD_MODEL")
-        or os.environ.get("AI_MODEL")
-        or "gpt-4o-mini"
-    )
+    model = os.environ.get("AI_STANDARD_MODEL") or os.environ.get("AI_MODEL") or "gpt-4o-mini"
 
     timestamp = datetime.now(tz=UTC).strftime("%Y%m%d_%H%M%S")
     run_dir = Path(output_dir) / timestamp

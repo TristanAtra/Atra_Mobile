@@ -3,6 +3,7 @@ src/core/data_provider.py
 Data Provider using Polygon.io API with single persistent store (file or Supabase).
 """
 
+import json
 import logging
 import re
 import threading
@@ -46,7 +47,7 @@ class DataProvider:
     def _tf_key(self, timeframe_str: str) -> str:
         return self._timeframe_file_key(timeframe_str)
 
-    def _ensure_historical_file(self, symbol, timeframe_str):
+    def _ensure_historical_file(self, symbol: str, timeframe_str: str) -> pd.DataFrame | None:
         """
         Ensure historical data exists in store: read and return if present; otherwise bootstrap from API and write.
         When store has data, starts background tail refresh.
@@ -71,7 +72,7 @@ class DataProvider:
         logger.info("Bootstrapped historical store: %s %s (%d rows)", normalized_symbol, timeframe_str, len(df))
         return df
 
-    def fetch_data(self, symbol, timeframe_str):
+    def fetch_data(self, symbol: str, timeframe_str: str) -> pd.DataFrame | None:
         """
         Fetches data from the single store (historical_data/). Bootstraps from API if missing.
 
@@ -87,7 +88,7 @@ class DataProvider:
             logger.info(f"Symbol normalized: '{symbol}' -> '{normalized_symbol}'")
         return self._ensure_historical_file(symbol, timeframe_str)
 
-    def get_data_stale_first(self, symbol, timeframe_str):
+    def get_data_stale_first(self, symbol: str, timeframe_str: str) -> pd.DataFrame | None:
         """
         Serve from persistent store first (stale-first), then refresh tail in background.
         If no data exists or read fails, falls back to bootstrap.
@@ -155,12 +156,17 @@ class DataProvider:
                 return
             store.upsert_bars(normalized_symbol, tf_key, new_df)
             logger.info("Refreshed historical tail: %s %s (%d new rows)", normalized_symbol, timeframe_str, len(new_df))
-        except Exception as e:
-            logger.warning("Background refresh failed for %s %s: %s", normalized_symbol, timeframe_str, e)
+        except Exception:
+            logger.exception("Background refresh failed for %s %s", normalized_symbol, timeframe_str)
 
     def fetch_data_range(
-        self, symbol, timeframe_str, from_timestamp=None, to_timestamp=None, max_lookback_days_override=None
-    ):
+        self,
+        symbol: str,
+        timeframe_str: str,
+        from_timestamp: int | None = None,
+        to_timestamp: int | None = None,
+        max_lookback_days_override: int | None = None,
+    ) -> pd.DataFrame | None:
         """
         Fetch data for a specific time range from the single store (historical_data/).
         Reads from Parquet and slices; fetches from API and merges if file missing or range not covered.
@@ -237,7 +243,9 @@ class DataProvider:
         slice_df = store.read_range(normalized_symbol, tf_key, from_ts, to_ts)
         return slice_df if slice_df is not None and not slice_df.empty else new_df
 
-    def fetch_historical_data(self, symbol, timeframe_str, to_timestamp, limit=1000):
+    def fetch_historical_data(
+        self, symbol: str, timeframe_str: str, to_timestamp: int | float, limit: int = 1000
+    ) -> pd.DataFrame | None:
         """
         Fetch historical data chunk ending at specific timestamp (for pagination).
         Reads from single store first; fetches from API and merges if file missing or insufficient.
@@ -317,11 +325,16 @@ class DataProvider:
             store.upsert_bars(symbol, tf_key, df)
             logger.info(f"Successfully fetched {len(df)} bars for {symbol} {timeframe_str}")
             return df
-        except Exception as e:
-            logger.error(f"Error fetching historical data: {e}")
+        except (requests.RequestException, ConnectionError, TimeoutError) as e:
+            logger.error(f"Network error fetching historical data: {e}")
+            return None
+        except (ValueError, KeyError) as e:
+            logger.error(f"Data processing error fetching historical data: {e}")
             return None
 
-    def _fetch_from_api_range(self, symbol, timeframe_str, from_timestamp, to_timestamp):
+    def _fetch_from_api_range(
+        self, symbol: str, timeframe_str: str, from_timestamp: int, to_timestamp: int
+    ) -> pd.DataFrame | None:
         """
         Fetch data from Polygon.io API for a specific time range.
 
@@ -377,11 +390,14 @@ class DataProvider:
 
             logger.info(f"Successfully fetched {len(df)} bars for {symbol} {timeframe_str}")
             return df
-        except Exception as e:
-            logger.error(f"Error processing API dataframe: {e}")
+        except (requests.RequestException, ConnectionError, TimeoutError) as e:
+            logger.error(f"Network error processing API range data: {e}")
+            return None
+        except (ValueError, KeyError) as e:
+            logger.error(f"Data processing error in API range fetch: {e}")
             return None
 
-    def _fetch_from_api(self, symbol, timeframe_str):
+    def _fetch_from_api(self, symbol: str, timeframe_str: str) -> pd.DataFrame | None:
         """
         Fetch data from Polygon.io API (bootstrap / cache miss).
 
@@ -420,11 +436,16 @@ class DataProvider:
 
             logger.info(f"Successfully fetched {len(df)} bars for {symbol} {timeframe_str}")
             return df
-        except Exception as e:
-            logger.error(f"Error processing API dataframe: {e}")
+        except (requests.RequestException, ConnectionError, TimeoutError) as e:
+            logger.error(f"Network error processing API dataframe: {e}")
+            return None
+        except (ValueError, KeyError) as e:
+            logger.error(f"Data processing error in API fetch: {e}")
             return None
 
-    def _fetch_polygon_data(self, symbol, multiplier, timespan, from_dt, to_dt):
+    def _fetch_polygon_data(
+        self, symbol: str, multiplier: int, timespan: str, from_dt: datetime, to_dt: datetime
+    ) -> list[dict] | None:
         """
         Fetch OHLCV data from Polygon.io Aggregates (Bars) endpoint.
         Handles pagination via next_url and retries on rate limits.
@@ -540,7 +561,7 @@ class DataProvider:
                     if attempt == max_retries - 1:
                         return None
                     time.sleep(2)
-            except Exception as e:
+            except (json.JSONDecodeError, ValueError, KeyError, TypeError) as e:
                 logger.error("Unexpected error fetching from Polygon API: %s", e)
                 if attempt == max_retries - 1:
                     return None
@@ -684,7 +705,7 @@ class DataProvider:
 
         return symbol
 
-    def _parse_timeframe(self, tf_str):
+    def _parse_timeframe(self, tf_str: str) -> tuple[int, str]:
         """
         Parse timeframe string into a numeric (multiplier, timespan) tuple for internal math.
 
@@ -804,7 +825,7 @@ class DataProvider:
         out = df.resample(rule, label="right", closed="right").agg(agg).dropna(subset=["open", "high", "low", "close"])
         return out
 
-    def invalidate_cache(self, symbol, timeframe_str):
+    def invalidate_cache(self, symbol: str, timeframe_str: str) -> bool:
         """
         Invalidate stored data for a symbol/timeframe (delete from store).
         Next request will re-bootstrap from API.
@@ -825,6 +846,6 @@ class DataProvider:
             logger.info("Invalidated historical store: %s %s", normalized_symbol, tf_key)
         return had
 
-    def get_cache_stats(self):
+    def get_cache_stats(self) -> dict:
         """Return store info for monitoring (file or Supabase)."""
         return self._store().stats()

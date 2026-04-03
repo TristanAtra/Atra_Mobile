@@ -34,9 +34,7 @@ class TestLogAiQuestion:
 
     def test_returns_id_on_success(self) -> None:
         mock_client = MagicMock()
-        mock_client.table.return_value.insert.return_value.execute.return_value.data = [
-            {"id": "abc-123"}
-        ]
+        mock_client.table.return_value.insert.return_value.execute.return_value.data = [{"id": "abc-123"}]
 
         from src.core.ai.question_logger import log_ai_question
 
@@ -53,9 +51,7 @@ class TestLogAiQuestion:
 
     def test_returns_none_on_insert_failure(self) -> None:
         mock_client = MagicMock()
-        mock_client.table.return_value.insert.return_value.execute.side_effect = RuntimeError(
-            "Network error"
-        )
+        mock_client.table.return_value.insert.return_value.execute.side_effect = RuntimeError("Network error")
 
         from src.core.ai.question_logger import log_ai_question
 
@@ -71,9 +67,7 @@ class TestLogAiQuestion:
 
     def test_string_market_context_wrapped_in_dict(self) -> None:
         mock_client = MagicMock()
-        mock_client.table.return_value.insert.return_value.execute.return_value.data = [
-            {"id": "xyz"}
-        ]
+        mock_client.table.return_value.insert.return_value.execute.return_value.data = [{"id": "xyz"}]
 
         from src.core.ai.question_logger import log_ai_question
 
@@ -93,9 +87,7 @@ class TestLogAiQuestion:
 
     def test_empty_string_context_excluded(self) -> None:
         mock_client = MagicMock()
-        mock_client.table.return_value.insert.return_value.execute.return_value.data = [
-            {"id": "xyz"}
-        ]
+        mock_client.table.return_value.insert.return_value.execute.return_value.data = [{"id": "xyz"}]
 
         from src.core.ai.question_logger import log_ai_question
 
@@ -114,9 +106,7 @@ class TestLogAiQuestion:
 
     def test_dict_market_context_passthrough(self) -> None:
         mock_client = MagicMock()
-        mock_client.table.return_value.insert.return_value.execute.return_value.data = [
-            {"id": "xyz"}
-        ]
+        mock_client.table.return_value.insert.return_value.execute.return_value.data = [{"id": "xyz"}]
 
         from src.core.ai.question_logger import log_ai_question
 
@@ -262,9 +252,7 @@ class TestAiAskLogging:
         client = TestClient(app, raise_server_exceptions=False)
 
         mock_supabase = MagicMock()
-        mock_supabase.table.return_value.insert.return_value.execute.side_effect = RuntimeError(
-            "Supabase down"
-        )
+        mock_supabase.table.return_value.insert.return_value.execute.side_effect = RuntimeError("Supabase down")
 
         fake_llm = MagicMock()
         fake_llm.chat.return_value = "RSI is at 55, neutral."

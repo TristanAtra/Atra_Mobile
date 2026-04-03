@@ -236,9 +236,9 @@ def run_evaluation(scenario_names: list[str] | None, output_dir: Path) -> None:
     report_path = output_dir / "report.json"
     report_path.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
 
-    print(f"\n{'='*60}")
-    print(f"AGENT EVALUATION SUMMARY: {passed}/{total} passed ({report['pass_rate']*100:.0f}%)")
-    print(f"{'='*60}")
+    print(f"\n{'=' * 60}")
+    print(f"AGENT EVALUATION SUMMARY: {passed}/{total} passed ({report['pass_rate'] * 100:.0f}%)")
+    print(f"{'=' * 60}")
     for r in results:
         status = "PASS" if r.get("passed") else "FAIL"
         print(f"  [{status}] {r['name']}")
@@ -259,11 +259,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    scenario_names = (
-        [s.strip() for s in args.scenarios.split(",") if s.strip()]
-        if args.scenarios
-        else None
-    )
+    scenario_names = [s.strip() for s in args.scenarios.split(",") if s.strip()] if args.scenarios else None
 
     run_evaluation(scenario_names, Path(args.output_dir))
 

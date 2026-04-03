@@ -53,6 +53,7 @@ DEFAULT_BASELINE_DIR = BACKEND_DIR / "eval_results" / "baselines"
 # Scoring helpers
 # ------------------------------------------------------------------
 
+
 def _count_numbers(text: str) -> int:
     """Count numeric tokens (integers and decimals) in text."""
     return len(re.findall(r"\b\d+(?:\.\d+)?%?\b", text))
@@ -90,6 +91,7 @@ def score_output(text: str) -> dict:
 # Symbol discovery
 # ------------------------------------------------------------------
 
+
 def discover_symbols(limit: int = 5) -> list[str]:
     """Auto-discover symbols from historical_data/ that have 1d data."""
     found: list[str] = []
@@ -119,6 +121,7 @@ def _load_parquet(symbol_dir: str, timeframe: str) -> pd.DataFrame | None:
 # ------------------------------------------------------------------
 # Core logic
 # ------------------------------------------------------------------
+
 
 def run_single(
     symbol_dir: str,
@@ -197,27 +200,33 @@ def compare(baseline: dict, current: dict) -> list[tuple[str, str, str]]:
     b_nums = bs.get("number_count", 0)
     c_nums = cs.get("number_count", 0)
     if b_nums > 0 and c_nums < b_nums * 0.7:
-        issues.append((
-            _REGRESSION,
-            "number_count",
-            f"Dropped by >{30}%: {b_nums} -> {c_nums}",
-        ))
+        issues.append(
+            (
+                _REGRESSION,
+                "number_count",
+                f"Dropped by >{30}%: {b_nums} -> {c_nums}",
+            )
+        )
 
     b_words = bs.get("word_count", 0)
     c_words = cs.get("word_count", 0)
     if b_words > 0:
         if c_words < b_words * 0.5:
-            issues.append((
-                _WARNING,
-                "word_count",
-                f"Dropped by >50%: {b_words} -> {c_words}",
-            ))
+            issues.append(
+                (
+                    _WARNING,
+                    "word_count",
+                    f"Dropped by >50%: {b_words} -> {c_words}",
+                )
+            )
         elif c_words > b_words * 2.0:
-            issues.append((
-                _WARNING,
-                "word_count",
-                f"Increased by >100%: {b_words} -> {c_words}",
-            ))
+            issues.append(
+                (
+                    _WARNING,
+                    "word_count",
+                    f"Increased by >100%: {b_words} -> {c_words}",
+                )
+            )
 
     return issues
 
@@ -225,6 +234,7 @@ def compare(baseline: dict, current: dict) -> list[tuple[str, str, str]]:
 # ------------------------------------------------------------------
 # CLI modes
 # ------------------------------------------------------------------
+
 
 def save_baseline(
     symbols: list[str],
@@ -291,8 +301,7 @@ def run_regression(
         print("ERROR: No symbols to test.")
         return 1
 
-    print(f"Running regression for {len(run_symbols)} symbols "
-          f"(variant={variant}, model={model})\n")
+    print(f"Running regression for {len(run_symbols)} symbols (variant={variant}, model={model})\n")
 
     for sym in run_symbols:
         bl_path = baseline_dir / f"{sym}.json"
@@ -349,6 +358,7 @@ def run_regression(
 # Entry point
 # ------------------------------------------------------------------
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="AI analysis regression testing",
@@ -381,7 +391,7 @@ def main() -> None:
         type=str,
         default=settings.AI_PROMPT_VERSION,
         help=f"Prompt variant (default: {settings.AI_PROMPT_VERSION}). "
-             f"Available: {', '.join(ANALYSIS_VARIANTS.keys())}",
+        f"Available: {', '.join(ANALYSIS_VARIANTS.keys())}",
     )
     args = parser.parse_args()
 
@@ -390,8 +400,7 @@ def main() -> None:
         sys.exit(1)
 
     if args.variant not in ANALYSIS_VARIANTS:
-        print(f"ERROR: Unknown variant '{args.variant}'. "
-              f"Available: {', '.join(ANALYSIS_VARIANTS.keys())}")
+        print(f"ERROR: Unknown variant '{args.variant}'. Available: {', '.join(ANALYSIS_VARIANTS.keys())}")
         sys.exit(1)
 
     symbols = [s.strip() for s in args.symbols.split(",") if s.strip()] if args.symbols else discover_symbols()

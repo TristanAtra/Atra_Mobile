@@ -98,5 +98,6 @@ class InstitutionalScanner:
                     }
                 )
             return levels
-        except:
+        except (ValueError, np.linalg.LinAlgError) as e:
+            logger.warning("Clustering detection failed: %s", e)
             return []

@@ -143,12 +143,12 @@ class DataCacheManager:
                     logger.warning(
                         "Parquet support not available. Install pyarrow: pip install pyarrow. File cache disabled."
                     )
-                except Exception as e:
+                except (OSError, ValueError) as e:
                     logger.warning(f"Error reading cache file {cache_file}: {e}. Deleting corrupted file.")
                     try:
                         cache_file.unlink()
-                    except:
-                        pass
+                    except OSError as unlink_err:
+                        logger.warning("Failed to delete corrupted cache file %s: %s", cache_file, unlink_err)
 
             # Negative cache: avoid spamming API after recent failure
             if cache_key in self._failure_cache:
@@ -179,7 +179,7 @@ class DataCacheManager:
                         logger.info(f"Cached data to file: {cache_file}")
                     except ImportError:
                         logger.warning("Parquet support not available. Install pyarrow: pip install pyarrow")
-                    except Exception as e:
+                    except OSError as e:
                         logger.warning(f"Failed to write cache file {cache_file}: {e}")
 
                     self._stats["api_calls"] += 1
@@ -191,10 +191,10 @@ class DataCacheManager:
                         f"Fetch callback returned None/empty for {cache_key}. Caching failure for {self._failure_ttl_seconds}s"
                     )
                     return None
-            except Exception as e:
+            except Exception:
                 self._failure_cache[cache_key] = time.time()
-                logger.error(
-                    f"Error fetching data for {cache_key}: {e}. Caching failure for {self._failure_ttl_seconds}s"
+                logger.exception(
+                    f"Error fetching data for {cache_key}. Caching failure for {self._failure_ttl_seconds}s"
                 )
                 return None
 
@@ -247,12 +247,12 @@ class DataCacheManager:
                     logger.warning(
                         "Parquet support not available. Install pyarrow: pip install pyarrow. File cache disabled."
                     )
-                except Exception as e:
+                except (OSError, ValueError) as e:
                     logger.warning(f"Error reading cache file {cache_file}: {e}. Deleting corrupted file.")
                     try:
                         cache_file.unlink()
-                    except:
-                        pass
+                    except OSError as unlink_err:
+                        logger.warning("Failed to delete corrupted cache file %s: %s", cache_file, unlink_err)
 
             # Negative cache: avoid spamming API after recent failure
             if cache_key in self._failure_cache:
@@ -281,7 +281,7 @@ class DataCacheManager:
                         logger.info(f"Cached data to file: {cache_file}")
                     except ImportError:
                         logger.warning("Parquet support not available. Install pyarrow: pip install pyarrow")
-                    except Exception as e:
+                    except OSError as e:
                         logger.warning(f"Failed to write cache file {cache_file}: {e}")
 
                     self._stats["api_calls"] += 1
@@ -293,10 +293,10 @@ class DataCacheManager:
                         f"Fetch callback returned None/empty for {cache_key}. Caching failure for {self._failure_ttl_seconds}s"
                     )
                     return None
-            except Exception as e:
+            except Exception:
                 self._failure_cache[cache_key] = time.time()
-                logger.error(
-                    f"Error fetching data for {cache_key}: {e}. Caching failure for {self._failure_ttl_seconds}s"
+                logger.exception(
+                    f"Error fetching data for {cache_key}. Caching failure for {self._failure_ttl_seconds}s"
                 )
                 return None
 
@@ -323,7 +323,7 @@ class DataCacheManager:
                 try:
                     cache_file.unlink()
                     removed = True
-                except Exception as e:
+                except OSError as e:
                     logger.warning(f"Failed to delete cache file {cache_file}: {e}")
 
             if removed:
@@ -341,7 +341,7 @@ class DataCacheManager:
                 for cache_file in self._cache_dir.glob("*.parquet"):
                     cache_file.unlink()
                 logger.info("All cache cleared")
-            except Exception as e:
+            except OSError as e:
                 logger.warning(f"Error clearing cache files: {e}")
 
     def get_stats(self) -> dict:
@@ -377,5 +377,5 @@ class DataCacheManager:
                     cleaned += 1
             if cleaned > 0:
                 logger.info(f"Cleaned up {cleaned} old cache files")
-        except Exception as e:
+        except OSError as e:
             logger.warning(f"Error during cache cleanup: {e}")

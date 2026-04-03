@@ -67,11 +67,11 @@ class MultiIndicatorEngine:
                     # Guardrails: enforce positive ints and fast < slow
                     try:
                         fast_period = int(params.get("fast_period", 12))
-                    except Exception:
+                    except (ValueError, TypeError):
                         fast_period = 12
                     try:
                         slow_period = int(params.get("slow_period", 26))
-                    except Exception:
+                    except (ValueError, TypeError):
                         slow_period = 26
                     fast_period = max(1, fast_period)
                     slow_period = max(1, slow_period)
@@ -183,11 +183,11 @@ class MultiIndicatorEngine:
                     try:
                         obv = calculate_obv(self.df[obv_cols])
                         self.indicator_data[ind_id] = {"type": "obv", "obv": obv}
-                    except Exception as e:
+                    except (ValueError, KeyError) as e:
                         logger.error(f"Error calculating OBV for indicator {ind_id}: {e}")
                         self.indicator_data[ind_id] = None
 
-            except Exception as e:
+            except (ValueError, KeyError, TypeError) as e:
                 logger.error(f"Error calculating indicator {ind_id} ({ind_type}): {e}")
                 self.indicator_data[ind_id] = None
 
@@ -538,7 +538,7 @@ class MultiIndicatorEngine:
                 logger.warning(f"Unknown condition type: {condition}")
                 return False
 
-        except Exception as e:
+        except (KeyError, IndexError, TypeError) as e:
             logger.error(f"Error checking condition {condition} for indicator {indicator_id} at bar {bar_idx}: {e}")
             return False
 
@@ -734,7 +734,7 @@ class MultiIndicatorEngine:
                         out.iloc[i] = True
                 return out
 
-        except Exception as e:
+        except (KeyError, IndexError, TypeError) as e:
             logger.error(f"Error in get_condition_series {condition} for {indicator_id}: {e}")
             return pd.Series(False, index=idx)
 

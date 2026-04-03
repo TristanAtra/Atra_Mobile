@@ -117,8 +117,8 @@ class TestHasDataWarning:
     def test_has_data_logs_warning_on_client_exception(self, caplog) -> None:
         """has_data() must log a warning (not silently return False) when the client raises."""
         mock_client = MagicMock()
-        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.side_effect = (
-            RuntimeError("connection refused")
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.side_effect = RuntimeError(
+            "connection refused"
         )
 
         with patch("src.core.historical_store_supabase._client_once", return_value=mock_client):
@@ -128,8 +128,8 @@ class TestHasDataWarning:
                 result = has_data("AAPL", "1d")
 
         assert result is False
-        warning_messages = [r.message for r in caplog.records if r.levelno == logging.WARNING]
-        assert any("has_data" in m or "AAPL" in m for m in warning_messages)
+        error_messages = [r.message for r in caplog.records if r.levelno >= logging.WARNING]
+        assert any("has_data" in m or "AAPL" in m for m in error_messages)
 
     def test_has_data_returns_true_when_data_present(self) -> None:
         """has_data() returns True when the client returns rows."""

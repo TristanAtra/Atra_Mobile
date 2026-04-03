@@ -4,9 +4,13 @@ The Unified Dashboard (TradingView Engine Edition).
 UPDATED: Swapped Plotly for dash_tvlwc.
 """
 
+import logging
+
 import dash
 import dash_bootstrap_components as dbc
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 from dash import Input, Output, State, callback, dash_table, dcc, html
 
 from src.components import charts
@@ -267,8 +271,8 @@ def update_chart(n, show_ma, m1, m2, m3, show_zones, sens, sup_off, res_off, bt_
         try:
             df = pd.read_json(session_data, orient="split")
             df.index = pd.to_datetime(df.index)
-        except:
-            pass
+        except (ValueError, TypeError, KeyError) as e:
+            logger.warning("Failed to parse session data: %s", e)
 
     if df is None:
         return charts.create_main_chart(None, "No Data", ""), dash.no_update

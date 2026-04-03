@@ -218,9 +218,7 @@ class TestGenerateFullAnalysis:
         first_system, _first_user = mock_llm.chat.call_args_list[0][0]
         assert "## Scenarios" in first_system
 
-    def test_full_analysis_reasoning_falls_back_on_critique_failure(
-        self, ohlcv_df: pd.DataFrame
-    ) -> None:
+    def test_full_analysis_reasoning_falls_back_on_critique_failure(self, ohlcv_df: pd.DataFrame) -> None:
         import openai as openai_sdk
 
         mock_llm = MagicMock(spec=LLMClient)
@@ -434,9 +432,7 @@ class TestFullAnalysisEndpoint:
         assert response.status_code == 400
         assert "AI_REASONING_MODEL" in response.json()["detail"]
 
-    def test_reasoning_uses_reasoning_client_and_passes_model_mode(
-        self, ohlcv_df: pd.DataFrame
-    ) -> None:
+    def test_reasoning_uses_reasoning_client_and_passes_model_mode(self, ohlcv_df: pd.DataFrame) -> None:
         mock_llm = MagicMock(spec=LLMClient)
         mock_llm.chat.side_effect = ["draft", "crit", "final"]
 

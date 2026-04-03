@@ -298,9 +298,7 @@ def generate_full_analysis(
     if model_mode == "reasoning" and secondary_tf:
         secondary_df = shared_data_provider.get_data_stale_first(symbol, secondary_tf)
         if secondary_df is not None and not secondary_df.empty:
-            secondary_context = prepare_market_context(
-                secondary_df, symbol, secondary_tf, news_articles=[]
-            )
+            secondary_context = prepare_market_context(secondary_df, symbol, secondary_tf, news_articles=[])
             logger.debug(
                 "Secondary timeframe context fetched: %s %s (%d bars)",
                 symbol,

@@ -63,9 +63,7 @@ def _resolve_agent_llm(model_mode: AgentModelMode) -> tuple[Any, str, float]:
 
     api_key = settings.XAI_API_KEY
     if not api_key:
-        raise ValueError(
-            "Reasoning mode requires XAI_API_KEY or GROK_API_KEY to be set in the server environment."
-        )
+        raise ValueError("Reasoning mode requires XAI_API_KEY or GROK_API_KEY to be set in the server environment.")
     if not settings.AI_REASONING_MODEL:
         raise ValueError(
             "AI_REASONING_MODEL is not set. Set it to your xAI reasoning model id. "
@@ -104,9 +102,7 @@ def execute_agent(
     """
     client, model, temperature = _resolve_agent_llm(model_mode)
     agent_timeout = (
-        settings.AI_AGENT_REASONING_TIMEOUT_SECONDS
-        if model_mode == "reasoning"
-        else settings.AI_AGENT_TIMEOUT_SECONDS
+        settings.AI_AGENT_REASONING_TIMEOUT_SECONDS if model_mode == "reasoning" else settings.AI_AGENT_TIMEOUT_SECONDS
     )
 
     system_prompt = get_agent_prompt(profile=profile) if profile is not None else AGENT_SYSTEM_PROMPT

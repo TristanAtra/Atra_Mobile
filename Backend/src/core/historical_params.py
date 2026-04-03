@@ -44,11 +44,7 @@ def normalize_timeframe_for_optimal_strategies(timeframe: str) -> str:
 
 def _escape_like_fragment(value: str) -> str:
     """Escape SQL LIKE metacharacters (PostgreSQL default escape is backslash)."""
-    return (
-        value.replace("\\", "\\\\")
-        .replace("%", "\\%")
-        .replace("_", "\\_")
-    )
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def fetch_historical_strategy_parameters(
@@ -73,12 +69,7 @@ def fetch_historical_strategy_parameters(
     pattern = f"{_escape_like_fragment(sym)}\\_{_escape_like_fragment(tf)}\\_%"
 
     try:
-        result = (
-            client.table(TABLE_NAME)
-            .select("*")
-            .like("ticker", pattern)
-            .execute()
-        )
+        result = client.table(TABLE_NAME).select("*").like("ticker", pattern).execute()
     except APIError as exc:
         logger.warning(
             "Supabase query failed for historical strategy parameters (symbol=%s, timeframe=%s): %s",
