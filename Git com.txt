@@ -4,3 +4,9 @@ gh auth switch -u tche0159
 
 git config user.name "TristanAtra"
 git config user.email "your-tristanatra-email@example.com"
+
+One Rule to Follow
+After any PR is merged to main, any other agent with an open branch should rebase before merging:
+
+git fetch origin main
+git rebase origin/main
