@@ -14,10 +14,10 @@ interface Row {
 
 const ROWS: Row[] = [
   { feature: "Analyst AI with 8 purpose-built tools", atra: "yes", chatgpt: "no", algo: "no" },
-  { feature: "Real-time OHLCV via Polygon.io", atra: "yes", chatgpt: "no", algo: "yes" },
+  { feature: "Real-time OHLCV market data", atra: "yes", chatgpt: "no", algo: "yes" },
   { feature: "9 indicator types, computed on-demand", atra: "yes", chatgpt: "no", algo: "yes" },
   { feature: "Multi-indicator backtest engine", atra: "yes", chatgpt: "no", algo: "partial" },
-  { feature: "Reasoning mode (xAI/Grok)", atra: "yes", chatgpt: "no", algo: "no" },
+  { feature: "Advanced reasoning mode", atra: "yes", chatgpt: "no", algo: "no" },
   { feature: "Multi-turn conversational analysis", atra: "yes", chatgpt: "partial", algo: "no" },
   { feature: "Reads charts, not just text prompts", atra: "yes", chatgpt: "partial", algo: "no" },
   { feature: "Free tier available", atra: "yes", chatgpt: "yes", algo: "partial" },

@@ -16,7 +16,7 @@ const TIERS = [
       "Get started with AI analysis, real-time charting, and backtesting — no credit card required.",
     features: [
       "5 AI analyses per day",
-      "Standard AI mode (OpenAI)",
+      "Standard AI mode",
       "9 indicator types",
       "6 timeframes (1m to monthly)",
       "Basic single-indicator backtesting",
@@ -31,7 +31,7 @@ const TIERS = [
       "Unlimited AI with reasoning mode, multi-indicator backtesting, symbol scanning, and news.",
     features: [
       "Unlimited AI analyses",
-      "Reasoning mode (xAI/Grok) for deep research",
+      "Reasoning mode for deep research",
       "Multi-indicator backtest with AND/OR logic",
       "Symbol scanning across multiple tickers",
       "News integration in AI analysis",

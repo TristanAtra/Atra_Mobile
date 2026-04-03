@@ -7,11 +7,11 @@ interface Integration {
 }
 
 const INTEGRATIONS: Integration[] = [
-  { name: "Polygon.io", role: "Market Data" },
-  { name: "OpenAI", role: "AI Analysis" },
-  { name: "xAI / Grok", role: "Reasoning" },
-  { name: "Supabase", role: "Auth & Storage" },
-  { name: "Google", role: "Sign-In" },
+  { name: "Market Data", role: "Real-time OHLCV" },
+  { name: "AI Engine", role: "Standard + Reasoning" },
+  { name: "Auth", role: "JWT + OAuth" },
+  { name: "Storage", role: "Encrypted at Rest" },
+  { name: "Compute", role: "Low-Latency API" },
 ];
 
 export function IntegrationGrid() {

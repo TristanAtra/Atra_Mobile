@@ -25,11 +25,11 @@ const About = () => {
           <AnimatedSection className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6">
             <p className="text-sm font-semibold uppercase tracking-widest text-primary">About</p>
             <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Why we're building this.
+              Built for traders, by traders.
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
               The gap between a chatbot on a chart and a real analyst is the gap between a search
-              engine and an employee. Atra is building the platform that closes it.
+              engine and an employee. We're building the platform that closes it.
             </p>
           </AnimatedSection>
         </section>

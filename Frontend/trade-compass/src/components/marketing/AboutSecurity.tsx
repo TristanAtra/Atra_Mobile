@@ -11,9 +11,9 @@ interface TrustItem {
 const ITEMS: TrustItem[] = [
   {
     icon: ShieldCheck,
-    label: "Supabase Auth",
+    label: "Secure Auth",
     description:
-      "Industry-standard JWT authentication via Supabase. No trading credentials, brokerage connections, or API keys are ever stored.",
+      "Industry-standard JWT authentication. No trading credentials, brokerage connections, or API keys are ever stored.",
   },
   {
     icon: Lock,

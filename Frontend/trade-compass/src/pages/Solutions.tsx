@@ -46,7 +46,7 @@ const Solutions = () => {
           narrative="Ask a question in plain English. The AI queries live market data, runs 8 specialized tools, identifies support and resistance, backtests strategies, and writes a complete analysis — all in a single turn."
           capabilities={[
             "8 AI tools: market context, symbol scan, setup scoring, backtest, news, and more",
-            "Standard mode (OpenAI) for fast analysis; Reasoning mode (xAI/Grok) for deep research",
+            "Standard mode for fast analysis; Reasoning mode for deep research",
             "Multi-turn conversations — the AI remembers context within a session",
             "Automatic backtest with win rate, total return, and max drawdown",
             "Full written report with actionable trade signals",
@@ -58,12 +58,12 @@ const Solutions = () => {
           icon={LineChart}
           title="Real-Time Charting"
           subtitle="The AI's eyes on the market"
-          narrative="Every chart the AI analyzes is backed by live Polygon.io OHLCV data. The same 9 indicator types the AI uses are available to you — so you can see exactly what the AI sees."
+          narrative="Every chart the AI analyzes is backed by live OHLCV data. The same 9 indicator types the AI uses are available to you — so you can see exactly what the AI sees."
           capabilities={[
             "Interactive candlestick charts with zoom, pan, and crosshair",
             "9 indicator types: RSI, SMA, EMA, MACD, Bollinger Bands, ATR, Donchian, Williams %R, OBV",
             "Six timeframes: 1-minute to monthly",
-            "Live data from Polygon.io — no stale quotes",
+            "Live market data — no stale quotes",
             "Support and resistance levels detected automatically",
           ]}
           reversed

@@ -17,7 +17,7 @@ const PILLARS: Pillar[] = [
     description:
       "The AI reads real market data — price action, indicators, support/resistance — not just text. Every analysis is grounded in live OHLCV data fetched in real time.",
     bullets: [
-      "Candlestick data via Polygon.io across 6 timeframes",
+      "Live candlestick data across 6 timeframes",
       "9 indicator types computed on-demand",
       "Support/resistance detection built in",
     ],
@@ -51,7 +51,7 @@ const PILLARS: Pillar[] = [
       "The AI decides which tools to call, in what order, and what to prioritize — without hand-holding. You ask once. It works end-to-end.",
     bullets: [
       "Orchestrates multi-step analysis from a single prompt",
-      "Standard mode (GPT-4o) + Reasoning mode (xAI/Grok)",
+      "Standard mode for speed + Reasoning mode for depth",
       "No templates, no configuration required",
     ],
   },
