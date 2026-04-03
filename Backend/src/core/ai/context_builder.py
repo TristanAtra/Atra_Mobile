@@ -261,13 +261,8 @@ def _volume_analysis_section(df: pd.DataFrame) -> str:
     if avg_vol is not None and avg_vol > 0:
         relative_vol = (current_vol / avg_vol) * 100
         position = "above average" if relative_vol >= 100 else "below average"
-        lines.append(
-            f"Current Volume: {_fmt(current_vol, 0)} | "
-            f"20-bar Avg Volume: {_fmt(avg_vol, 0)}"
-        )
-        lines.append(
-            f"Relative Volume: {_fmt(relative_vol)}% of average | {position}"
-        )
+        lines.append(f"Current Volume: {_fmt(current_vol, 0)} | 20-bar Avg Volume: {_fmt(avg_vol, 0)}")
+        lines.append(f"Relative Volume: {_fmt(relative_vol)}% of average | {position}")
     else:
         lines.append(f"Current Volume: {_fmt(current_vol, 0)} | 20-bar Avg Volume: insufficient data")
 

@@ -297,7 +297,10 @@ class TestBacktestInputValidation:
                 {"id": "d1", "type": "donchian", "label": "DC", "params": {"dc_period": 20}},
             ],
             entry_rules={
-                "long": {"conditions": [{"id": "c1", "indicatorId": "e1", "condition": "ema_cross_up"}], "logic": "AND"},
+                "long": {
+                    "conditions": [{"id": "c1", "indicatorId": "e1", "condition": "ema_cross_up"}],
+                    "logic": "AND",
+                },
                 "short": {"conditions": [], "logic": "AND"},
             },
             exit_rules={

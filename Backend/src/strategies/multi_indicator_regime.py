@@ -27,9 +27,7 @@ def entry_rule_contains_regime_condition(rule: dict[str, Any] | None) -> bool:
     """True if any condition in the rule is a regime (level) type."""
     if not rule:
         return False
-    return any(
-        cond.get("condition") in REGIME_EDGE_CONDITIONS for cond in (rule.get("conditions") or [])
-    )
+    return any(cond.get("condition") in REGIME_EDGE_CONDITIONS for cond in (rule.get("conditions") or []))
 
 
 def regime_edge_mask(raw_mask: np.ndarray) -> np.ndarray:

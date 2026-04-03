@@ -139,9 +139,7 @@ class AITelemetry:
                 if r["has_all_sections"]:
                     analyze_compliant += 1
 
-        compliance_rate = (
-            (analyze_compliant / analyze_total * 100.0) if analyze_total else 0.0
-        )
+        compliance_rate = (analyze_compliant / analyze_total * 100.0) if analyze_total else 0.0
 
         return {
             "total_requests": total,

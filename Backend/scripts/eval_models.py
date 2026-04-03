@@ -103,9 +103,9 @@ def run_evaluation(
             continue
 
         context = prepare_market_context(df, symbol, "1d")
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"Symbol: {symbol} | Context length: {len(context)} chars")
-        print(f"{'='*60}")
+        print(f"{'=' * 60}")
 
         for model in models:
             print(f"\n  Model: {model}")
@@ -113,11 +113,13 @@ def run_evaluation(
                 output = call_model(client, model, system_prompt, context)
             except (openai.APIConnectionError, openai.APIError) as exc:
                 print(f"    ERROR: {exc}")
-                all_results.append({
-                    "symbol": symbol,
-                    "model": model,
-                    "error": str(exc),
-                })
+                all_results.append(
+                    {
+                        "symbol": symbol,
+                        "model": model,
+                        "error": str(exc),
+                    }
+                )
                 continue
 
             validation = validate_analysis(output, context)
@@ -197,9 +199,9 @@ def _print_summary(results: list[dict[str, object]], models: list[str]) -> None:
     """Print a human-readable comparison table to stdout."""
     summary = _build_summary(results, models)
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print("MODEL COMPARISON SUMMARY")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
     print(f"{'Model':<20} {'Score':>8} {'Halluc%':>10} {'Sections%':>12} {'Avg#':>8}")
     print("-" * 60)
     for model in models:
@@ -210,8 +212,8 @@ def _print_summary(results: list[dict[str, object]], models: list[str]) -> None:
         print(
             f"{model:<20} "
             f"{stats['avg_score']:>8.1f} "
-            f"{stats['hallucination_rate']*100:>9.1f}% "
-            f"{stats['section_compliance']*100:>11.1f}% "
+            f"{stats['hallucination_rate'] * 100:>9.1f}% "
+            f"{stats['section_compliance'] * 100:>11.1f}% "
             f"{stats['avg_number_density']:>8.1f}"
         )
 
@@ -241,11 +243,7 @@ def main() -> None:
     args = parser.parse_args()
 
     models = [m.strip() for m in args.models.split(",") if m.strip()]
-    symbols = (
-        [s.strip() for s in args.symbols.split(",") if s.strip()]
-        if args.symbols
-        else discover_symbols()
-    )
+    symbols = [s.strip() for s in args.symbols.split(",") if s.strip()] if args.symbols else discover_symbols()
 
     print(f"Models:  {models}")
     print(f"Symbols: {symbols}")

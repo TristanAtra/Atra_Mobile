@@ -165,17 +165,19 @@ def run_comparison(
         variant_md_path = run_dir / f"{key}.md"
         variant_md_path.write_text(response_text, encoding="utf-8")
 
-        results.append({
-            "key": key,
-            "label": label,
-            "is_baseline": is_baseline,
-            "system_prompt_chars": len(system_prompt),
-            "system_prompt_words": len(system_prompt.split()),
-            "response_chars": len(response_text),
-            "response_words": len(response_text.split()),
-            "latency_seconds": round(latency, 2),
-            "response_file": f"{key}.md",
-        })
+        results.append(
+            {
+                "key": key,
+                "label": label,
+                "is_baseline": is_baseline,
+                "system_prompt_chars": len(system_prompt),
+                "system_prompt_words": len(system_prompt.split()),
+                "response_chars": len(response_text),
+                "response_words": len(response_text.split()),
+                "latency_seconds": round(latency, 2),
+                "response_file": f"{key}.md",
+            }
+        )
 
     comparison_md = _build_comparison_md(config_name, prompt_type, results, run_dir)
     md_path = run_dir / "comparison.md"

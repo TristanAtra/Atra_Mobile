@@ -34,8 +34,8 @@ def _init_supabase_client():
 
         client = create_client(url, key)
         return client
-    except Exception as exc:
-        logger.warning("Supabase client not available for analytics: %s", exc)
+    except Exception:
+        logger.warning("Supabase client not available for analytics", exc_info=True)
         return None
 
 
@@ -84,8 +84,8 @@ def _insert_api_request_log(row: dict[str, Any]) -> None:
         return
     try:
         _supabase_client.table("api_request_log").insert(row).execute()
-    except Exception as exc:
-        logger.warning("API analytics insert failed: %s", exc)
+    except Exception:
+        logger.exception("API analytics insert failed")
 
 
 # ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ class ApiAnalyticsMiddleware(BaseHTTPMiddleware):
 
         try:
             asyncio.get_event_loop().run_in_executor(None, _insert_api_request_log, row)
-        except Exception as exc:
+        except RuntimeError as exc:
             logger.warning("API analytics schedule failed: %s", exc)
 
         return response

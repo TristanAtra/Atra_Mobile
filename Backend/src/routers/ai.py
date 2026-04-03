@@ -41,17 +41,13 @@ def _init_supabase_client():
     url = getattr(settings, "SUPABASE_URL", "") or ""
     key = getattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "") or ""
     if not url or not key:
-        logger.warning(
-            "AI question logging disabled: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set"
-        )
+        logger.warning("AI question logging disabled: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set")
         return None
     try:
         from supabase import create_client
 
         client = create_client(url, key)
-        logger.info(
-            "AI question logging Supabase client initialized (URL=%s...)", url[:30]
-        )
+        logger.info("AI question logging Supabase client initialized (URL=%s...)", url[:30])
         return client
     except Exception as exc:
         logger.warning("Supabase client not available for AI logging: %s", exc)
@@ -247,11 +243,7 @@ def ai_full_analysis(request: FullAnalysisRequest, http_request: Request) -> Ful
             )
 
     try:
-        llm = (
-            create_reasoning_llm_client()
-            if request.model_mode == "reasoning"
-            else create_llm_client()
-        )
+        llm = create_reasoning_llm_client() if request.model_mode == "reasoning" else create_llm_client()
     except ValueError as exc:
         logger.error("Failed to create LLM client: %s", exc)
         raise HTTPException(status_code=503, detail="AI service is not configured") from exc

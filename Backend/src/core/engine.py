@@ -5,6 +5,7 @@ UPDATED: Restored Trailing Stop Logic.
 """
 
 import logging
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -14,11 +15,16 @@ logger = logging.getLogger(__name__)
 
 
 class StrategyEngine:
-    def __init__(self, df, symbol="USDJPY"):
+    def __init__(self, df: pd.DataFrame, symbol: str = "USDJPY") -> None:
         self.df = df
         self.symbol = symbol.upper()
 
-    def run_optimization(self, strategy_func, param_grid, initial_capital=10000):
+    def run_optimization(
+        self,
+        strategy_func: Callable[[pd.DataFrame, dict], pd.DataFrame],
+        param_grid: dict,
+        initial_capital: float = 10000,
+    ) -> tuple[dict, pd.DataFrame]:
         best_result = None
         best_score = -999
         results_summary = []
@@ -52,7 +58,12 @@ class StrategyEngine:
 
         return best_result, pd.DataFrame(results_summary)
 
-    def backtest_single_run(self, strategy_func, params, capital):
+    def backtest_single_run(
+        self,
+        strategy_func: Callable[[pd.DataFrame, dict], pd.DataFrame],
+        params: dict,
+        capital: float,
+    ) -> dict:
         # 1. Get Vectorized Signals first
         signals = strategy_func(self.df, params)
 
@@ -76,8 +87,8 @@ class StrategyEngine:
         asset_type = params.get("asset_type", "FOREX")
 
         # Trailing Params
-        trail_active_pct = params.get("trail_active", None)
-        trail_callback_pct = params.get("trail_callback", None)
+        trail_active_pct = params.get("trail_active")
+        trail_callback_pct = params.get("trail_callback")
 
         if asset_type == "STOCK":
             trade_units = lot_size
@@ -205,7 +216,7 @@ class StrategyEngine:
 
         return self._calculate_stats(trades, balance, capital, max_drawdown)
 
-    def _calculate_stats(self, trades, balance, capital, max_drawdown):
+    def _calculate_stats(self, trades: list[dict], balance: float, capital: float, max_drawdown: float) -> dict:
         df_res = pd.DataFrame(trades)
         profit = balance - capital
         ret = (profit / capital) * 100

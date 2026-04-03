@@ -198,7 +198,10 @@ class TestToolRunMultiIndicatorBacktest:
                 {"id": "bad", "type": "not_a_real_type", "label": "X", "params": {}},
             ],
             entry_rules={
-                "long": {"conditions": [{"id": "c1", "indicatorId": "bad", "condition": "ma_cross_up"}], "logic": "AND"},
+                "long": {
+                    "conditions": [{"id": "c1", "indicatorId": "bad", "condition": "ma_cross_up"}],
+                    "logic": "AND",
+                },
                 "short": {"conditions": [], "logic": "AND"},
             },
             exit_rules={"tp": 2.0, "sl": 1.0},
