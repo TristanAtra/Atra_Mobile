@@ -49,10 +49,10 @@ const Solutions = () => {
           icon={LineChart}
           title="Real-Time Charting"
           subtitle="The AI's eyes on the market"
-          narrative="Every chart the AI analyzes is backed by live OHLCV data. The same 9 indicator types the AI uses are available to you — so you can see exactly what the AI sees."
+          narrative="Every chart the AI analyzes is backed by live OHLCV data. The same indicator types the AI uses are available to you — so you can see exactly what the AI sees."
           capabilities={[
             "Interactive candlestick charts with zoom, pan, and crosshair",
-            "9 indicator types: RSI, SMA, EMA, MACD, Bollinger Bands, ATR, Donchian, Williams %R, OBV",
+            "Technical indicators: RSI, SMA, MACD, and more",
             "Six timeframes: 1-minute to monthly",
             "Live market data — no stale quotes",
             "Support and resistance levels detected automatically",
@@ -67,7 +67,7 @@ const Solutions = () => {
           narrative="The AI uses the same backtest engine you do. Run multi-indicator strategies with AND/OR logic against real historical OHLCV data. See every trade, every signal, every result."
           capabilities={[
             "Multi-indicator backtest engine with AND/OR condition logic",
-            "10 indicator types supported in the backtest engine",
+            "Technical indicator types supported in the backtest engine",
             "Full trade log with entry/exit timestamps and P&L",
             "Win rate, total return, max drawdown, and Sharpe ratio",
             "Compare multiple strategies side by side",
