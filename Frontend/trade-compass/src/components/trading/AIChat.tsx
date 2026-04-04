@@ -7,6 +7,7 @@ import {
   CandlestickChart,
   Compass,
   FileText,
+  History,
   Loader2,
   RotateCcw,
   Send,
@@ -23,15 +24,18 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics";
 import { useAIConversation } from "@/hooks/useAIConversation";
+import { useFullAnalysis } from "@/hooks/useFullAnalysis";
 import { BacktestResultCard } from "@/components/trading/ai/BacktestResultCard";
 import { ToolCallCard } from "@/components/trading/ai/ToolCallCard";
 import { AnalystCapabilities } from "@/components/trading/ai/AnalystCapabilities";
 import { ComingSoonBanner } from "@/components/trading/ai/ComingSoonBanner";
+import { ConversationHistory } from "@/components/trading/ai/ConversationHistory";
 import type {
   AgentModelMode,
   AIStrategyConfig,
@@ -41,7 +45,7 @@ import type {
 } from "@/types/ai";
 import type { BacktestResult, IndicatorConfig, MultiIndicatorType } from "@/types/trading";
 import type { UserProfile } from "@/types/userProfile";
-import type { FullAnalysisResponse } from "@/hooks/useFullAnalysis";
+import type { SavedSymbol } from "@/types/userAppState";
 import { mapToolCallToRules } from "@/utils/aiStrategyMapping";
 
 interface AIChatProps {
@@ -51,9 +55,9 @@ interface AIChatProps {
   timeframe: string;
   onApplyStrategy?: (config: AIStrategyConfig) => void;
   userProfile?: UserProfile | null;
-  onRunFullAnalysis?: (modelMode: AgentModelMode) => void;
-  fullAnalysisResult?: FullAnalysisResponse | null;
-  isFullAnalysisLoading?: boolean;
+  savedSymbols?: SavedSymbol[];
+  loginGreeting?: string | null;
+  isGreetingLoading?: boolean;
 }
 
 interface QuickAction {
@@ -61,24 +65,31 @@ interface QuickAction {
   goal: string;
 }
 
-const INITIAL_ACTIONS: QuickAction[] = [
-  {
-    label: "Run a full market read",
-    goal: "Analyze the current chart and give me your full assessment",
-  },
-  {
-    label: "Find a strategy for this setup",
-    goal: "Suggest a trading strategy based on current market conditions",
-  },
-  {
-    label: "Test multiple approaches",
-    goal: "Compare different strategies and tell me which performs best",
-  },
-  {
-    label: "Scan for setups",
-    goal: "Scan my watchlist symbols and tell me which ones have the most interesting setups right now",
-  },
-];
+function getInitialActions(watchlistSymbols: string[]): QuickAction[] {
+  const scanGoal =
+    watchlistSymbols.length > 0
+      ? `Scan these symbols and tell me which have the most interesting setups: ${watchlistSymbols.join(", ")}`
+      : "Scan SPY, QQQ, DIA, IWM, AAPL, MSFT, TSLA, GOOGL and tell me which have the most interesting setups";
+
+  return [
+    {
+      label: "Run a full market read",
+      goal: "Analyze the current chart and give me your full assessment",
+    },
+    {
+      label: "Find a strategy for this setup",
+      goal: "Suggest a trading strategy based on current market conditions",
+    },
+    {
+      label: "Test multiple approaches",
+      goal: "Compare different strategies and tell me which performs best",
+    },
+    {
+      label: "Scan for setups",
+      goal: scanGoal,
+    },
+  ];
+}
 
 const WELCOME_ASSISTANT_COPY =
   "I'm your market analyst. I can read charts, run backtests, score setups, and compare strategies. Pick a shortcut below or ask me anything.";
@@ -235,12 +246,10 @@ function FullAnalysisInline({
   result,
   isLoading,
   modelMode,
-  onRunFullAnalysis,
 }: {
-  result: FullAnalysisResponse | null;
+  result: { symbol: string; timeframe: string; analysis: string } | null;
   isLoading: boolean;
   modelMode: AgentModelMode;
-  onRunFullAnalysis?: (modelMode: AgentModelMode) => void;
 }) {
   if (isLoading) {
     return (
@@ -349,16 +358,6 @@ function FullAnalysisInline({
           </div>
         );
       })}
-
-      {onRunFullAnalysis && (
-        <button
-          type="button"
-          onClick={() => onRunFullAnalysis?.(modelMode)}
-          className="text-xs text-primary/80 underline-offset-2 hover:text-primary hover:underline"
-        >
-          Re-run analysis
-        </button>
-      )}
     </div>
   );
 }
@@ -388,10 +387,12 @@ function LoadingIndicator() {
 
 function MessageBubble({
   message,
+  modelMode,
   onApplyStrategy,
   onFeedback,
 }: {
   message: ChatMessage;
+  modelMode: AgentModelMode;
   onApplyStrategy?: (config: AIStrategyConfig) => void;
   onFeedback?: (logId: string, rating: boolean) => void;
 }) {
@@ -409,6 +410,17 @@ function MessageBubble({
 
   if (message.isLoading) {
     return <LoadingIndicator />;
+  }
+
+  // Full analysis messages render with the structured section layout
+  if (message.messageType === "full_analysis") {
+    return (
+      <FullAnalysisInline
+        result={{ symbol: "", timeframe: "", analysis: message.content }}
+        isLoading={false}
+        modelMode={modelMode}
+      />
+    );
   }
 
   const handleThumb = (rating: boolean) => {
@@ -569,6 +581,38 @@ function MessageBubble({
   );
 }
 
+/**
+ * Extract the symbols actually analyzed in the most recent assistant message.
+ * Sources (priority): tool call arguments > full analysis user message > empty.
+ */
+function extractAnalyzedSymbols(msgs: ChatMessage[]): string[] {
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const msg = msgs[i];
+    if (msg.role !== "assistant" || msg.isLoading) continue;
+
+    if (msg.toolCalls && msg.toolCalls.length > 0) {
+      const symbols = new Set<string>();
+      for (const tc of msg.toolCalls) {
+        const args = tc.arguments;
+        if (typeof args.symbol === "string") symbols.add(args.symbol.toUpperCase());
+        if (Array.isArray(args.symbols)) {
+          for (const s of args.symbols) {
+            if (typeof s === "string") symbols.add(s.toUpperCase());
+          }
+        }
+      }
+      if (symbols.size > 0) return Array.from(symbols);
+    }
+
+    if (msg.messageType === "full_analysis" && i > 0) {
+      const userMsg = msgs[i - 1];
+      const match = userMsg?.content?.match(/full analysis for (\S+)/i);
+      if (match) return [match[1].toUpperCase()];
+    }
+  }
+  return [];
+}
+
 export function AIChat({
   isOpen,
   onOpenChange,
@@ -576,21 +620,29 @@ export function AIChat({
   timeframe,
   onApplyStrategy,
   userProfile,
-  onRunFullAnalysis,
-  fullAnalysisResult,
-  isFullAnalysisLoading,
+  savedSymbols,
+  loginGreeting,
+  isGreetingLoading,
 }: AIChatProps) {
   const {
     messages,
     isLoading,
     error,
     modelMode,
+    conversationId,
+    conversations,
     setModelMode,
     sendMessage,
     clearConversation,
     sendFeedback,
+    sendFullAnalysis,
+    loadConversation,
+    refreshConversations,
+    deleteConversation,
   } = useAIConversation(symbol, timeframe, userProfile);
+  const fullAnalysisMutation = useFullAnalysis();
   const [input, setInput] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to bottom when new messages arrive
@@ -628,15 +680,35 @@ export function AIChat({
 
   const hasMessages = messages.length > 0;
 
+  const analyzedSymbols = useMemo(() => extractAnalyzedSymbols(messages), [messages]);
+
+  const contextDisplay = useMemo(() => {
+    if (!hasMessages || analyzedSymbols.length === 0) {
+      return { label: "Default context", symbols: [symbol], timeframe, isDefault: true };
+    }
+    if (analyzedSymbols.length === 1 && analyzedSymbols[0] === symbol.toUpperCase()) {
+      return { label: "Analyzing", symbols: [symbol], timeframe, isDefault: false };
+    }
+    if (analyzedSymbols.length === 1) {
+      return { label: "Analyzing", symbols: analyzedSymbols, timeframe, isDefault: false };
+    }
+    return { label: "Scanning", symbols: analyzedSymbols, timeframe, isDefault: false };
+  }, [hasMessages, analyzedSymbols, symbol, timeframe]);
+
   const hasBacktestResults = messages.some(
     (m) => m.backtestResults && m.backtestResults.length > 0,
   );
 
+  const initialActions = useMemo(
+    () => getInitialActions((savedSymbols ?? []).map((s) => s.symbol)),
+    [savedSymbols],
+  );
+
   const quickActions = useMemo<QuickAction[]>(() => {
-    if (!hasMessages) return INITIAL_ACTIONS;
+    if (!hasMessages) return initialActions;
     if (hasBacktestResults) return FOLLOWUP_ACTIONS;
-    return [...FOLLOWUP_ACTIONS.slice(0, 1), ...INITIAL_ACTIONS.slice(1)];
-  }, [hasMessages, hasBacktestResults]);
+    return [...FOLLOWUP_ACTIONS.slice(0, 1), ...initialActions.slice(1)];
+  }, [hasMessages, hasBacktestResults, initialActions]);
 
   const lastUserGoal = useMemo(() => {
     const userMsgs = messages.filter((m) => m.role === "user");
@@ -659,23 +731,64 @@ export function AIChat({
           Analyst
         </div>
         <div className="flex items-center gap-1">
-          {onRunFullAnalysis && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1 px-2 text-xs"
-              onClick={() => onRunFullAnalysis?.(modelMode)}
-              disabled={isFullAnalysisLoading}
-              title="Run full 6-section analysis"
-            >
-              {isFullAnalysisLoading ? (
-                <Loader2 className="h-3 w-3 animate-spin text-primary" />
-              ) : (
-                <FileText className="h-3 w-3 text-primary" />
-              )}
-              <span>Full Analysis</span>
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => {
+              track("ai_full_analysis_started", { symbol, timeframe, model_mode: modelMode });
+              fullAnalysisMutation.mutate(
+                {
+                  symbol,
+                  timeframe,
+                  user_profile: userProfile ?? undefined,
+                  model_mode: modelMode,
+                },
+                {
+                  onSuccess: (result) => sendFullAnalysis(result),
+                },
+              );
+            }}
+            disabled={fullAnalysisMutation.isPending}
+            title="Run full 6-section analysis"
+          >
+            {fullAnalysisMutation.isPending ? (
+              <Loader2 className="h-3 w-3 animate-spin text-primary" />
+            ) : (
+              <FileText className="h-3 w-3 text-primary" />
+            )}
+            <span>Full Analysis</span>
+          </Button>
+          <Popover
+            open={historyOpen}
+            onOpenChange={(open) => {
+              setHistoryOpen(open);
+              if (open) refreshConversations();
+            }}
+          >
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0"
+                title="Conversation history"
+                aria-label="Conversation history"
+              >
+                <History className="h-3 w-3 text-muted-foreground" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 p-0">
+              <ConversationHistory
+                conversations={conversations}
+                currentId={conversationId}
+                onSelect={(id) => {
+                  loadConversation(id);
+                  setHistoryOpen(false);
+                }}
+                onDelete={deleteConversation}
+              />
+            </PopoverContent>
+          </Popover>
           {hasMessages && (
             <Button
               variant="ghost"
@@ -698,12 +811,38 @@ export function AIChat({
         </div>
       </div>
 
-      {/* Chart context */}
+      {/* Context bar — reflects what the analyst is actually analyzing */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border/50 px-4 py-2">
-        <p className="text-xs text-muted-foreground">Chart context:</p>
-        <p className="font-mono text-sm font-semibold text-foreground">{symbol}</p>
-        <p className="text-xs text-muted-foreground">{timeframe.toUpperCase()}</p>
-        <p className="text-xs text-muted-foreground/70">· Ask about any symbol</p>
+        <p className="text-xs text-muted-foreground">{contextDisplay.label}:</p>
+        <div className="flex items-center gap-1.5">
+          {contextDisplay.symbols.length <= 4 ? (
+            contextDisplay.symbols.map((sym) => (
+              <span
+                key={sym}
+                className={cn(
+                  "font-mono text-sm font-semibold",
+                  sym === symbol.toUpperCase() ? "text-foreground" : "text-primary",
+                )}
+              >
+                {sym}
+              </span>
+            ))
+          ) : (
+            <>
+              {contextDisplay.symbols.slice(0, 3).map((sym) => (
+                <span key={sym} className="font-mono text-sm font-semibold text-primary">
+                  {sym}
+                </span>
+              ))}
+              <span className="text-xs text-muted-foreground">
+                +{contextDisplay.symbols.length - 3} more
+              </span>
+            </>
+          )}
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {contextDisplay.timeframe.toUpperCase()}
+        </span>
       </div>
 
       {/* Message area */}
@@ -717,9 +856,50 @@ export function AIChat({
                   {WELCOME_ASSISTANT_COPY}
                 </p>
               </div>
+              {isGreetingLoading ? (
+                <div className="max-w-[95%] rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2.5">
+                  <div className="mb-1.5 flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 animate-pulse text-primary" />
+                    <span className="text-xs font-medium text-primary">Market Update</span>
+                  </div>
+                  <p className="animate-pulse text-xs text-muted-foreground">
+                    Loading market update…
+                  </p>
+                </div>
+              ) : loginGreeting ? (
+                <div className="max-w-[95%] rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2.5">
+                  <div className="mb-1.5 flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-primary" />
+                    <span className="text-xs font-medium text-primary">Market Update</span>
+                  </div>
+                  <div className="prose-ai text-sm leading-relaxed text-foreground/90">
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        p: ({ children }) => <p className="mb-1.5 last:mb-0">{children}</p>,
+                        strong: ({ children }) => (
+                          <strong className="font-semibold text-foreground">{children}</strong>
+                        ),
+                      }}
+                    >
+                      {loginGreeting}
+                    </ReactMarkdown>
+                  </div>
+                </div>
+              ) : !savedSymbols?.length ? (
+                <div className="max-w-[95%] rounded-lg border border-border/40 bg-card/40 px-3.5 py-2.5">
+                  <div className="mb-1 flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-xs font-medium text-muted-foreground">Market Update</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Save symbols to your watchlist to get a daily market briefing.
+                  </p>
+                </div>
+              ) : null}
               <AnalystCapabilities />
               <div className="flex flex-wrap gap-1.5">
-                {INITIAL_ACTIONS.map((action) => (
+                {initialActions.map((action) => (
                   <Button
                     key={action.label}
                     variant="outline"
@@ -735,14 +915,9 @@ export function AIChat({
             </div>
           )}
 
-          {/* Full Analysis inline result */}
-          {(fullAnalysisResult || isFullAnalysisLoading) && (
-            <FullAnalysisInline
-              result={fullAnalysisResult ?? null}
-              isLoading={isFullAnalysisLoading ?? false}
-              modelMode={modelMode}
-              onRunFullAnalysis={onRunFullAnalysis}
-            />
+          {/* Full Analysis loading indicator (before it becomes a message) */}
+          {fullAnalysisMutation.isPending && (
+            <FullAnalysisInline result={null} isLoading={true} modelMode={modelMode} />
           )}
 
           {/* Messages */}
@@ -750,6 +925,7 @@ export function AIChat({
             <MessageBubble
               key={msg.id}
               message={msg}
+              modelMode={modelMode}
               onApplyStrategy={onApplyStrategy}
               onFeedback={sendFeedback}
             />

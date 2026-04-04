@@ -111,3 +111,78 @@ class AgentResponse(BaseModel):
     backtest_results: list[BacktestResultSummary] = Field(default_factory=list)
     iterations: int = 0
     log_id: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Conversation persistence models
+# ---------------------------------------------------------------------------
+
+
+class CreateConversationRequest(BaseModel):
+    """Create a new conversation thread."""
+
+    title: str = "New conversation"
+    symbol: str | None = None
+    timeframe: str | None = None
+    model_mode: AgentModelMode = "standard"
+
+
+class UpdateConversationRequest(BaseModel):
+    """Partial update for a conversation (e.g. title rename)."""
+
+    title: str | None = None
+    symbol: str | None = None
+    timeframe: str | None = None
+
+
+class ConversationSummary(BaseModel):
+    """Lightweight conversation for list views."""
+
+    id: str
+    title: str
+    symbol: str | None = None
+    timeframe: str | None = None
+    model_mode: AgentModelMode
+    created_at: str
+    updated_at: str
+
+
+class SaveMessageRequest(BaseModel):
+    """Persist a single message to a conversation."""
+
+    role: Literal["user", "assistant"]
+    content: str
+    message_type: str = Field(default="chat", pattern=r"^(chat|full_analysis)$")
+    sequence: int = Field(..., ge=1)
+    tool_calls: list[AgentToolCallInfo] | None = None
+    backtest_results: list[BacktestResultSummary] | None = None
+    iterations: int | None = None
+    log_id: str | None = None
+
+
+class PersistedMessage(BaseModel):
+    """A message loaded from the database."""
+
+    id: str
+    role: Literal["user", "assistant"]
+    content: str
+    message_type: str
+    sequence: int
+    tool_calls: list[dict[str, Any]] | None = None
+    backtest_results: list[dict[str, Any]] | None = None
+    iterations: int | None = None
+    log_id: str | None = None
+    created_at: str
+
+
+class ConversationDetail(BaseModel):
+    """Full conversation with messages."""
+
+    id: str
+    title: str
+    symbol: str | None = None
+    timeframe: str | None = None
+    model_mode: AgentModelMode
+    created_at: str
+    updated_at: str
+    messages: list[PersistedMessage]

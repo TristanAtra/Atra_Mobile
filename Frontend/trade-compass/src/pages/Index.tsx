@@ -112,16 +112,9 @@ const Index = () => {
       timeframe={state.timeframe}
       onApplyStrategy={state.handleAIApplyStrategy}
       userProfile={state.userProfile}
-      onRunFullAnalysis={(modelMode) =>
-        state.fullAnalysisMutation.mutate({
-          symbol: state.symbol,
-          timeframe: state.timeframe,
-          user_profile: state.userProfile ?? undefined,
-          model_mode: modelMode,
-        })
-      }
-      fullAnalysisResult={state.fullAnalysisMutation.data ?? null}
-      isFullAnalysisLoading={state.fullAnalysisMutation.isPending}
+      savedSymbols={state.savedSymbols}
+      loginGreeting={state.loginGreeting}
+      isGreetingLoading={state.isGreetingLoading}
     />
   );
 
@@ -223,6 +216,7 @@ const Index = () => {
       onSymbolChange={state.handleSymbolChange}
       onAddCurrentSymbol={state.handleAddCurrentSymbol}
       onRemoveSymbol={state.handleRemoveSymbol}
+      onAddSymbol={state.handleAddSymbol}
     />
   );
 

@@ -8,11 +8,11 @@ export function AboutMission() {
         <AnimatedSection className="flex-1">
           <blockquote className="border-l-2 border-primary/40 pl-6">
             <p className="text-2xl font-bold leading-snug tracking-tight text-foreground sm:text-3xl md:text-4xl">
-              The first platform built
+              A platform built
               <br />
-              for the AI to be
+              for the AI to do
               <br />
-              the trader.
+              the work.
             </p>
           </blockquote>
         </AnimatedSection>

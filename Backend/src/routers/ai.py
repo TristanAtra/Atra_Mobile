@@ -17,6 +17,7 @@ from src.core.ai.analyst import (
     analyze_chart,
     ask_chart_question,
     generate_full_analysis,
+    generate_greeting,
     is_finance_related_question,
     out_of_scope_message,
     run_agent,
@@ -379,6 +380,57 @@ def ai_agent(request: AgentRequest, http_request: Request) -> AgentResponse:
         result.log_id = log_id
 
     return result
+
+
+# ---------------------------------------------------------------------------
+# /ai/greeting
+# ---------------------------------------------------------------------------
+
+
+class GreetingRequest(BaseModel):
+    watchlist_symbols: list[str] = Field(..., min_length=1, max_length=10)
+    timeframe: str = "1d"
+    user_profile: UserProfile | None = None
+
+
+class GreetingResponse(BaseModel):
+    greeting: str
+    symbols_scanned: list[str]
+
+
+@router.post("/ai/greeting", response_model=GreetingResponse)
+def ai_greeting(request: GreetingRequest) -> GreetingResponse:
+    """Generate a brief market greeting for the user's watchlist."""
+    if not settings.AI_ENABLED:
+        raise HTTPException(status_code=503, detail="AI features are disabled")
+
+    try:
+        llm = create_llm_client()
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail="AI service is not configured") from exc
+
+    try:
+        greeting_text = generate_greeting(
+            watchlist_symbols=request.watchlist_symbols,
+            timeframe=request.timeframe,
+            llm=llm,
+            profile=request.user_profile,
+        )
+    except (
+        openai.APIConnectionError,
+        openai.RateLimitError,
+        openai.APIError,
+    ) as exc:
+        logger.error("LLM API error during greeting generation: %s", exc)
+        raise HTTPException(status_code=502, detail="AI service temporarily unavailable") from exc
+    except Exception as exc:
+        logger.exception("Greeting generation failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Failed to generate greeting") from exc
+
+    return GreetingResponse(
+        greeting=greeting_text,
+        symbols_scanned=request.watchlist_symbols,
+    )
 
 
 # ---------------------------------------------------------------------------

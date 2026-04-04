@@ -22,6 +22,7 @@ class UserProfile(BaseModel):
     trading_style: TradingStyle | None = None
     risk_tolerance: RiskTolerance | None = None
     preferred_markets: list[str] | None = None
+    watchlist_symbols: list[str] | None = None
     communication_tone: CommunicationTone | None = None
 
 

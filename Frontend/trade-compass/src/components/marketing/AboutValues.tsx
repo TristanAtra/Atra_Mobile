@@ -1,6 +1,6 @@
 import { AnimatedSection } from "./AnimatedSection";
 import { SectionHeading } from "./SectionHeading";
-import { Eye, Zap, BrainCircuit, Bot, ShieldCheck } from "lucide-react";
+import { Eye, Wrench, BrainCircuit, ShieldCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 interface Value {
@@ -12,33 +12,27 @@ interface Value {
 const VALUES: Value[] = [
   {
     icon: Eye,
-    title: "Perception",
+    title: "Market Perception",
     description:
-      "The AI reads real market data — price action, indicators, support/resistance — not just text. Every analysis is grounded in live OHLCV data. The AI sees the chart.",
+      "The AI pulls live price data, runs indicators, and finds key levels. Every analysis starts with real numbers, not guesswork.",
   },
   {
-    icon: Zap,
-    title: "Action",
+    icon: Wrench,
+    title: "Autonomous Execution",
     description:
-      "8 purpose-built tools give the AI hands: scanning symbols, scoring setups, running backtests, comparing strategies. Not generating text about trading — doing the work.",
+      "Backtests, scans, scores, compares — the AI has tools that do what an analyst would do manually. It picks the right tool for your question.",
   },
   {
     icon: BrainCircuit,
-    title: "Memory",
+    title: "Adaptive Memory",
     description:
-      "Your trading profile and preferences persist across sessions. Multi-turn conversations let you drill down without restating context. The AI gets better at your style over time.",
-  },
-  {
-    icon: Bot,
-    title: "Autonomy",
-    description:
-      "The AI decides which tools to call, in what order, and what to prioritize — from a single question. You supervise. It works. That's the model we're building toward.",
+      "Your risk profile and trading preferences shape every response. Follow-up questions build on what was already discussed.",
   },
   {
     icon: ShieldCheck,
-    title: "Transparency",
+    title: "Full Transparency",
     description:
-      "No black-box models. You see every tool call, every data point, every step in the reasoning chain. The AI shows its work so you can verify before acting.",
+      "You see every tool it called, every data point it used, and how it reached its conclusion. Nothing is hidden.",
   },
 ];
 
@@ -46,7 +40,10 @@ export function AboutValues() {
   return (
     <section className="py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading label="Principles" title="The five layers we build around." />
+        <SectionHeading
+          label="Principles"
+          title="Built for the AI to work, not just answer questions."
+        />
 
         <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2">
           {VALUES.map((value, i) => (

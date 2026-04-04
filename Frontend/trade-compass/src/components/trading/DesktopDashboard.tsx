@@ -1,8 +1,7 @@
-import { LayoutList, LogOut, Sparkles, User } from "lucide-react";
+import { LayoutList, LogOut, Sparkles, User, X } from "lucide-react";
 import { AtraLogo } from "@/components/AtraLogo";
 import { ControlBar } from "@/components/trading/ControlBar";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ChartLoadingOverlay } from "@/components/ui/chart-loading-overlay";
 import { OnboardingModal } from "@/components/trading/OnboardingModal";
 import { cn } from "@/lib/utils";
@@ -87,7 +86,7 @@ export function DesktopDashboard({
             className="h-7 gap-1.5 px-2 text-xs"
           >
             <LayoutList className="h-3.5 w-3.5 text-primary" />
-            <span>Symbol</span>
+            <span>Watchlist</span>
           </Button>
         </div>
 
@@ -130,6 +129,29 @@ export function DesktopDashboard({
 
       {/* ── Desktop Main content ─────────────────────────────────── */}
       <div className="flex min-h-0 flex-1">
+        {/* Watchlist — inline column */}
+        <div
+          className={cn(
+            "h-full flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out",
+            isSymbolPanelOpen ? "w-44" : "w-0",
+          )}
+        >
+          <div className="flex h-full w-44 flex-col border-r border-border/50 bg-background">
+            <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-3 py-2.5">
+              <span className="text-sm font-medium">Watchlist</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-5 w-5 p-0 text-muted-foreground hover:text-foreground"
+                onClick={() => onSymbolPanelOpenChange(false)}
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+            {symbolPanelContent}
+          </div>
+        </div>
+
         {/* AI panel — inline column */}
         <div
           className={cn(
@@ -168,21 +190,6 @@ export function DesktopDashboard({
           {strategyLabElement}
         </div>
       </div>
-
-      {/* Symbol Panel (left-side sheet) */}
-      <Sheet open={isSymbolPanelOpen} onOpenChange={onSymbolPanelOpenChange} modal={false}>
-        <SheetContent
-          side="left"
-          className="flex w-44 max-w-[11rem] flex-col border-r border-border/50 bg-background p-0"
-          overlayClassName="pointer-events-none"
-          onInteractOutside={(e) => e.preventDefault()}
-        >
-          <SheetHeader className="shrink-0 items-center gap-2 border-b border-border/50 px-3 py-2.5 pr-10 text-left">
-            <SheetTitle className="text-sm font-medium">Symbols</SheetTitle>
-          </SheetHeader>
-          {symbolPanelContent}
-        </SheetContent>
-      </Sheet>
 
       <OnboardingModal
         open={isOnboardingOpen}

@@ -20,6 +20,8 @@ from src.core.ai.executor import execute_agent
 from src.core.ai.llm_client import LLMClient
 from src.core.ai.prompts import (
     CLASSIFICATION_PROMPT,
+    GREETING_SYSTEM_PROMPT,
+    build_user_context_block,
     get_analysis_prompt,
     get_full_analysis_prompt,
     get_qa_prompt,
@@ -378,3 +380,66 @@ def run_agent(
         profile=profile,
         model_mode=model_mode,
     )
+
+
+def generate_greeting(
+    watchlist_symbols: list[str],
+    timeframe: str,
+    llm: LLMClient,
+    profile: UserProfile | None = None,
+) -> str:
+    """Generate a brief market greeting for the user's watchlist.
+
+    Uses tool_scan_symbols directly (no agent loop) + single LLM call.
+    Designed to be fast (<5s) and cheap (<$0.005).
+    """
+    from src.core.ai.tools import tool_get_news, tool_scan_symbols
+
+    if not watchlist_symbols:
+        return ""
+
+    symbols = watchlist_symbols[:8]
+
+    scan_result = tool_scan_symbols(symbols=symbols, timeframe=timeframe)
+
+    news_context = ""
+    for sym in symbols[:2]:
+        try:
+            news = tool_get_news(symbol=sym, limit=2)
+            if news.get("articles"):
+                for article in news["articles"][:2]:
+                    sentiment = article.get("sentiment", "neutral")
+                    news_context += f'\n- {sym}: "{article["title"]}" ({sentiment})'
+        except Exception:
+            pass
+
+    context_lines = [f"## Watchlist Scan ({timeframe.upper()})"]
+    for sym_data in scan_result.get("symbols", []):
+        if sym_data.get("error"):
+            context_lines.append(f"- **{sym_data['symbol']}**: no data available")
+            continue
+        price = sym_data.get("price")
+        rsi = sym_data.get("rsi")
+        trend = sym_data.get("trend", "unknown")
+        near_support = sym_data.get("near_support", False)
+        near_resistance = sym_data.get("near_resistance", False)
+        proximity = "support" if near_support else "resistance" if near_resistance else "neither"
+        price_str = f"${price:.2f}" if price is not None else "N/A"
+        rsi_str = f"{rsi:.1f}" if rsi is not None else "N/A"
+        context_lines.append(
+            f"- **{sym_data['symbol']}**: {price_str} | RSI: {rsi_str} | Trend: {trend} | Near S/R: {proximity}"
+        )
+
+    if news_context:
+        context_lines.append(f"\n## Recent Headlines{news_context}")
+
+    context = "\n".join(context_lines)
+
+    system_prompt = GREETING_SYSTEM_PROMPT
+    if profile:
+        user_context = build_user_context_block(profile)
+        if user_context:
+            system_prompt = f"{user_context}\n\n{system_prompt}"
+
+    logger.info("Generating greeting for %d watchlist symbols (%s)", len(symbols), timeframe)
+    return llm.chat(system_prompt, context)

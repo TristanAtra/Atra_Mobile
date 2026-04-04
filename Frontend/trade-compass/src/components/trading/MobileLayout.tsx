@@ -313,7 +313,7 @@ export function MobileLayout({
           className="flex w-64 flex-col border-r border-border/50 bg-background p-0 sm:max-w-xs"
         >
           <SheetHeader className="shrink-0 items-center gap-2 border-b border-border/50 px-3 py-2.5 pr-10 text-left">
-            <SheetTitle className="text-sm font-medium">Symbols</SheetTitle>
+            <SheetTitle className="text-sm font-medium">Watchlist</SheetTitle>
           </SheetHeader>
           {symbolPanelContent}
         </SheetContent>

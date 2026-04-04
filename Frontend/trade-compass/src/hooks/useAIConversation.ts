@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authFetch } from "@/lib/authFetch";
 import { logger } from "@/lib/logger";
-import type { AgentMessage, AgentModelMode, AgentResponse, ChatMessage } from "@/types/ai";
+import type {
+  AgentMessage,
+  AgentModelMode,
+  AgentResponse,
+  ChatMessage,
+  ConversationSummary,
+} from "@/types/ai";
+import type { FullAnalysisResponse } from "@/hooks/useFullAnalysis";
 import type { UserProfile } from "@/types/userProfile";
+import { useConversationPersistence, toClientMessage } from "@/hooks/useConversationPersistence";
 
 const MODEL_MODE_STORAGE_KEY = "atra-ai-chat-model-mode";
 
@@ -105,15 +113,29 @@ function toAgentHistory(messages: ChatMessage[]): AgentMessage[] {
   return messages.filter((m) => !m.isLoading).map((m) => ({ role: m.role, content: m.content }));
 }
 
-interface UseAIConversationReturn {
+/** Extract a short title from the user's first message (up to 50 chars, word-boundary). */
+function deriveTitle(text: string): string {
+  const trimmed = text.trim().slice(0, 50);
+  const lastSpace = trimmed.lastIndexOf(" ");
+  if (trimmed.length < 50) return trimmed;
+  return lastSpace > 20 ? trimmed.slice(0, lastSpace) + "…" : trimmed + "…";
+}
+
+export interface UseAIConversationReturn {
   messages: ChatMessage[];
   isLoading: boolean;
   error: Error | null;
   modelMode: AgentModelMode;
+  conversationId: string | null;
+  conversations: ConversationSummary[];
   setModelMode: (mode: AgentModelMode) => void;
   sendMessage: (goal: string) => Promise<void>;
   clearConversation: () => void;
   sendFeedback: (logId: string, rating: boolean) => void;
+  sendFullAnalysis: (result: FullAnalysisResponse) => void;
+  loadConversation: (id: string) => Promise<void>;
+  refreshConversations: () => Promise<void>;
+  deleteConversation: (id: string) => Promise<void>;
 }
 
 export function useAIConversation(
@@ -125,13 +147,31 @@ export function useAIConversation(
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [modelMode, setModelModeState] = useState<AgentModelMode>(readStoredModelMode);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
 
   const abortRef = useRef<AbortController | null>(null);
+  const hasRestoredRef = useRef(false);
+  const isFirstAssistantRef = useRef(true);
+
+  const persistence = useConversationPersistence();
+
+  // --- Restore latest conversation on mount ---
+  useEffect(() => {
+    if (hasRestoredRef.current) return;
+    hasRestoredRef.current = true;
+
+    persistence.fetchLatestConversation().then((detail) => {
+      if (detail && detail.messages.length > 0) {
+        setMessages(detail.messages.map(toClientMessage));
+        isFirstAssistantRef.current = false;
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setModelMode = useCallback((mode: AgentModelMode) => {
     setModelModeState(mode);
     persistModelMode(mode);
-    setMessages([]);
     setError(null);
     setIsLoading(false);
     if (abortRef.current) {
@@ -176,6 +216,22 @@ export function useAIConversation(
       setIsLoading(true);
 
       try {
+        // Ensure a conversation exists — use returned id to avoid stale state
+        let convId = persistence.conversationId;
+        if (!convId) {
+          convId = await persistence.createConversation(
+            deriveTitle(trimmed),
+            symbol,
+            timeframe,
+            modelMode,
+          );
+          isFirstAssistantRef.current = true;
+        }
+
+        // Persist user message (fire-and-forget)
+        const userSeq = persistence.nextSequence();
+        persistence.saveMessage(convId, userMsg, userSeq);
+
         const history = toAgentHistory([...messages, userMsg]);
         const result = await callAgent(
           symbol,
@@ -198,6 +254,16 @@ export function useAIConversation(
         };
 
         setMessages((prev) => prev.filter((m) => !m.isLoading).concat(assistantMsg));
+
+        // Persist assistant message (fire-and-forget)
+        const assistantSeq = persistence.nextSequence();
+        persistence.saveMessage(convId, assistantMsg, assistantSeq);
+
+        // Auto-title: after first assistant response, update title from user's message
+        if (isFirstAssistantRef.current) {
+          isFirstAssistantRef.current = false;
+          persistence.updateConversationTitle(convId, deriveTitle(trimmed));
+        }
       } catch (err) {
         const wrapped = err instanceof Error ? err : new Error(String(err));
         logger.warn("AI agent error:", wrapped.message);
@@ -207,18 +273,21 @@ export function useAIConversation(
         setIsLoading(false);
       }
     },
-    [isLoading, messages, symbol, timeframe, userProfile, modelMode],
+    [isLoading, messages, symbol, timeframe, userProfile, modelMode, persistence],
   );
 
   const clearConversation = useCallback(() => {
     setMessages([]);
     setError(null);
     setIsLoading(false);
+    persistence.setConversationId(null);
+    persistence.resetSequence();
+    isFirstAssistantRef.current = true;
     if (abortRef.current) {
       abortRef.current.abort();
       abortRef.current = null;
     }
-  }, []);
+  }, [persistence]);
 
   const sendFeedback = useCallback((logId: string, rating: boolean) => {
     postFeedback(logId, rating).catch((err: unknown) => {
@@ -226,14 +295,82 @@ export function useAIConversation(
     });
   }, []);
 
+  const sendFullAnalysis = useCallback(
+    (result: FullAnalysisResponse) => {
+      const userMsg: ChatMessage = {
+        id: nextId(),
+        role: "user",
+        content: `Run full analysis for ${result.symbol} (${result.timeframe})`,
+        timestamp: Date.now(),
+      };
+
+      const assistantMsg: ChatMessage = {
+        id: nextId(),
+        role: "assistant",
+        content: result.analysis,
+        timestamp: Date.now(),
+        messageType: "full_analysis",
+      };
+
+      setMessages((prev) => [...prev, userMsg, assistantMsg]);
+
+      // Persist both messages if we have a conversation
+      const convId = persistence.conversationId;
+      if (convId) {
+        const userSeq = persistence.nextSequence();
+        persistence.saveMessage(convId, userMsg, userSeq);
+        const assistantSeq = persistence.nextSequence();
+        persistence.saveMessage(convId, assistantMsg, assistantSeq);
+      }
+    },
+    [persistence],
+  );
+
+  const loadConversation = useCallback(
+    async (id: string) => {
+      try {
+        const detail = await persistence.loadConversation(id);
+        setMessages(detail.messages.map(toClientMessage));
+        setError(null);
+        isFirstAssistantRef.current = false;
+      } catch (err) {
+        const wrapped = err instanceof Error ? err : new Error(String(err));
+        logger.warn("Failed to load conversation:", wrapped.message);
+        setError(wrapped);
+      }
+    },
+    [persistence],
+  );
+
+  const refreshConversations = useCallback(async () => {
+    const list = await persistence.fetchConversations();
+    setConversations(list);
+  }, [persistence]);
+
+  const deleteConversation = useCallback(
+    async (id: string) => {
+      await persistence.deleteConversation(id);
+      // Refresh the list after deletion
+      const list = await persistence.fetchConversations();
+      setConversations(list);
+    },
+    [persistence],
+  );
+
   return {
     messages,
     isLoading,
     error,
     modelMode,
+    conversationId: persistence.conversationId,
+    conversations,
     setModelMode,
     sendMessage,
     clearConversation,
     sendFeedback,
+    sendFullAnalysis,
+    loadConversation,
+    refreshConversations,
+    deleteConversation,
   };
 }

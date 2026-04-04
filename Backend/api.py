@@ -38,6 +38,7 @@ from src.middleware.security import SecurityHeadersMiddleware
 
 # --- Import Routers ---
 from src.routers.ai import router as ai_router
+from src.routers.ai_conversations import router as ai_conversations_router
 from src.routers.backtest import router as backtest_router
 from src.routers.health import router as health_router
 from src.routers.historical_params import router as historical_params_router
@@ -150,4 +151,5 @@ app.include_router(indicators_router)
 app.include_router(levels_router)
 app.include_router(backtest_router)
 app.include_router(ai_router)
+app.include_router(ai_conversations_router)
 app.include_router(user_profile_router)

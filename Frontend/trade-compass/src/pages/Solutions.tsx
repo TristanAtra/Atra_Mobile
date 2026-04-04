@@ -1,11 +1,9 @@
 import { MarketingLayout } from "@/components/marketing/MarketingLayout";
 import { PageSEO } from "@/components/PageSEO";
 import { AnimatedSection } from "@/components/marketing/AnimatedSection";
+import { SceneSection } from "@/components/marketing/SceneSection";
 import { SolutionPillar } from "@/components/marketing/SolutionPillar";
 import { AutonomyLevels } from "@/components/marketing/AutonomyLevels";
-import { IndicatorShowcase } from "@/components/marketing/IndicatorShowcase";
-import { ComparisonTable } from "@/components/marketing/ComparisonTable";
-import { IntegrationGrid } from "@/components/marketing/IntegrationGrid";
 import { CTABanner } from "@/components/marketing/CTABanner";
 import { BrainCircuit, LineChart, FlaskConical } from "lucide-react";
 
@@ -18,27 +16,21 @@ const Solutions = () => {
         description="Built for the AI. Supervised by you. Perception, action, memory, autonomy, transparency — the full analyst stack."
       />
       <MarketingLayout>
-        {/* Page hero */}
-        <section className="relative overflow-hidden py-20 sm:py-28">
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/[0.05] via-transparent to-transparent"
-            aria-hidden
-          />
-          <AnimatedSection className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6">
-            <p className="text-sm font-semibold uppercase tracking-widest text-primary">
-              Solutions
-            </p>
-            <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Built for the AI. Supervised by you.
-            </h1>
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-              Every layer of the platform is designed so the AI can perceive markets, take action,
-              and report back — with you in control of every decision.
-            </p>
-          </AnimatedSection>
-        </section>
+        {/* Hero — bright cloudscape fading into cream */}
+        <SceneSection image="/scenes/314726.jpg" overlay="bright">
+          <div className="pb-32 pt-20 sm:pb-40 sm:pt-28">
+            <AnimatedSection className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+              <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+                Built for the AI. Supervised by you.
+              </h1>
+              <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
+                Every layer of the platform is designed so the AI can perceive markets, take action,
+                and report back — with you in control of every decision.
+              </p>
+            </AnimatedSection>
+          </div>
+        </SceneSection>
 
-        {/* Pillar 1 — Perception + Action */}
         <SolutionPillar
           icon={BrainCircuit}
           title="AI Analyst"
@@ -53,7 +45,6 @@ const Solutions = () => {
           ]}
         />
 
-        {/* Pillar 2 — Charting as AI's eyes */}
         <SolutionPillar
           icon={LineChart}
           title="Real-Time Charting"
@@ -69,10 +60,6 @@ const Solutions = () => {
           reversed
         />
 
-        {/* Indicator chips */}
-        <IndicatorShowcase />
-
-        {/* Pillar 3 — Backtest engine as AI's hands */}
         <SolutionPillar
           icon={FlaskConical}
           title="Strategy Lab"
@@ -88,13 +75,12 @@ const Solutions = () => {
         />
 
         <AutonomyLevels />
-        <ComparisonTable />
-        <IntegrationGrid />
 
         <CTABanner
           title="See the platform in action."
           description="Start with the free tier — AI analysis, charting, and backtesting included."
           buttonText="Get Started Free"
+          variant="dark"
         />
       </MarketingLayout>
     </>

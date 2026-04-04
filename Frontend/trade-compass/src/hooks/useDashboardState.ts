@@ -7,9 +7,9 @@ import { useSwingLevelsBatch } from "@/hooks/useSwingLevels";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useMultiIndicatorBacktest } from "@/hooks/useBacktest";
 import { useLocalIndicators } from "@/hooks/useLocalIndicators";
-import { useFullAnalysis } from "@/hooks/useFullAnalysis";
 import { useUserAppState } from "@/hooks/useUserAppState";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useLoginGreeting } from "@/hooks/useLoginGreeting";
 import { useAuth } from "@/contexts/AuthContext";
 import { syncStrategyIndicatorsWithChart } from "@/lib/chartIndicatorSync";
 import { fillNullOhlcWithNeighborMean } from "@/lib/utils";
@@ -83,8 +83,6 @@ export function useDashboardState() {
   const [isSymbolPanelOpen, setIsSymbolPanelOpen] = useState(false);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [isAIPanelOpen, setIsAIPanelOpen] = useState(false);
-  const fullAnalysisMutation = useFullAnalysis();
-
   // Chart loading overlay state - blocks UI during symbol/timeframe changes
   const [isChartTransitioning, setIsChartTransitioning] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("Loading chart data...");
@@ -160,6 +158,11 @@ export function useDashboardState() {
 
   // User trading profile for AI personalization
   const { profile: userProfile, isLoading: isLoadingProfile, saveProfile } = useUserProfile();
+  const { greeting: loginGreeting, isGreetingLoading } = useLoginGreeting(
+    savedSymbols,
+    timeframe,
+    userProfile,
+  );
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
   const { signOut } = useAuth();
@@ -347,6 +350,20 @@ export function useDashboardState() {
     setIsOnboardingOpen(true);
   }, [loadingAppState, isLoadingProfile, loadedPayload?.onboarding_dismissed, userProfile]);
 
+  // Sync savedSymbols → backend user profile (watchlist_symbols) with debounce
+  useEffect(() => {
+    if (!isHydrated) return;
+    const symbols = savedSymbols.map((s) => s.symbol);
+    const current = userProfile?.watchlist_symbols ?? [];
+    if (symbols.length === current.length && symbols.every((s, i) => s === current[i])) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      saveProfile({ watchlist_symbols: symbols }).catch(() => {});
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [savedSymbols, userProfile?.watchlist_symbols, saveProfile, isHydrated]);
+
   // Keep ref updated for save on visibility change / logout
   useEffect(() => {
     stateToSaveRef.current = {
@@ -530,6 +547,21 @@ export function useDashboardState() {
     saveAppState({ ...stateToSaveRef.current, savedSymbols: nextList }).catch(() => {});
     toast.success("Symbol saved", { description: `${symbol} added to your list` });
   }, [symbol, savedSymbols, saveAppState]);
+
+  // Symbol panel: add arbitrary symbol by ticker string and persist
+  const handleAddSymbol = useCallback(
+    (sym: string, name?: string) => {
+      const upperSym = sym.trim().toUpperCase();
+      if (!upperSym) return;
+      if (savedSymbols.some((s) => s.symbol === upperSym)) return;
+      const resolvedName = name ?? SYMBOL_LIST.find((s) => s.symbol === upperSym)?.name ?? upperSym;
+      const nextList = [...savedSymbols, { symbol: upperSym, name: resolvedName }];
+      setSavedSymbols(nextList);
+      saveAppState({ ...stateToSaveRef.current, savedSymbols: nextList }).catch(() => {});
+      toast.success("Symbol added", { description: `${upperSym} added to your watchlist` });
+    },
+    [savedSymbols, saveAppState],
+  );
 
   // Symbol panel: remove symbol from saved list and persist
   const handleRemoveSymbol = useCallback(
@@ -1183,7 +1215,8 @@ export function useDashboardState() {
 
     // User / profile
     userProfile,
-    fullAnalysisMutation,
+    loginGreeting,
+    isGreetingLoading,
     isOnboardingOpen,
     setIsOnboardingOpen,
 
@@ -1193,6 +1226,7 @@ export function useDashboardState() {
     handleRunBacktest,
     handleRetryFetch,
     handleAddCurrentSymbol,
+    handleAddSymbol,
     handleRemoveSymbol,
     handleToggleSaveSymbol,
     handleOnboardingComplete,

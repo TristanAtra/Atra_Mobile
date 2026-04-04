@@ -8,6 +8,7 @@ export interface UserProfile {
   trading_style?: TradingStyle;
   risk_tolerance?: RiskTolerance;
   preferred_markets?: string[];
+  watchlist_symbols?: string[];
   communication_tone?: CommunicationTone;
 }
 

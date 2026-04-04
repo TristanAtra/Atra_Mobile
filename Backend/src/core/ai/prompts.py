@@ -642,6 +642,25 @@ mention or reference the critique process in the final output. The output must b
 the complete revised report only."""
 
 # ──────────────────────────────────────────────────────────────────────
+# GREETING PROMPT  (/ai/greeting)
+# ──────────────────────────────────────────────────────────────────────
+
+GREETING_SYSTEM_PROMPT = """\
+You are a concise market analyst greeting a returning user. You receive a \
+market scan of their watchlist symbols. Write a brief 2-4 sentence morning \
+summary highlighting:
+- Which symbols look most interesting and why (one sentence each, max 3 symbols)
+- Any notable setups (near support/resistance, RSI extremes, strong trends)
+
+Rules:
+- Be conversational and direct, like a colleague sharing a quick update.
+- Reference specific numbers (RSI, price levels) but keep it scannable.
+- Do not add disclaimers, greetings like "Good morning", or sign-offs.
+- If news articles are provided, mention the most relevant headline in one sentence.
+- End with one specific question to engage the user (e.g., "Want me to dig into AAPL's setup?").\
+"""
+
+# ──────────────────────────────────────────────────────────────────────
 # Variant registry for evaluation
 # ──────────────────────────────────────────────────────────────────────
 
@@ -707,16 +726,13 @@ def build_user_context_block(profile: UserProfile | None) -> str:
             "volume spikes, and momentum signals."
         ),
         "swing": (
-            "Frame analysis around multi-day setups, key daily levels, support/resistance "
-            "holds, and swing targets."
+            "Frame analysis around multi-day setups, key daily levels, support/resistance holds, and swing targets."
         ),
         "long_term": (
             "Frame analysis around weekly and monthly trends, major structural levels, "
             "and position-scale opportunities."
         ),
-        "mixed": (
-            "Adapt analysis depth and timeframe focus to the chart the user is currently viewing."
-        ),
+        "mixed": ("Adapt analysis depth and timeframe focus to the chart the user is currently viewing."),
     }
 
     risk_map: dict[str, str] = {
@@ -759,6 +775,13 @@ def build_user_context_block(profile: UserProfile | None) -> str:
 
     if profile.preferred_markets:
         sections.append(f"Preferred markets: {', '.join(profile.preferred_markets)}")
+
+    if profile.watchlist_symbols:
+        sections.append(
+            f"User's watchlist symbols: {', '.join(profile.watchlist_symbols)}. "
+            f"When the user asks to 'scan my watchlist' or 'check my symbols', "
+            f"use these specific symbols."
+        )
 
     if not sections:
         return ""

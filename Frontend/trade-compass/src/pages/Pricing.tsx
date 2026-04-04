@@ -75,9 +75,6 @@ const Pricing = () => {
           />
           <div className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6">
             <AnimatedSection>
-              <p className="text-sm font-semibold uppercase tracking-widest text-primary">
-                Pricing
-              </p>
               <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
                 One analyst. Three tiers.
               </h1>

@@ -1,6 +1,6 @@
 import { AnimatedSection } from "./AnimatedSection";
 import { SectionHeading } from "./SectionHeading";
-import { Eye, Zap, BrainCircuit, Bot, ShieldCheck, Check } from "lucide-react";
+import { Eye, Wrench, BrainCircuit, ShieldCheck, Check } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 interface Pillar {
@@ -13,57 +13,46 @@ interface Pillar {
 const PILLARS: Pillar[] = [
   {
     icon: Eye,
-    title: "Perception",
+    title: "Market Perception",
     description:
-      "The AI reads real market data — price action, indicators, support/resistance — not just text. Every analysis is grounded in live OHLCV data fetched in real time.",
+      "The AI pulls live price data, calculates indicators, and detects support and resistance levels — the same way a human analyst would open a chart and study it.",
     bullets: [
       "Live candlestick data across 6 timeframes",
-      "9 indicator types computed on-demand",
-      "Support/resistance detection built in",
+      "9 indicator types calculated in real time",
+      "Key levels identified automatically",
     ],
   },
   {
-    icon: Zap,
-    title: "Action",
+    icon: Wrench,
+    title: "Autonomous Execution",
     description:
-      "8 purpose-built tools give the AI hands: scanning symbols, scoring setups, running backtests, and comparing strategies. Not generating text about trading — doing the work.",
+      "Instead of just talking about markets, the AI runs backtests, scans for setups, scores trade conditions, and compares strategies. It has 8 tools — and it decides which ones to use.",
     bullets: [
-      "scan_symbols, score_setup, run_backtest, compare_results",
-      "Multi-indicator backtest engine with AND/OR logic",
-      "get_news, get_market_context, list_strategies",
+      "Backtests strategies against real historical data",
+      "Scans multiple symbols for matching patterns",
+      "Compares strategies side by side with real numbers",
     ],
   },
   {
     icon: BrainCircuit,
-    title: "Memory",
+    title: "Adaptive Memory",
     description:
-      "Your trading profile, risk preferences, and conversation history inform every response. Multi-turn conversations let you drill down without repeating context.",
+      "The AI remembers your trading profile, risk preferences, and what you talked about earlier in the conversation. You don't have to repeat yourself.",
     bullets: [
-      "User trading profile persisted across sessions",
-      "Multi-turn conversational analysis",
-      "Context carries forward within a session",
-    ],
-  },
-  {
-    icon: Bot,
-    title: "Autonomy",
-    description:
-      "The AI decides which tools to call, in what order, and what to prioritize — without hand-holding. You ask once. It works end-to-end.",
-    bullets: [
-      "Orchestrates multi-step analysis from a single prompt",
-      "Standard mode for speed + Reasoning mode for depth",
-      "No templates, no configuration required",
+      "Your preferences carry across every conversation",
+      "Follow-up questions build on prior context",
+      "Two modes: fast analysis or deep reasoning",
     ],
   },
   {
     icon: ShieldCheck,
-    title: "Transparency",
+    title: "Full Transparency",
     description:
-      "You see every tool call, every data point, every step in the reasoning chain. No black boxes. The AI shows its work so you can verify before acting.",
+      "Every step is visible. You see which tools it called, what data it read, and how it reached its conclusion. No black box. You verify before you act.",
     bullets: [
-      "Tool call indicators show what the AI is doing",
-      "Data sources and indicator values are surfaced",
-      "Reasoning mode exposes the full chain of thought",
+      "Every tool call and data source is displayed",
+      "Indicator values and levels are surfaced",
+      "Reasoning mode shows the full chain of thought",
     ],
   },
 ];
@@ -73,8 +62,8 @@ export function HomeFeatures() {
     <section className="py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          label="The five layers"
-          title="Built for the AI to work, not just answer."
+          label="How Atra works"
+          title="Built for the AI to work, not just answer questions."
         />
 
         <div className="mt-14 grid grid-cols-1 gap-6 sm:mt-16 sm:grid-cols-2">

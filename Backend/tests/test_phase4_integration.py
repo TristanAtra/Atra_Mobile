@@ -176,11 +176,11 @@ class TestProfilePromptInjection:
             communication_tone="casual",
         )
         block = build_user_context_block(profile)
-        assert "## User Context" in block
-        assert "beginner" in block
-        assert "swing trading" in block
-        assert "low" in block
-        assert "casual" in block
+        assert "## User Personalization" in block
+        assert "BEGINNER" in block
+        assert "swing" in block
+        assert "LOW" in block
+        assert "conversational" in block
 
     def test_get_qa_prompt_prepends_profile(self) -> None:
         from src.core.ai.prompts import get_qa_prompt
@@ -190,8 +190,8 @@ class TestProfilePromptInjection:
         prompt_without = get_qa_prompt(profile=None)
 
         assert len(prompt_with) > len(prompt_without)
-        assert "advanced" in prompt_with
-        assert "advanced" not in prompt_without
+        assert "ADVANCED" in prompt_with
+        assert "ADVANCED" not in prompt_without
 
     def test_get_full_analysis_prompt_prepends_profile(self) -> None:
         from src.core.ai.prompts import get_full_analysis_prompt
@@ -200,8 +200,8 @@ class TestProfilePromptInjection:
         prompt_with = get_full_analysis_prompt(profile=profile)
         prompt_without = get_full_analysis_prompt(profile=None)
 
-        assert "professional" in prompt_with
-        assert "professional" not in prompt_without
+        assert "institutional" in prompt_with
+        assert "institutional" not in prompt_without
         assert "Trend Analysis" in prompt_with
 
     def test_get_full_analysis_prompt_reasoning_mode(self) -> None:
@@ -230,5 +230,5 @@ class TestProfilePromptInjection:
             generate_full_analysis("AAPL", "1d", mock_llm, profile=profile)
 
         system_prompt = mock_llm.chat.call_args[0][0]
-        assert "beginner" in system_prompt
+        assert "BEGINNER" in system_prompt
         assert "Trend Analysis" in system_prompt

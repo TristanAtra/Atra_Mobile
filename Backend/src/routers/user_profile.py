@@ -66,6 +66,7 @@ def get_user_profile(request: Request) -> UserProfileResponse:
         trading_style=row.get("trading_style"),
         risk_tolerance=row.get("risk_tolerance"),
         preferred_markets=row.get("preferred_markets"),
+        watchlist_symbols=row.get("watchlist_symbols"),
         communication_tone=row.get("communication_tone"),
     )
 
@@ -90,6 +91,8 @@ def put_user_profile(request: Request, body: UserProfileRequest) -> UserProfileR
         upsert_data["risk_tolerance"] = body.risk_tolerance
     if body.preferred_markets is not None:
         upsert_data["preferred_markets"] = body.preferred_markets
+    if body.watchlist_symbols is not None:
+        upsert_data["watchlist_symbols"] = body.watchlist_symbols
     if body.communication_tone is not None:
         upsert_data["communication_tone"] = body.communication_tone
 
@@ -110,5 +113,6 @@ def put_user_profile(request: Request, body: UserProfileRequest) -> UserProfileR
         trading_style=row.get("trading_style"),
         risk_tolerance=row.get("risk_tolerance"),
         preferred_markets=row.get("preferred_markets"),
+        watchlist_symbols=row.get("watchlist_symbols"),
         communication_tone=row.get("communication_tone"),
     )

@@ -43,7 +43,7 @@ const PHASES: Phase[] = [
 
 const STATUS_STYLES: Record<Phase["status"], string> = {
   LIVE: "border-transparent bg-primary text-primary-foreground",
-  BUILDING: "border-transparent bg-amber-500/20 text-amber-400",
+  BUILDING: "border-transparent bg-amber-500/20 text-amber-600",
   PLANNED: "border-border/60 text-muted-foreground",
 };
 
@@ -58,7 +58,6 @@ export function RoadmapPreview() {
         />
 
         <div className="relative mt-14">
-          {/* Connector line — hidden on mobile */}
           <div
             className="absolute left-0 right-0 top-7 hidden h-px bg-border/40 md:block"
             aria-hidden
@@ -68,7 +67,6 @@ export function RoadmapPreview() {
             {PHASES.map((phase, i) => (
               <AnimatedSection key={phase.number} delay={i * 0.1}>
                 <div className="flex flex-col">
-                  {/* Dot on the connector line */}
                   <div className="mb-5 hidden items-center md:flex">
                     <div
                       className={cn(

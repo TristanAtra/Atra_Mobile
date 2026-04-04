@@ -77,9 +77,48 @@ export interface ChatMessage {
   role: ChatMessageRole;
   content: string;
   timestamp: number;
+  messageType?: "chat" | "full_analysis";
   toolCalls?: AgentToolCallInfo[];
   backtestResults?: BacktestResultSummary[];
   iterations?: number;
   isLoading?: boolean;
   logId?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Conversation persistence types
+// ---------------------------------------------------------------------------
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  symbol: string | null;
+  timeframe: string | null;
+  model_mode: AgentModelMode;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PersistedMessage {
+  id: string;
+  role: ChatMessageRole;
+  content: string;
+  message_type: "chat" | "full_analysis";
+  sequence: number;
+  tool_calls: AgentToolCallInfo[] | null;
+  backtest_results: BacktestResultSummary[] | null;
+  iterations: number | null;
+  log_id: string | null;
+  created_at: string;
+}
+
+export interface ConversationDetail {
+  id: string;
+  title: string;
+  symbol: string | null;
+  timeframe: string | null;
+  model_mode: AgentModelMode;
+  created_at: string;
+  updated_at: string;
+  messages: PersistedMessage[];
 }
