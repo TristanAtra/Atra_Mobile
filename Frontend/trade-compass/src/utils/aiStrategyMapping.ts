@@ -1,5 +1,40 @@
-import type { AIStrategyConfig, AgentToolCallInfo } from "@/types/ai";
+import type { AIStrategyConfig, AgentToolCallInfo, BacktestResultSummary } from "@/types/ai";
 import type { TradeRule } from "@/types/trading";
+
+/** Tool names that produce backtest results. */
+export const BACKTEST_TOOL_NAMES = [
+  "run_backtest",
+  "run_multi_indicator_backtest",
+  "find_best_strategy",
+  "run_quick_start_backtest",
+] as const;
+
+/**
+ * Pick the best profitable backtest result and its matching tool call.
+ * Returns null if no result has positive total_return.
+ */
+export function selectBestBacktestResult(
+  results: BacktestResultSummary[],
+  toolCalls: AgentToolCallInfo[],
+): { result: BacktestResultSummary; toolCall: AgentToolCallInfo } | null {
+  let bestIdx = -1;
+  let bestSharpe = -Infinity;
+
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i];
+    if (r.total_return > 0 && r.sharpe_ratio > bestSharpe) {
+      bestSharpe = r.sharpe_ratio;
+      bestIdx = i;
+    }
+  }
+
+  if (bestIdx === -1) return null;
+
+  const toolCall = toolCalls[bestIdx] ?? toolCalls[0];
+  if (!toolCall) return null;
+
+  return { result: results[bestIdx], toolCall };
+}
 
 /**
  * Maps run_multi_indicator_backtest tool arguments to Strategy Lab entry/exit rule state.
@@ -8,7 +43,13 @@ export function mapToolCallToRules(toolCall: AgentToolCallInfo): {
   entryRules?: AIStrategyConfig["entryRules"];
   exitRules?: AIStrategyConfig["exitRules"];
 } {
-  if (toolCall.tool_name !== "run_multi_indicator_backtest") return {};
+  // Only run_multi_indicator_backtest and run_quick_start_backtest carry structured rules.
+  // find_best_strategy returns top_5 summary — rules are reconstructed from template on the backend.
+  if (
+    toolCall.tool_name !== "run_multi_indicator_backtest" &&
+    toolCall.tool_name !== "run_quick_start_backtest"
+  )
+    return {};
   const args = toolCall.arguments;
 
   const entry = args.entry_rules as Record<string, unknown> | undefined;

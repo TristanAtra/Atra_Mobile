@@ -105,7 +105,7 @@ def execute_agent(
         settings.AI_AGENT_REASONING_TIMEOUT_SECONDS if model_mode == "reasoning" else settings.AI_AGENT_TIMEOUT_SECONDS
     )
 
-    system_prompt = get_agent_prompt(profile=profile) if profile is not None else AGENT_SYSTEM_PROMPT
+    system_prompt = get_agent_prompt(profile=profile, model_mode=model_mode)
     messages = _build_initial_messages(symbol, timeframe, goal, conversation_history, system_prompt)
     tool_calls_made: list[AgentToolCallInfo] = []
     backtest_results: list[BacktestResultSummary] = []
@@ -376,5 +376,15 @@ def _describe_backtest(tool_name: str, args: dict[str, Any]) -> str:
         indicators = args.get("indicators", [])
         ind_types = [i.get("type", "?") for i in indicators]
         return f"multi-indicator ({', '.join(ind_types)}) on {symbol} {timeframe}"
+
+    if tool_name == "run_quick_start_backtest":
+        ind_type = args.get("indicator_type", "?")
+        return f"quick-start {ind_type} regime on {symbol} {timeframe}"
+
+    if tool_name == "find_best_strategy":
+        opt = args.get("optimize_for", "sharpe_ratio")
+        types = args.get("indicator_types")
+        scope = f"({', '.join(types)})" if types else "(all types)"
+        return f"strategy search {scope} optimize={opt} on {symbol} {timeframe}"
 
     return f"{tool_name} on {symbol} {timeframe}"

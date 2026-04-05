@@ -11,10 +11,12 @@ from src.core.ai.tools import (
     TOOL_FUNCTIONS,
     TOOL_SCHEMAS,
     tool_compare_results,
+    tool_find_best_strategy,
     tool_get_market_context,
     tool_list_strategies,
     tool_run_backtest,
     tool_run_multi_indicator_backtest,
+    tool_run_quick_start_backtest,
 )
 from src.models.schemas import BacktestResult, Trade
 
@@ -106,7 +108,7 @@ class TestToolGetMarketContext:
 
 class TestToolRunBacktest:
     def test_returns_metrics(self, mock_backtest_result):
-        with patch("src.core.ai.tools.run_legacy_backtest", return_value=mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_legacy_backtest", return_value=mock_backtest_result):
             result = tool_run_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -123,13 +125,13 @@ class TestToolRunBacktest:
         assert result["trade_count_by_status"]["LOSS"] == 1
 
     def test_returns_error_on_failure(self):
-        with patch("src.core.ai.tools.run_legacy_backtest", side_effect=ValueError("No data")):
+        with patch("src.core.ai.tools_backtest.run_legacy_backtest", side_effect=ValueError("No data")):
             result = tool_run_backtest(symbol="BAD", timeframe="1d", strategy="rsi")
 
         assert "error" in result
 
     def test_default_params(self, mock_backtest_result):
-        with patch("src.core.ai.tools.run_legacy_backtest", return_value=mock_backtest_result) as mock_fn:
+        with patch("src.core.ai.tools_backtest.run_legacy_backtest", return_value=mock_backtest_result) as mock_fn:
             tool_run_backtest(symbol="AAPL", timeframe="1d", strategy="macd")
 
         call_args = mock_fn.call_args[0][0]
@@ -144,7 +146,7 @@ class TestToolRunBacktest:
 
 class TestToolRunMultiIndicatorBacktest:
     def test_returns_metrics(self, mock_backtest_result):
-        with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
             result = tool_run_multi_indicator_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -174,7 +176,7 @@ class TestToolRunMultiIndicatorBacktest:
         assert "error" not in result
 
     def test_returns_error_on_failure(self):
-        with patch("src.core.ai.tools.run_multi_indicator_backtest", side_effect=ValueError("Bad config")):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", side_effect=ValueError("Bad config")):
             result = tool_run_multi_indicator_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -210,7 +212,7 @@ class TestToolRunMultiIndicatorBacktest:
         assert result.get("error") == "Invalid multi-indicator backtest parameters."
 
     def test_signal_exit_long_passes_validation_and_calls_backtest(self, mock_backtest_result):
-        with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
             result = tool_run_multi_indicator_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -243,7 +245,7 @@ class TestToolRunMultiIndicatorBacktest:
 
     def test_exit_rules_optional_with_defaults(self, mock_backtest_result):
         """exit_rules can be omitted and sensible defaults are applied."""
-        with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
             result = tool_run_multi_indicator_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -268,7 +270,7 @@ class TestToolRunMultiIndicatorBacktest:
 
     def test_exit_rules_extracted_from_entry_rules(self, mock_backtest_result):
         """exit_rules nested inside entry_rules by the LLM are extracted correctly."""
-        with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
             result = tool_run_multi_indicator_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -301,7 +303,7 @@ class TestToolRunMultiIndicatorBacktest:
 
     def test_indicator_params_default_when_missing(self, mock_backtest_result):
         """Indicators without params get sensible defaults filled in."""
-        with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result) as mock_fn:
             result = tool_run_multi_indicator_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -334,7 +336,7 @@ class TestToolRunMultiIndicatorBacktest:
 class TestTradesInToolResults:
     def test_run_backtest_includes_trades(self, mock_backtest_result):
         """tool_run_backtest returns _trades for frontend consumption."""
-        with patch("src.core.ai.tools.run_legacy_backtest", return_value=mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_legacy_backtest", return_value=mock_backtest_result):
             result = tool_run_backtest(symbol="AAPL", timeframe="1d", strategy="ma_cross")
 
         assert "_trades" in result
@@ -344,7 +346,7 @@ class TestTradesInToolResults:
 
     def test_multi_indicator_includes_trades(self, mock_backtest_result):
         """tool_run_multi_indicator_backtest returns _trades for frontend consumption."""
-        with patch("src.core.ai.tools.run_multi_indicator_backtest", return_value=mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
             result = tool_run_multi_indicator_backtest(
                 symbol="AAPL",
                 timeframe="1d",
@@ -477,3 +479,149 @@ class TestToolRegistry:
             assert "name" in func
             assert "description" in func
             assert "parameters" in func
+
+
+# ---------------------------------------------------------------------------
+# tool_run_quick_start_backtest
+# ---------------------------------------------------------------------------
+
+
+class TestToolRunQuickStartBacktest:
+    def test_returns_metrics_for_ma(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_run_quick_start_backtest(symbol="AAPL", timeframe="1d", indicator_type="ma")
+
+        assert result["total_trades"] == 10
+        assert result["sharpe_ratio"] == 1.8
+        assert result["indicator_type"] == "ma"
+        assert result["rule_style"] == "regime"
+        assert "params_used" in result
+
+    def test_returns_metrics_for_rsi(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_run_quick_start_backtest(symbol="AAPL", timeframe="1d", indicator_type="rsi")
+
+        assert result["indicator_type"] == "rsi"
+        assert result["rule_style"] == "threshold"
+
+    def test_invalid_indicator_type(self):
+        result = tool_run_quick_start_backtest(symbol="AAPL", timeframe="1d", indicator_type="invalid")
+        assert "error" in result
+        assert "Unsupported" in result["error"]
+
+    def test_custom_params_override_defaults(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_run_quick_start_backtest(
+                symbol="AAPL", timeframe="1d", indicator_type="ma", params={"fast_period": 10}
+            )
+
+        assert result["params_used"]["fast_period"] == 10
+        # slow_period should still have the default
+        assert result["params_used"]["slow_period"] == 50
+
+    def test_default_params_when_none_provided(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_run_quick_start_backtest(symbol="AAPL", timeframe="1d", indicator_type="macd")
+
+        assert result["params_used"]["fast_ema"] == 12
+        assert result["params_used"]["slow_ema"] == 26
+
+    def test_includes_trades(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_run_quick_start_backtest(symbol="AAPL", timeframe="1d", indicator_type="ma")
+
+        assert "_trades" in result
+        assert len(result["_trades"]) == 2
+
+    def test_invalid_symbol(self):
+        result = tool_run_quick_start_backtest(symbol="", timeframe="1d", indicator_type="ma")
+        assert "error" in result
+
+    def test_invalid_timeframe(self):
+        result = tool_run_quick_start_backtest(symbol="AAPL", timeframe="99x", indicator_type="ma")
+        assert "error" in result
+
+    def test_all_indicator_types_supported(self, mock_backtest_result):
+        """Every type in _STRATEGY_TEMPLATES should work without error."""
+        all_types = ["ma", "ema", "macd", "rsi", "williams", "boll", "donchian", "sr", "atr", "obv"]
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            for ind_type in all_types:
+                result = tool_run_quick_start_backtest(symbol="AAPL", timeframe="1d", indicator_type=ind_type)
+                assert "error" not in result, f"{ind_type} returned error: {result.get('error')}"
+                assert result["indicator_type"] == ind_type
+
+
+# ---------------------------------------------------------------------------
+# tool_find_best_strategy
+# ---------------------------------------------------------------------------
+
+
+class TestToolFindBestStrategy:
+    def test_returns_top_5(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_find_best_strategy(symbol="AAPL", timeframe="1d")
+
+        assert "error" not in result
+        assert "top_5" in result
+        assert len(result["top_5"]) <= 5
+        assert result["top_5"][0]["rank"] == 1
+        assert result["total_strategies_tested"] > 0
+        assert result["successful_tests"] > 0
+
+    def test_top_level_metrics_from_best(self, mock_backtest_result):
+        """Top-level metrics should match the #1 ranked result for executor detection."""
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_find_best_strategy(symbol="AAPL", timeframe="1d")
+
+        assert result["total_trades"] == result["top_5"][0]["total_trades"]
+        assert result["sharpe_ratio"] == result["top_5"][0]["sharpe_ratio"]
+
+    def test_includes_trades_from_best(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_find_best_strategy(symbol="AAPL", timeframe="1d")
+
+        assert "_trades" in result
+        assert len(result["_trades"]) == 2
+
+    def test_filter_by_indicator_types(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_find_best_strategy(
+                symbol="AAPL", timeframe="1d", indicator_types=["ma", "rsi"]
+            )
+
+        assert "error" not in result
+        # All results should be ma or rsi
+        for r in result["top_5"]:
+            assert r["indicator_type"] in ("ma", "rsi")
+
+    def test_invalid_indicator_types_rejected(self):
+        result = tool_find_best_strategy(symbol="AAPL", timeframe="1d", indicator_types=["bogus"])
+        assert "error" in result
+
+    def test_optimize_for_total_return(self, mock_backtest_result):
+        with patch("src.core.ai.tools_backtest.run_multi_indicator_backtest", return_value=mock_backtest_result):
+            result = tool_find_best_strategy(
+                symbol="AAPL", timeframe="1d", optimize_for="total_return"
+            )
+
+        assert result["optimize_for"] == "total_return"
+        assert "error" not in result
+
+    def test_invalid_optimize_for(self):
+        result = tool_find_best_strategy(symbol="AAPL", timeframe="1d", optimize_for="bad_metric")
+        assert "error" in result
+
+    def test_invalid_symbol(self):
+        result = tool_find_best_strategy(symbol="", timeframe="1d")
+        assert "error" in result
+
+    def test_all_failures_returns_error(self):
+        """When every backtest fails, return an error with details."""
+        with patch(
+            "src.core.ai.tools_backtest.run_multi_indicator_backtest",
+            side_effect=ValueError("No data"),
+        ):
+            result = tool_find_best_strategy(symbol="AAPL", timeframe="1d")
+
+        assert "error" in result
+        assert "failed" in result["error"].lower()

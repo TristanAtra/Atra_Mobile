@@ -130,6 +130,7 @@ _AUTH_SKIP_PATHS = frozenset(
         "/docs",
         "/redoc",
         "/openapi.json",
+        "/features/interest-counts",
     }
 )
 

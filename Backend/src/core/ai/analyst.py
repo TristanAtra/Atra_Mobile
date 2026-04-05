@@ -20,6 +20,7 @@ from src.core.ai.executor import execute_agent
 from src.core.ai.llm_client import LLMClient
 from src.core.ai.prompts import (
     CLASSIFICATION_PROMPT,
+    CLASSIFICATION_PROMPT_WITH_HISTORY,
     GREETING_SYSTEM_PROMPT,
     build_user_context_block,
     get_analysis_prompt,
@@ -93,12 +94,24 @@ _FINANCE_KEYWORDS = frozenset(
 )
 
 
-def classify_question(question: str, llm: LLMClient) -> bool:
+def classify_question(
+    question: str,
+    llm: LLMClient,
+    history: list[dict[str, str]] | None = None,
+) -> bool:
     """Return True if the question is related to finance/trading.
 
     Uses a cheap LLM call with a strict YES/NO system prompt.
+    When *history* is provided, recent conversation turns are included
+    so the classifier can recognise follow-up messages (e.g. "yes").
     """
-    response = llm.chat(CLASSIFICATION_PROMPT, question)
+    if history:
+        recent = history[-3:]
+        context = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in recent)
+        user_prompt = f"Conversation so far:\n{context}\n\nLatest message: {question}"
+        response = llm.chat(CLASSIFICATION_PROMPT_WITH_HISTORY, user_prompt)
+    else:
+        response = llm.chat(CLASSIFICATION_PROMPT, question)
     return response.strip().upper().startswith("YES")
 
 
@@ -107,11 +120,16 @@ def _contains_finance_keyword(question: str) -> bool:
     return any(token in _FINANCE_KEYWORDS for token in tokens)
 
 
-def is_finance_related_question(question: str, llm: LLMClient | None = None) -> bool:
+def is_finance_related_question(
+    question: str,
+    llm: LLMClient | None = None,
+    history: list[dict[str, str]] | None = None,
+) -> bool:
     """Return True when a question is in finance/trading domain.
 
     Uses a lightweight keyword pass first for speed. If ambiguous and *llm* is
-    provided, falls back to LLM classification.
+    provided, falls back to LLM classification. When *history* is supplied the
+    classifier receives recent turns so it can recognise follow-up messages.
     """
     normalized = question.strip()
     if not normalized:
@@ -120,7 +138,7 @@ def is_finance_related_question(question: str, llm: LLMClient | None = None) -> 
         return True
     if llm is None:
         return False
-    return classify_question(normalized, llm)
+    return classify_question(normalized, llm, history=history)
 
 
 def out_of_scope_message() -> str:

@@ -61,7 +61,7 @@ class TestAgentAnalyzeAndBacktest:
     @patch("src.core.ai.executor.settings")
     @patch("src.core.ai.executor.openai.OpenAI")
     @patch("src.core.ai.tools.shared_data_provider")
-    @patch("src.core.ai.tools.run_legacy_backtest")
+    @patch("src.core.ai.tools_backtest.run_legacy_backtest")
     def test_full_analyze_backtest_flow(self, mock_legacy_bt, mock_dp, mock_openai_cls, mock_settings, ohlcv_df):
         mock_settings.OPENAI_API_KEY = "test-key"
         mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
@@ -192,7 +192,7 @@ class TestAgentMultipleBacktests:
 
     @patch("src.core.ai.executor.settings")
     @patch("src.core.ai.executor.openai.OpenAI")
-    @patch("src.core.ai.tools.run_legacy_backtest")
+    @patch("src.core.ai.tools_backtest.run_legacy_backtest")
     def test_two_backtests_captured(self, mock_legacy_bt, mock_openai_cls, mock_settings):
         mock_settings.OPENAI_API_KEY = "test-key"
         mock_settings.AI_STANDARD_MODEL = "gpt-4o-mini"
@@ -287,7 +287,7 @@ class TestInputValidation:
         assert "Invalid timeframe" in result["error"]
 
     def test_run_backtest_clamps_balance(self):
-        with patch("src.core.ai.tools.run_legacy_backtest") as mock_bt:
+        with patch("src.core.ai.tools_backtest.run_legacy_backtest") as mock_bt:
             from src.models.schemas import BacktestResult
 
             mock_bt.return_value = BacktestResult(

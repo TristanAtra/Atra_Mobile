@@ -304,8 +304,10 @@ def ai_agent(request: AgentRequest, http_request: Request) -> AgentResponse:
         logger.error("Failed to create LLM client for scope check: %s", exc)
         raise HTTPException(status_code=503, detail="AI service is not configured") from exc
 
+    history = [msg.model_dump() for msg in request.conversation_history] if request.conversation_history else None
+
     try:
-        in_scope = is_finance_related_question(request.goal, llm)
+        in_scope = is_finance_related_question(request.goal, llm, history=history)
     except (
         openai.APIConnectionError,
         openai.RateLimitError,
@@ -343,7 +345,6 @@ def ai_agent(request: AgentRequest, http_request: Request) -> AgentResponse:
             )
 
     try:
-        history = [msg.model_dump() for msg in request.conversation_history] if request.conversation_history else None
         result = run_agent(
             symbol=request.symbol,
             timeframe=request.timeframe,

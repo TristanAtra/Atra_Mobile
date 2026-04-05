@@ -190,6 +190,50 @@ class TestClassifyQuestion:
         assert classify_question("What is the weather today?", mock_llm) is False
         mock_llm.chat.assert_called_once()
 
+    def test_with_history_accepts_followup(self):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "YES"
+
+        from src.core.ai.analyst import classify_question
+        from src.core.ai.prompts import CLASSIFICATION_PROMPT_WITH_HISTORY
+
+        history = [
+            {"role": "user", "content": "Analyze AAPL stock"},
+            {"role": "assistant", "content": "AAPL looks bullish. Shall I run a backtest?"},
+        ]
+        assert classify_question("yes", mock_llm, history=history) is True
+        # Should use the history-aware prompt, not the default
+        call_args = mock_llm.chat.call_args
+        assert call_args[0][0] == CLASSIFICATION_PROMPT_WITH_HISTORY
+        assert "Conversation so far:" in call_args[0][1]
+        assert "Latest message: yes" in call_args[0][1]
+
+    def test_without_history_uses_default_prompt(self):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "NO"
+
+        from src.core.ai.analyst import classify_question
+        from src.core.ai.prompts import CLASSIFICATION_PROMPT
+
+        assert classify_question("yes", mock_llm) is False
+        call_args = mock_llm.chat.call_args
+        assert call_args[0][0] == CLASSIFICATION_PROMPT
+
+    def test_with_history_limits_to_last_3_turns(self):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "YES"
+
+        from src.core.ai.analyst import classify_question
+
+        history = [{"role": "user", "content": f"message {i}"} for i in range(6)]
+        classify_question("go ahead", mock_llm, history=history)
+        user_prompt = mock_llm.chat.call_args[0][1]
+        # Only last 3 turns should be included
+        assert "message 3" in user_prompt
+        assert "message 4" in user_prompt
+        assert "message 5" in user_prompt
+        assert "message 0" not in user_prompt
+
 
 class TestIsFinanceRelatedQuestion:
     def test_keyword_short_circuit(self):
@@ -208,6 +252,22 @@ class TestIsFinanceRelatedQuestion:
 
         assert is_finance_related_question("How should I interpret this setup?", mock_llm) is True
         mock_llm.chat.assert_called_once()
+
+    def test_passes_history_to_classifier(self):
+        mock_llm = MagicMock(spec=LLMClient)
+        mock_llm.chat.return_value = "YES"
+
+        from src.core.ai.analyst import is_finance_related_question
+        from src.core.ai.prompts import CLASSIFICATION_PROMPT_WITH_HISTORY
+
+        history = [
+            {"role": "user", "content": "Analyze AAPL"},
+            {"role": "assistant", "content": "AAPL is bullish. Want a backtest?"},
+        ]
+        # "yes" has no finance keyword — should fall through to LLM with history
+        assert is_finance_related_question("yes", mock_llm, history=history) is True
+        call_args = mock_llm.chat.call_args
+        assert call_args[0][0] == CLASSIFICATION_PROMPT_WITH_HISTORY
 
 
 class TestFinanceScopeHelpers:

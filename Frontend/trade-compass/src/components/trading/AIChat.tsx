@@ -46,7 +46,11 @@ import type {
 import type { BacktestResult, IndicatorConfig, MultiIndicatorType } from "@/types/trading";
 import type { UserProfile } from "@/types/userProfile";
 import type { SavedSymbol } from "@/types/userAppState";
-import { mapToolCallToRules } from "@/utils/aiStrategyMapping";
+import {
+  BACKTEST_TOOL_NAMES,
+  mapToolCallToRules,
+  selectBestBacktestResult,
+} from "@/utils/aiStrategyMapping";
 
 interface AIChatProps {
   isOpen: boolean;
@@ -181,6 +185,37 @@ function mapToolCallToIndicators(toolCall: AgentToolCallInfo): IndicatorConfig[]
         label: (ind.label as string) ?? String(ind.type).toUpperCase(),
         params: (ind.params as IndicatorConfig["params"]) ?? {},
       }));
+  }
+
+  // run_quick_start_backtest: single indicator from args
+  if (toolCall.tool_name === "run_quick_start_backtest") {
+    const indType = args.indicator_type as string | undefined;
+    if (!indType || !VALID_INDICATOR_TYPES.has(indType as MultiIndicatorType)) return [];
+    return [
+      {
+        id: `ai-qs-${indType}`,
+        type: indType as MultiIndicatorType,
+        label: indType.toUpperCase(),
+        params: (args.params as IndicatorConfig["params"]) ?? {},
+      },
+    ];
+  }
+
+  // find_best_strategy: extract from top_5[0]
+  if (toolCall.tool_name === "find_best_strategy") {
+    const top5 = args.top_5 as Record<string, unknown>[] | undefined;
+    if (!Array.isArray(top5) || top5.length === 0) return [];
+    const best = top5[0];
+    const indType = best.indicator_type as string | undefined;
+    if (!indType || !VALID_INDICATOR_TYPES.has(indType as MultiIndicatorType)) return [];
+    return [
+      {
+        id: `ai-best-${indType}`,
+        type: indType as MultiIndicatorType,
+        label: indType.toUpperCase(),
+        params: (best.params_used as IndicatorConfig["params"]) ?? {},
+      },
+    ];
   }
 
   return [];
@@ -445,10 +480,8 @@ function MessageBubble({
         <>
           <div>
             {message.backtestResults.map((br, i) => {
-              const backtestToolCalls = (message.toolCalls ?? []).filter(
-                (tc) =>
-                  tc.tool_name === "run_backtest" ||
-                  tc.tool_name === "run_multi_indicator_backtest",
+              const backtestToolCalls = (message.toolCalls ?? []).filter((tc) =>
+                (BACKTEST_TOOL_NAMES as readonly string[]).includes(tc.tool_name),
               );
               const matchingToolCall = backtestToolCalls[i] ?? backtestToolCalls[0];
 
@@ -471,7 +504,10 @@ function MessageBubble({
               );
             })}
           </div>
-          <ComingSoonBanner />
+          <ComingSoonBanner
+            featureKey="paper_trading"
+            featureLabel="I'll paper-trade this for you"
+          />
         </>
       )}
 
@@ -651,6 +687,28 @@ export function AIChat({
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Auto-apply the best profitable backtest to Strategy Lab when AI finishes
+  const autoAppliedRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!onApplyStrategy || isLoading) return;
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg || lastMsg.role !== "assistant" || !lastMsg.backtestResults?.length) return;
+    if (autoAppliedRef.current.has(lastMsg.id)) return;
+    autoAppliedRef.current.add(lastMsg.id);
+
+    const btToolCalls = (lastMsg.toolCalls ?? []).filter((tc) =>
+      (BACKTEST_TOOL_NAMES as readonly string[]).includes(tc.tool_name),
+    );
+    const best = selectBestBacktestResult(lastMsg.backtestResults, btToolCalls);
+    if (!best) return;
+
+    const indicators = mapToolCallToIndicators(best.toolCall);
+    const { entryRules, exitRules } = mapToolCallToRules(best.toolCall);
+    const backtestResult = buildBacktestResult(best.result);
+    onApplyStrategy({ indicators, backtestResult, entryRules, exitRules });
+  }, [messages, isLoading, onApplyStrategy]);
 
   const handleSend = useCallback(
     (goal: string) => {
